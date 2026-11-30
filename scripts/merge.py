@@ -32,7 +32,7 @@ def bind_prefixes(g: Graph, cfg: dict) -> None:
         g.bind(prefix, Namespace(ns), override=True, replace=True)
 
 
-AUTHORED_KEEP = ["context_values", "mitigation_links", "risk_motifs"]
+AUTHORED_KEEP = ["context_values", "stakeholders", "mitigation_links", "risk_motifs"]
 
 
 def split_authored(onto: Graph, cfg: dict) -> tuple[Graph, Graph, dict]:
@@ -56,12 +56,14 @@ def split_authored(onto: Graph, cfg: dict) -> tuple[Graph, Graph, dict]:
     keep = set()
     if "context_values" in keep_opts:
         keep |= {s for s in inst if typed(s, "ApplicationContext")}
+    if "stakeholders" in keep_opts:                  # not a context any more, kept as its own vocabulary
+        keep |= {s for s in inst if typed(s, "Stakeholder")}
     if "mitigation_links" in keep_opts:
         for m, r in onto.subject_objects(AK.mitigates):
             keep |= {x for x in (m, r) if x in inst}
     if "risk_motifs" in keep_opts:
         keep |= closure({s for s in inst if typed(s, "RiskMotif")},
-                        [AK.inContext, AK.indicatesRisk, AK.hasManifestCondition, AK.hasElement])
+                        [AK.inContext, AK.indicatesRisk, AK.manifestsAt, AK.hasElement])
     test = set()
     if "workflows" in test_opts:
         test = closure({s for s in inst if typed(s, "AIWorkflow")},

@@ -38,7 +38,12 @@ class FakeMotifProvider(Provider):
                 for e, label in zip(elements, ["input", "model", "inference", "output"]):
                     e.update({"label": label, "evidence": ""})
                 risk_enum = p["risks"]["items"]["properties"]["risk_id"]["enum"]
-                ans = {"elements": elements, "flows": flows, "contexts": [], "failure_point": ids[3],
+                st_enum = (p.get("affected_stakeholders", {}).get("items", {}).get("properties", {})
+                           .get("existing", {}).get("enum") or ["new"])
+                stakeholders = [] if st_enum[0] == "new" else [{"existing": st_enum[0], "value": st_enum[0],
+                                                                "evidence": ""}]
+                ans = {"elements": elements, "flows": flows, "contexts": [], "affected_stakeholders": stakeholders,
+                       "failure_point": ids[3],
                        "risks": [] if risk_enum == ["none"] else
                        [{"risk_id": risk_enum[0], "confidence": "medium", "rationale": "Fake rationale."}],
                        "confidence": "medium", "issues": []}

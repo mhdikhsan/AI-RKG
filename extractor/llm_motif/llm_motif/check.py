@@ -49,8 +49,10 @@ def build_graph(vocab: Vocab, profiles: list[dict], motifs: list[dict], risks: d
         g.add((arch, RDF.type, AK.ArchitecturalContext))
         add_structure(g, p["answer"], f"{base}workflow/{iid}/", ns, arch)
         for c in p["answer"]["contexts"]:
-            g.add((wf, AK.hasApplicationContext, URIRef(vocab.context_iri(c))))
-            g.add((URIRef(vocab.context_iri(c)), RDF.type, URIRef(ns + c["class"])))
+            prop, level = vocab.context_property(c["class"])     # e.g. hasDomain on the system, hasTask on the workflow
+            ci = URIRef(vocab.context_iri(c))
+            g.add((system if level == "system" else wf, AK[prop], ci))
+            g.add((ci, RDF.type, URIRef(ns + c["class"])))
     for m in motifs:
         a, key = m["answer"], m["motif_key"]
         motif, arch = URIRef(f"{base}motif/{key}"), URIRef(f"{base}motif/{key}/architecture")
@@ -60,7 +62,7 @@ def build_graph(vocab: Vocab, profiles: list[dict], motifs: list[dict], risks: d
                                                                      else vocab.base + "risk/" + a["risk_id"]))))
         g.add((motif, AK.inContext, arch))
         g.add((arch, RDF.type, AK.ArchitecturalContext))
-        g.add((motif, AK.hasManifestCondition, URIRef(f"{base}motif/{key}/{a['manifest_condition']}")))
+        g.add((motif, AK.manifestsAt, URIRef(f"{base}motif/{key}/{a['manifest_condition']}")))
         add_structure(g, a, f"{base}motif/{key}/", ns, arch)
         for c in a["contexts"]:
             ci = URIRef(c.get("iri") or vocab.context_iri(c))

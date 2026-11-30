@@ -49,6 +49,7 @@ A group is recognised by a hash of its grouping key, which is stable across runs
 | review sheet | `specific_for_context` | the context value a specific motif adds |
 | review sheet | `architecture` | `inputs -> [process] -> outputs`, elements as `role (Class)`; `[!]` marks where the risk appears |
 | review sheet | `required_contexts`, `risk_appears_at` | contexts a system must have; the manifest-condition element |
+| review sheet | `affected_stakeholders` | people harmed or nearly harmed in the supporting incidents, with how many incidents name them (`employee (2); NEW drivers (1)`); for the reviewer only, not mapped to the KG |
 | review sheet, check | `based_on_incidents`, `number_of_incidents` | the incidents the motif was written from |
 | review sheet | `few_incidents` | `yes` below `group.min_support_flag` |
 | review sheet | `quotes_found_in_text` | element evidence quotes found verbatim in the incident text, e.g. `5 of 8` |

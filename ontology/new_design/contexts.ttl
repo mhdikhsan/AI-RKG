@@ -239,27 +239,12 @@
 
 # --- Data categories (DPV) ---
 
-:personal_data skos:exactMatch dpv:PersonalData .
-
-:sensitive_personal_data a :DataCategory ;
-    :name "Sensitive Personal Data" ;
-    skos:exactMatch dpv:SensitivePersonalData .
-
-:special_category_personal_data a :DataCategory ;
-    :name "Special Category Personal Data" ;
-    skos:exactMatch dpv:SpecialCategoryPersonalData .   # GDPR Art. 9: health, biometric, ...
-
-:pseudonymised_data a :DataCategory ;
-    :name "Pseudonymised Data" ;
-    skos:exactMatch dpv:PseudonymisedData .
-
-:anonymised_data a :DataCategory ;
-    :name "Anonymised Data" ;
-    skos:exactMatch dpv:AnonymisedData .
-
-:non_personal_data a :DataCategory ;
-    :name "Non-Personal Data" ;
-    skos:exactMatch dpv:NonPersonalData .
+:PersonalData skos:exactMatch dpv:PersonalData .
+:SensitivePersonalData skos:exactMatch dpv:SensitivePersonalData .
+:SpecialCategoryPersonalData skos:exactMatch dpv:SpecialCategoryPersonalData .   # GDPR Art. 9: health, biometric, ...
+:PseudonymisedData skos:exactMatch dpv:PseudonymisedData .
+:AnonymisedData skos:exactMatch dpv:AnonymisedData .
+:NonPersonalData skos:exactMatch dpv:NonPersonalData .
 
 # --- Deployment environments ---
 

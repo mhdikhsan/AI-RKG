@@ -6,7 +6,7 @@ import re
 import unicodedata
 from pathlib import Path
 
-from rdflib import OWL, RDFS, URIRef
+from rdflib import OWL, RDF, RDFS, URIRef
 from rdflib.collection import Collection
 
 from llm_mitigation.config import Config, load_config
@@ -48,6 +48,8 @@ class Vocab:
         self.element_classes = [c for c in o.subclasses("Element") if c != "Element"]
         self.context_classes = o.subclasses("ApplicationContext", include_root=False)
         self.existing = {c: o.individuals(c) for c in self.context_classes}
+        self.context_props = self._context_properties()
+        self.stakeholders = o.individuals("Stakeholder")        # [(id, name)]: who can be affected by an incident
         self.domain, self.range = {}, {}
         for p in ("uses", "produces"):
             self.domain[p] = self._closure(o.g.value(o.iri(p), RDFS.domain))
@@ -62,6 +64,32 @@ class Vocab:
         for r in roots:
             out |= set(self.onto.subclasses(r))
         return out
+
+    def _context_properties(self) -> dict[str, tuple[str, str]]:
+        """Context class -> (property, level), read from the ontology: the object property whose range is the class
+        and that is a subproperty of hasContext. Level "workflow" for subproperties of hasApplicationContext
+        (hasTask, ...), "system" for the others (hasDomain, ...)."""
+        g, o = self.onto.g, self.onto
+
+        def supers(p) -> set:
+            return set(g.transitive_objects(p, RDFS.subPropertyOf))
+
+        out = {}
+        for p in g.subjects(RDF.type, OWL.ObjectProperty):
+            ups = supers(p)
+            if p in (o.iri("hasContext"), o.iri("hasApplicationContext")) or o.iri("hasContext") not in ups:
+                continue
+            rng = g.value(p, RDFS.range)
+            if rng is None or o.local(rng) not in self.context_classes:
+                continue
+            level = "workflow" if o.iri("hasApplicationContext") in ups else "system"
+            out[o.local(rng)] = (o.local(p), level)
+        return out
+
+    def context_property(self, cls: str) -> tuple[str, str]:
+        """(property, level) used to attach a value of context class `cls` to a test system or workflow;
+        classes without a specific property fall back to hasApplicationContext on the workflow."""
+        return self.context_props.get(cls, ("hasApplicationContext", "workflow"))
 
     def existing_ids(self) -> list[str]:
         return sorted({i for vals in self.existing.values() for i, _ in vals})
@@ -84,6 +112,9 @@ class Vocab:
             lines.append(f"- {c}" + (f" (a kind of {', '.join(parents)})" if parents else ""))
         return "\n".join(lines)
 
+    def stakeholders_block(self) -> str:
+        return ", ".join(f"`{i}` ({n})" if n else f"`{i}`" for i, n in self.stakeholders) or "no values yet (use `new`)"
+
     def context_values_block(self) -> str:
         lines = []
         for c in self.context_classes:
@@ -95,9 +126,12 @@ class Vocab:
 
 # -------------------------------------------------------------------- schema with per-call enums
 def fill_schema(base: dict, *, element_classes: list[str], context_classes: list[str], existing_ids: list[str],
-                risk_ids: list[str], support_ids: list[str] | None = None, limits: dict | None = None) -> dict:
+                risk_ids: list[str], support_ids: list[str] | None = None, limits: dict | None = None,
+                stakeholder_ids: list[str] | None = None) -> dict:
     s = copy.deepcopy(base)
     p = s["properties"]
+    if "affected_stakeholders" in p and stakeholder_ids is not None:
+        p["affected_stakeholders"]["items"]["properties"]["existing"]["enum"] = list(stakeholder_ids) + ["new"]
     p["elements"]["items"]["properties"]["class"]["enum"] = list(element_classes)
     p["contexts"]["items"]["properties"]["class"]["enum"] = list(context_classes)
     p["contexts"]["items"]["properties"]["existing"]["enum"] = list(existing_ids) + ["new"]
@@ -161,7 +195,8 @@ def check_structure(data: dict, vocab: Vocab, manifest_key: str) -> list[str]:
 
 def evidence_report(data: dict, source_text: str) -> tuple[int, int]:
     src = norm_text(source_text)
-    with_ev = [e for e in data["elements"] if e.get("evidence", "").strip()]
+    quoted = list(data["elements"]) + list(data.get("affected_stakeholders") or [])
+    with_ev = [e for e in quoted if e.get("evidence", "").strip()]
     found = sum(1 for e in with_ev if norm_text(e["evidence"]).strip(" .\"'") in src)
     return found, len(with_ev)
 

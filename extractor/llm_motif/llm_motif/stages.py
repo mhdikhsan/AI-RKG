@@ -157,7 +157,8 @@ def plan_profiles(cfg: Config, vocab: Vocab, limit: int | None = None):
     common = {"ontology_block": vocab.onto.render(), "element_classes_block": vocab.element_classes_block(),
               "context_values_block": vocab.context_values_block(), "evidence_max_chars": pc["evidence_max_chars"],
               "max_elements": pc["max_elements"], "max_flows": pc["max_flows"], "max_contexts": pc["max_contexts"],
-              "max_risks": pc["max_risks"]}
+              "max_risks": pc["max_risks"], "stakeholders_block": vocab.stakeholders_block(),
+              "max_stakeholders": pc.get("max_stakeholders", 4)}
     for n, inc in enumerate(incidents):
         if limit is not None and n >= limit:
             break
@@ -166,8 +167,10 @@ def plan_profiles(cfg: Config, vocab: Vocab, limit: int | None = None):
                                                            "risks_block": risks_block(ids, risks)})
         schema = fill_schema(base, element_classes=vocab.element_classes, context_classes=vocab.context_classes,
                              existing_ids=vocab.existing_ids(), risk_ids=ids,
+                             stakeholder_ids=[i for i, _ in vocab.stakeholders],
                              limits={"elements": pc["max_elements"], "flows": pc["max_flows"],
-                                     "contexts": pc["max_contexts"], "risks": pc["max_risks"]})
+                                     "contexts": pc["max_contexts"], "risks": pc["max_risks"],
+                                     "affected_stakeholders": pc.get("max_stakeholders", 4)})
         yield inc, ids, system, user, schema
 
 
@@ -242,8 +245,7 @@ def assign_ids(cfg: Config, groups: list[dict]) -> None:
 #  grouping
 GROUP_COLS = ["motif_id", "motif_level", "top_risk", "architecture_classes", "shared_context", "general_motif_id",
               "number_of_incidents", "sent_to_llm", "incidents", "motif_hash"]
-DEFAULT_SPECIFIC_CLASSES = ["Domain", "Task", "DataCategory", "DeploymentEnvironment", "Stakeholder", "AutonomyLevel",
-                            "RegulatoryContext"]
+DEFAULT_SPECIFIC_CLASSES = ["Domain", "Task", "DeploymentEnvironment", "AutonomyLevel", "RegulatoryContext"]
 
 
 def top_risk(answer: dict) -> str:

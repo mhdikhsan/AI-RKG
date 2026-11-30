@@ -9,18 +9,19 @@ The ontology is a fixed schema. Do not add, change or rename classes or properti
 What a risk motif is in this schema:
 
 - A RiskMotif `indicatesRisk` exactly one Risk.
-- It is `inContext` of one ArchitecturalContext, which `hasElement` the motif's elements, and optionally of application context values (domain, task, data category, ...). A system matches the motif only when it has all of them.
+- It is `inContext` of one ArchitecturalContext, which `hasElement` the motif's elements, and optionally of application context values (domain, task, deployment environment, ...). A system matches the motif only when it has all of them.
 - Each motif element is an instance of an element class; a system element matches it when its class is the same class or a subclass. So a motif written with `Model` matches every kind of model, and one written with `LLM` matches only LLMs.
 - The motif's `uses` / `produces` relations must also be present in a matching system.
-- `hasManifestCondition` names the motif element where the risk shows up.
+- `manifestsAt` names the motif element where the risk shows up.
 
-Motifs exist at two levels on the same architecture. A **general** motif is the architecture with the contexts the risk needs (if any). A **specific** motif keeps that architecture and adds an application context value; because a system that matches the specific motif also matches the general one, the specific motif can indicate a further, different risk (for example: an LLM inferring on supplied data indicates prompt injection; the same arrangement on personal data indicates sensitive data exposure).
+Motifs exist at two levels on the same architecture. A **general** motif is the architecture with the contexts the risk needs (if any). A **specific** motif keeps that architecture and adds an application context value; because a system that matches the specific motif also matches the general one, the specific motif can indicate a further, different risk (for example: an LLM inferring on supplied data indicates prompt injection; the same arrangement in the financial services domain also indicates unexplainable decisions).
 
 Rules:
 
 - Generalise. Keep only what the profiles have in common and what is needed for the risk to arise; drop incident-specific details.
 - Choose element classes as specific as the shared evidence supports and no more specific: if the profiles show different kinds of model, use their common superclass.
-- Require an application context only when it is needed for the risk (for example personal data for a privacy risk); otherwise leave it out, so the motif applies more widely.
+- The kind of data is part of the element class (PersonalData and its subclasses, NonPersonalData), not a context. Keep a personal-data class when the risk depends on it, for example for a privacy risk; if the profiles use different personal-data classes, use their common superclass.
+- Require an application context only when it is needed for the risk (for example a domain for a sector-specific risk); otherwise leave it out, so the motif applies more widely.
 - Name and describe the motif in your own words; do not copy incident text.
 - If the profiles do not share a meaningful pattern, or the pattern cannot be expressed with the schema, say so in `issues` (a reviewer will reject or edit the proposal). Do not invent classes, properties or facts.
 

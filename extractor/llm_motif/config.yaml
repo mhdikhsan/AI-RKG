@@ -22,6 +22,7 @@ profile:
   max_elements: 8
   max_flows: 12
   max_contexts: 6
+  max_stakeholders: 4            # affected_stakeholders per incident (recorded for review; not in the KG yet)
   max_risks: 3
   evidence_max_chars: 200
 
@@ -29,8 +30,7 @@ group:
   min_support: 2
   min_support_flag: 3
   specific_min_support: 3
-  specific_context_classes: [Domain, Task, DataCategory, DeploymentEnvironment, Stakeholder, AutonomyLevel,
-                             RegulatoryContext]          
+  specific_context_classes: [Domain, Task, DeploymentEnvironment, AutonomyLevel, RegulatoryContext]
   max_profiles_per_call: 8
 
 review:

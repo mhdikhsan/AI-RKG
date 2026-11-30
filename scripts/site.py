@@ -14,8 +14,9 @@ SECTIONS = [("risks", "Risks", ["Risk"]),
             ("mitigations", "Mitigations", ["Mitigation", "TechnicalMitigation", "OrganisationalMitigation"]),
             ("risk-motifs", "Risk motifs", ["RiskMotif"]),
             ("systems", "AI systems and workflows", ["AISystem", "AIWorkflow"]),
-            ("contexts", "Context values", ["Domain", "Task", "DataCategory", "LifecycleStage", "AutonomyLevel",
-                                            "Stakeholder", "DeploymentEnvironment", "RegulatoryContext", "Objective"]),
+            ("contexts", "Context values", ["Domain", "RegulatoryContext", "DeploymentEnvironment", "Task",
+                                            "AutonomyLevel", "LifecycleStage"]),
+            ("stakeholders", "Stakeholders", ["Stakeholder"]),
             ("models", "Models", ["LLM", "NeuralNetwork", "StatisticalModel", "SemanticModel", "Model"])]
 
 

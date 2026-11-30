@@ -22,7 +22,7 @@
         sh:class :Risk ;
     ] ;
     sh:property [
-        sh:path :hasManifestCondition ;
+        sh:path :manifestsAt ;
         sh:class :Element ;
     ] ;
     sh:property [
@@ -36,7 +36,7 @@
         sh:select """
             SELECT $this ?value
             WHERE {
-                $this :hasManifestCondition ?value .
+                $this :manifestsAt ?value .
                 FILTER NOT EXISTS {
                     $this :inContext ?context .
                     ?context a :ArchitecturalContext ;
@@ -59,7 +59,9 @@
 :AIWorkflowShape a sh:NodeShape ;
     sh:targetClass :AIWorkflow ;
     sh:property [ sh:path :hasArchitecturalContext ; sh:minCount 1 ; sh:maxCount 1 ; sh:class :ArchitecturalContext ] ;
-    sh:property [ sh:path :hasApplicationContext ; sh:class :ApplicationContext ] ;
+    sh:property [ sh:path :hasTask ; sh:class :Task ] ;
+    sh:property [ sh:path :hasAutonomyLevel ; sh:class :AutonomyLevel ] ;
+    sh:property [ sh:path :hasLifecycleStage ; sh:class :LifecycleStage ] ;
     sh:property [ sh:path :isWorkflowOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:class :AISystem ] .
 
 
@@ -82,9 +84,9 @@
                     ?value :inContext ?ctx .
                     ?ctx a/rdfs:subClassOf* :ApplicationContext .
                     FILTER NOT EXISTS {
-                        { $this :hasApplicationContext ?ctx }
+                        { $this ?wp ?ctx . ?wp rdfs:subPropertyOf* :hasApplicationContext }
                         UNION
-                        { $this :isWorkflowOf/:hasContext ?ctx }
+                        { $this :isWorkflowOf ?sys . ?sys ?sp ?ctx . ?sp rdfs:subPropertyOf* :hasContext }
                     }
                 }
 
@@ -120,7 +122,7 @@
 
                 # 4. LOCATION: the workflow element(s) where the risk manifests.
                 OPTIONAL {
-                    ?value :hasManifestCondition ?mc .
+                    ?value :manifestsAt ?mc .
                     ?mc a ?mcType .
                     ?mcType rdfs:subClassOf* :Element .
                     $this :hasArchitecturalContext/:hasElement ?location .

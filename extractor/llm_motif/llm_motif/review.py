@@ -10,7 +10,7 @@ from .stages import read_jsonl
 NEW, EXTEND = "new motif", "add incident to accepted motif"
 SHEET_COLS = ["review_item", "motif_id", "motif_level", "general_motif_id", "specific_for_context", "name",
               "description", "risk_id", "risk_name", "architecture", "required_contexts", "risk_appears_at",
-              "based_on_incidents", "number_of_incidents", "few_incidents", "quotes_found_in_text",
+              "affected_stakeholders", "based_on_incidents", "number_of_incidents", "few_incidents", "quotes_found_in_text",
               "matches_own_incidents", "matches_other_incidents", "broader_motif_same_risk", "llm_confidence",
               "llm_notes", "reviewer", "decision", "review_note", "model", "model_version", "prompt_sha256", "run_date"]
 VALID = {"accept", "reject", ""}
@@ -32,6 +32,18 @@ def read_sheet(path: Path) -> list[dict]:
 def _contexts_text(a: dict) -> str:
     return "; ".join(f"{x['class']}={x['existing'] if x['existing'] != 'new' else 'NEW ' + x['value']}"
                      for x in a["contexts"]) or "none"
+
+
+def _stakeholders_text(profiles: list[dict]) -> str:
+    """Stakeholders named in the profiles, with how many profiles name them: 'employee (2); NEW drivers (1)'.
+    For the reviewer only; not mapped to the KG."""
+    count: dict[str, int] = defaultdict(int)
+    for p in profiles:
+        names = {s["existing"] if s["existing"] != "new" else "NEW " + s["value"].strip()
+                 for s in p["answer"].get("affected_stakeholders") or []}
+        for n in names:
+            count[n] += 1
+    return "; ".join(f"{n} ({c})" for n, c in sorted(count.items(), key=lambda x: (-x[1], x[0]))) or "none"
 
 
 def export(cfg: Config, xlsx: bool = False, force: bool = False, reviewer: str | None = None,
@@ -58,6 +70,7 @@ def export(cfg: Config, xlsx: bool = False, force: bool = False, reviewer: str |
             "name": a["name"], "description": a["description"], "risk_id": a["risk_id"],
             "risk_name": risks.get(a["risk_id"], {}).get("name", ""), "architecture": structure_text(a),
             "required_contexts": _contexts_text(a), "risk_appears_at": element_text(a, a["manifest_condition"]),
+            "affected_stakeholders": _stakeholders_text([profiles[s] for s in sup]),
             "based_on_incidents": " ".join(sup), "number_of_incidents": len(sup),
             "few_incidents": "yes" if len(sup) < cfg["group"]["min_support_flag"] else "",
             "quotes_found_in_text": f"{sum(profiles[s]['evidence_found'] for s in sup)} of "
@@ -112,6 +125,7 @@ def _extension_rows(cfg: Config, vocab: Vocab | None, profiles: dict, risks: dic
             "risk_id": a["risk_id"], "risk_name": risks.get(a["risk_id"], {}).get("name", ""),
             "architecture": structure_text(a), "required_contexts": _contexts_text(a),
             "risk_appears_at": element_text(a, a["manifest_condition"]),
+            "affected_stakeholders": _stakeholders_text([p]),
             "based_on_incidents": e["incident_id"], "number_of_incidents": 1, "few_incidents": "",
             "quotes_found_in_text": f"{p['evidence_found']} of {p['evidence_total']}",
             "matches_own_incidents": "1 of 1", "matches_other_incidents": "", "broader_motif_same_risk": "",

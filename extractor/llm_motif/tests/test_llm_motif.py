@@ -128,7 +128,7 @@ def test_review_apply_and_rml(cfg, vocab, tmp_path):
     motifs = set(g.subjects(RDF.type, AK.RiskMotif))
     assert len(motifs) == len(rows)
     for m in motifs:
-        assert (m, AK.indicatesRisk, None) in g and (m, AK.hasManifestCondition, None) in g
+        assert (m, AK.indicatesRisk, None) in g and (m, AK.manifestsAt, None) in g
     from pyshacl import validate
     data = check.tbox(vocab) + g
     for r in csv.DictReader(open(cfg.path("risks"), encoding="utf-8")):   # in the pipeline these come from the imports
@@ -193,15 +193,15 @@ def test_specific_level_groups(cfg):
     """Same shape; a context value shared by a subset forms a specific group under the general one."""
     cfg["group"].update({"min_support": 2, "specific_min_support": 2})
     _write_profiles(cfg, [
-        _profile("a1", "r-a", ["DataCategory=personal_data", "Domain=media"]),
-        _profile("a2", "r-a", ["DataCategory=personal_data"]),
+        _profile("a1", "r-a", ["Domain=healthcare", "Domain=media"]),
+        _profile("a2", "r-a", ["Domain=healthcare"]),
         _profile("a3", "r-a", ["Domain=media"]),
-        _profile("a4", "r-b", ["DataCategory=personal_data", "LifecycleStage=operation"]),
+        _profile("a4", "r-b", ["Domain=healthcare", "LifecycleStage=operation"]),
     ])
     rows = {(r["motif_level"], r["shared_context"] or r["top_risk"]): r for r in stages.group_profiles(cfg)}
     gen = rows[("general", "r-a")]
     assert gen["sent_to_llm"] == "yes" and gen["incidents"] == "a1 a2 a3"
-    pd = rows[("specific", "DataCategory=personal_data")]
+    pd = rows[("specific", "Domain=healthcare")]
     assert pd["sent_to_llm"] == "yes" and pd["incidents"] == "a1 a2 a4" and pd["general_motif_id"] == gen["motif_id"]
     assert rows[("specific", "Domain=media")]["sent_to_llm"] == "yes"
     assert ("specific", "LifecycleStage=operation") not in rows               # class not used for specific groups
@@ -216,14 +216,83 @@ def test_specific_group_with_same_incidents_as_general_is_skipped(cfg):
 
 
 def test_level_check_requires_context_and_parent_shape():
-    g = {"motif_level": "specific", "shared_context": "DataCategory=personal_data", "architecture_classes": "Data,Infer,Model"}
+    g = {"motif_level": "specific", "shared_context": "Domain=healthcare", "architecture_classes": "Data,Infer,Model"}
     parent = {"answer": _profile("p", "r-a", [])["answer"]}
-    ok = dict(parent["answer"], contexts=[{"class": "DataCategory", "existing": "personal_data", "value": "x"}])
+    ok = dict(parent["answer"], contexts=[{"class": "Domain", "existing": "healthcare", "value": "x"}])
     assert stages.level_check(g, parent)(ok) == []
     assert any("context" in e for e in stages.level_check(g, parent)(dict(ok, contexts=[])))
-    other = _profile("q", "r-a", ["DataCategory=personal_data"], model="LLM")["answer"]
+    other = _profile("q", "r-a", ["Domain=healthcare"], model="LLM")["answer"]
     assert any("architecture" in e for e in stages.level_check(g, parent)(other))
     assert stages.level_check({"motif_level": "general"}, None)(other) == []
+
+
+def test_vocab_follows_ontology_revision(vocab):
+    """Data categories are element classes, Stakeholder is not a context, contexts have specific properties."""
+    assert {"PersonalData", "SpecialCategoryPersonalData", "NonPersonalData"} <= set(vocab.element_classes)
+    assert not {"Stakeholder", "DataCategory", "Objective"} & set(vocab.context_classes)
+    assert vocab.context_property("Domain") == ("hasDomain", "system")
+    assert vocab.context_property("RegulatoryContext") == ("hasRegulatoryContext", "system")
+    assert vocab.context_property("Task") == ("hasTask", "workflow")
+    assert vocab.context_property("LifecycleStage") == ("hasLifecycleStage", "workflow")
+    assert vocab.context_property("Unknown") == ("hasApplicationContext", "workflow")
+
+
+def test_profile_schema_and_prompt_offer_stakeholders(cfg, vocab):
+    """affected_stakeholders: existing Stakeholder ids (+ new) in the schema, the list in the prompt; quotes are
+    counted in the evidence check; the review sheet shows them per motif."""
+    ids = [i for i, _ in vocab.stakeholders]
+    assert "employee" in ids and "patient" in ids
+    inc, _, _, user, schema = next(stages.plan_profiles(cfg, vocab, limit=1))
+    st = schema["properties"]["affected_stakeholders"]
+    assert st["items"]["properties"]["existing"]["enum"] == ids + ["new"]
+    assert st["maxItems"] == cfg["profile"].get("max_stakeholders", 4)
+    assert "`employee`" in user
+    data = {"elements": [{"evidence": "a chatbot"}],
+            "affected_stakeholders": [{"existing": "patient", "value": "patients", "evidence": "patients were harmed"},
+                                      {"existing": "new", "value": "drivers", "evidence": "not in the text"}]}
+    assert evidence_report(data, "A chatbot was used and patients were harmed.") == (2, 3)
+    profiles = [{"answer": {"affected_stakeholders": [{"existing": "patient", "value": "p", "evidence": ""}]}},
+                {"answer": {"affected_stakeholders": [{"existing": "patient", "value": "p", "evidence": ""},
+                                                      {"existing": "new", "value": " drivers ", "evidence": ""}]}},
+                {"answer": {}}]
+    assert review._stakeholders_text(profiles) == "patient (2); NEW drivers (1)"
+    assert review._stakeholders_text([{"answer": {}}]) == "none"
+
+
+def _motif(key, risk_iri, elements, contexts=()):
+    return {"motif_key": key, "answer": {
+        "name": key, "description": "", "risk_id": risk_iri, "risk_iri": risk_iri,
+        "elements": [{"id": f"m{i}", "class": c} for i, c in enumerate(elements, start=1)],
+        "flows": [{"from": "m3", "relation": "uses", "to": "m1"}, {"from": "m3", "relation": "uses", "to": "m2"},
+                  {"from": "m3", "relation": "produces", "to": "m4"}],
+        "contexts": [{"class": c.split("=")[0], "existing": c.split("=")[1], "value": c} for c in contexts],
+        "manifest_condition": "m4", "support": [], "confidence": "", "issues": []}}
+
+
+def test_check_graph_writes_contexts_with_specific_properties(vocab):
+    p = _profile("x1", "r-a", ["Domain=healthcare", "Task=chatbot"])
+    g = check.build_graph(vocab, [p], [], {})
+    base = vocab.base + "check/"
+    wf, system = URIRef(base + "workflow/x1"), URIRef(base + "system/x1")
+    assert (system, AK.hasDomain, AK.healthcare) in g and (wf, AK.hasTask, AK.chatbot) in g
+    assert (wf, AK.hasApplicationContext, AK.healthcare) not in g
+
+
+def test_personal_data_motif_matches_subclass_and_system_context(vocab):
+    """Motif with a PersonalData element and a required domain matches a workflow that uses special-category
+    data and whose system (not workflow) has the domain; a plain Data workflow does not match."""
+    from pyshacl import validate
+    from rdflib.namespace import SH
+    risk = "http://example.org/airkg/risk/r-a"
+    motif = _motif("mp", risk, ["PersonalData", "Model", "Infer", "Data"], ["Domain=healthcare"])
+    special, plain = _profile("sp", "r-a", ["Domain=healthcare"]), _profile("pl", "r-a", ["Domain=healthcare"])
+    special["answer"]["elements"][0]["class"] = "SpecialCategoryPersonalData"
+    g = check.build_graph(vocab, [special, plain], [motif], {})
+    shapes = Graph().parse(REPO_ROOT / vocab.pcfg["ontology"]["shapes"])
+    _, res, _ = validate(g, shacl_graph=shapes, inference="none", advanced=True, allow_warnings=True)
+    fired = {str(res.value(r, SH.focusNode)).rsplit("/", 1)[-1] for r in res.subjects(RDF.type, SH.ValidationResult)
+             if res.value(r, SH.sourceShape) == AK.MotifDetectionShape}
+    assert fired == {"sp"}
 
 
 def test_covered_by_marks_narrower_same_risk_motifs_only():
@@ -347,19 +416,19 @@ def test_several_reviewers_combined_by_rule(cfg, vocab):
 # ==================================================================== readable IDs, architecture text
 def test_readable_ids_are_stable_and_specific_ids_sit_under_their_general_motif(cfg):
     cfg["group"].update({"min_support": 2, "specific_min_support": 2})
-    _write_profiles(cfg, [_profile("a1", "r-a", ["DataCategory=personal_data"]),
-                          _profile("a2", "r-a", []), _profile("a3", "r-a", ["DataCategory=personal_data"]),
-                          _profile("a4", "r-b", ["DataCategory=personal_data"])])
+    _write_profiles(cfg, [_profile("a1", "r-a", ["Domain=healthcare"]),
+                          _profile("a2", "r-a", []), _profile("a3", "r-a", ["Domain=healthcare"]),
+                          _profile("a4", "r-b", ["Domain=healthcare"])])
     rows = {(r["motif_level"], r["shared_context"] or r["top_risk"]): r for r in stages.group_profiles(cfg)}
-    gen, spec = rows[("general", "r-a")], rows[("specific", "DataCategory=personal_data")]
+    gen, spec = rows[("general", "r-a")], rows[("specific", "Domain=healthcare")]
     assert gen["motif_id"] == "M-0001" and spec["motif_id"] == "M-0001.1" and spec["general_motif_id"] == "M-0001"
     assert rows[("general", "r-b")]["motif_id"] == ""                  # not sent to the LLM: no ID used up
     # a new profile adds a new group; existing IDs do not change
-    _write_profiles(cfg, [_profile("a1", "r-a", ["DataCategory=personal_data"]), _profile("a2", "r-a", []),
-                          _profile("a3", "r-a", ["DataCategory=personal_data"]),
-                          _profile("a4", "r-b", ["DataCategory=personal_data"]), _profile("a5", "r-b", [])])
+    _write_profiles(cfg, [_profile("a1", "r-a", ["Domain=healthcare"]), _profile("a2", "r-a", []),
+                          _profile("a3", "r-a", ["Domain=healthcare"]),
+                          _profile("a4", "r-b", ["Domain=healthcare"]), _profile("a5", "r-b", [])])
     again = {(r["motif_level"], r["shared_context"] or r["top_risk"]): r["motif_id"] for r in stages.group_profiles(cfg)}
-    assert again[("general", "r-a")] == "M-0001" and again[("specific", "DataCategory=personal_data")] == "M-0001.1"
+    assert again[("general", "r-a")] == "M-0001" and again[("specific", "Domain=healthcare")] == "M-0001.1"
     assert again[("general", "r-b")] == "M-0002"
 
 

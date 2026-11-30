@@ -36,6 +36,13 @@
                          rdfs:range :ArchitecturalContext .
 
 
+###  http://example.org/airkg#hasAutonomyLevel
+:hasAutonomyLevel rdf:type owl:ObjectProperty ;
+                  rdfs:subPropertyOf :hasApplicationContext ;
+                  rdfs:domain :AIWorkflow ;
+                  rdfs:range :AutonomyLevel .
+
+
 ###  http://example.org/airkg#hasConsequence
 :hasConsequence rdf:type owl:ObjectProperty ;
                 rdfs:subPropertyOf owl:topObjectProperty ;
@@ -54,6 +61,20 @@
             rdfs:range :Context .
 
 
+###  http://example.org/airkg#hasDeploymentEnvironment
+:hasDeploymentEnvironment rdf:type owl:ObjectProperty ;
+                          rdfs:subPropertyOf :hasContext ;
+                          rdfs:domain :AISystem ;
+                          rdfs:range :DeploymentEnvironment .
+
+
+###  http://example.org/airkg#hasDomain
+:hasDomain rdf:type owl:ObjectProperty ;
+           rdfs:subPropertyOf :hasContext ;
+           rdfs:domain :AISystem ;
+           rdfs:range :Domain .
+
+
 ###  http://example.org/airkg#hasElement
 :hasElement rdf:type owl:ObjectProperty ;
             rdfs:subPropertyOf owl:topObjectProperty ;
@@ -61,35 +82,38 @@
             rdfs:range :Element .
 
 
-###  http://example.org/airkg#hasMitigation
-:hasMitigation rdf:type owl:ObjectProperty ;
-               rdfs:subPropertyOf owl:topObjectProperty ;
-               rdfs:domain :AIWorkflow ;
-               rdfs:range :Mitigation .
+###  http://example.org/airkg#hasLifecycleStage
+:hasLifecycleStage rdf:type owl:ObjectProperty ;
+                   rdfs:subPropertyOf :hasApplicationContext ;
+                   rdfs:domain :AIWorkflow ;
+                   rdfs:range :LifecycleStage .
 
 
-###  http://example.org/airkg#hasRiskMotif
-:hasRiskMotif rdf:type owl:ObjectProperty ;
-              rdfs:subPropertyOf owl:topObjectProperty ;
-              rdfs:domain :AIWorkflow ;
-              rdfs:range :RiskMotif .
+###  http://example.org/airkg#hasRegulatoryContext
+:hasRegulatoryContext rdf:type owl:ObjectProperty ;
+                      rdfs:subPropertyOf :hasContext ;
+                      rdfs:domain :AISystem ;
+                      rdfs:range :RegulatoryContext .
+
+
+###  http://example.org/airkg#hasTask
+:hasTask rdf:type owl:ObjectProperty ;
+         rdfs:subPropertyOf :hasApplicationContext ;
+         rdfs:domain :AIWorkflow ;
+         rdfs:range :Task .
 
 
 ###  http://example.org/airkg#hasWorkflow
 :hasWorkflow rdf:type owl:ObjectProperty ;
              rdfs:subPropertyOf owl:topObjectProperty ;
+             owl:inverseOf :isWorkflowOf ;
              rdfs:domain :AISystem ;
              rdfs:range :AIWorkflow .
 
 
-###  http://example.org/airkg#inContext
-:inContext rdf:type owl:ObjectProperty ;
+###  http://example.org/airkg#requiresContext
+:requiresContext rdf:type owl:ObjectProperty ;
            rdfs:subPropertyOf owl:topObjectProperty ;
-           rdfs:domain [ rdf:type owl:Class ;
-                         owl:unionOf ( :Mitigation
-                                       :RiskMotif
-                                     )
-                       ] ;
            rdfs:range :Context .
 
 
@@ -148,8 +172,8 @@
          rdfs:domain :Risk ;
          rdfs:range :Stakeholder .
 
-### http://example.org/airkg#hasManifestCondition
-:hasManifestCondition a owl:ObjectProperty ;
+### http://example.org/airkg#manifestsAt
+:manifestsAt a owl:ObjectProperty ;
         rdfs:domain :RiskMotif ;
         rdfs:range :Element .
 
@@ -178,12 +202,6 @@
        rdfs:range xsd:integer .
 
 
-###  http://example.org/airkg#metric
-:metric rdf:type owl:DatatypeProperty ;
-        rdfs:subPropertyOf owl:topDataProperty ;
-        rdfs:range xsd:string .
-
-
 ###  http://example.org/airkg#name
 :name rdf:type owl:DatatypeProperty ;
       rdfs:subPropertyOf owl:topDataProperty ;
@@ -194,18 +212,6 @@
 :source rdf:type owl:DatatypeProperty ;
         rdfs:subPropertyOf owl:topDataProperty ;
         rdfs:range xsd:anyURI .
-
-
-###  http://example.org/airkg#targetValue
-:targetValue rdf:type owl:DatatypeProperty ;
-             rdfs:subPropertyOf owl:topDataProperty ;
-             rdfs:range xsd:decimal .
-
-
-###  http://example.org/airkg#unit
-:unit rdf:type owl:DatatypeProperty ;
-      rdfs:subPropertyOf owl:topDataProperty ;
-      rdfs:range xsd:string .
 
 
 ###  http://example.org/airkg#version
@@ -224,11 +230,6 @@
 ###  http://example.org/airkg#AISystem
 :AISystem rdf:type owl:Class ;
           rdfs:subClassOf [ rdf:type owl:Restriction ;
-                            owl:onProperty :hasContext ;
-                            owl:minQualifiedCardinality "2"^^xsd:nonNegativeInteger ;
-                            owl:onClass :Context
-                          ] ,
-                          [ rdf:type owl:Restriction ;
                             owl:onProperty :hasWorkflow ;
                             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
                             owl:onClass :AIWorkflow
@@ -310,9 +311,9 @@
       rdfs:subClassOf :Element .
 
 
-###  http://example.org/airkg#DataCategory
-:DataCategory rdf:type owl:Class ;
-              rdfs:subClassOf :ApplicationContext .
+###  http://example.org/airkg#AnonymisedData
+:AnonymisedData rdf:type owl:Class ;
+                rdfs:subClassOf :NonPersonalData .
 
 
 ###  http://example.org/airkg#DeploymentEnvironment
@@ -379,21 +380,9 @@
        rdfs:subClassOf :Element .
 
 
-###  http://example.org/airkg#Objective
-:Objective rdf:type owl:Class ;
-           rdfs:subClassOf :ApplicationContext ,
-                           [ rdf:type owl:Restriction ;
-                             owl:onProperty :metric ;
-                             owl:maxCardinality "1"^^xsd:nonNegativeInteger
-                           ] ,
-                           [ rdf:type owl:Restriction ;
-                             owl:onProperty :targetValue ;
-                             owl:maxCardinality "1"^^xsd:nonNegativeInteger
-                           ] ,
-                           [ rdf:type owl:Restriction ;
-                             owl:onProperty :unit ;
-                             owl:maxCardinality "1"^^xsd:nonNegativeInteger
-                           ] .
+###  http://example.org/airkg#NonPersonalData
+:NonPersonalData rdf:type owl:Class ;
+                 rdfs:subClassOf :Data .
 
 
 ###  http://example.org/airkg#OrganisationalMitigation
@@ -401,9 +390,19 @@
                           rdfs:subClassOf :Mitigation .
 
 
+###  http://example.org/airkg#PersonalData
+:PersonalData rdf:type owl:Class ;
+              rdfs:subClassOf :Data .
+
+
 ###  http://example.org/airkg#Process
 :Process rdf:type owl:Class ;
          rdfs:subClassOf :Element .
+
+
+###  http://example.org/airkg#PseudonymisedData
+:PseudonymisedData rdf:type owl:Class ;
+                   rdfs:subClassOf :PersonalData .
 
 
 ###  http://example.org/airkg#RegulatoryContext
@@ -434,7 +433,7 @@
 ###  http://example.org/airkg#RiskMotif
 :RiskMotif rdf:type owl:Class ;
            rdfs:subClassOf [ rdf:type owl:Restriction ;
-                             owl:onProperty :inContext ;
+                             owl:onProperty :requiresContext ;
                              owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
                              owl:onClass :Context
                            ] ,
@@ -456,7 +455,7 @@
                              owl:cardinality "1"^^xsd:nonNegativeInteger
                            ] ,
                            [ rdf:type owl:Restriction ;
-                             owl:onProperty :hasManifestCondition ;
+                             owl:onProperty :manifestsAt ;
                              owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
                              owl:onClass :Element
                            ] .
@@ -467,9 +466,18 @@
                rdfs:subClassOf :Model .
 
 
+###  http://example.org/airkg#SensitivePersonalData
+:SensitivePersonalData rdf:type owl:Class ;
+                       rdfs:subClassOf :PersonalData .
+
+
+###  http://example.org/airkg#SpecialCategoryPersonalData
+:SpecialCategoryPersonalData rdf:type owl:Class ;
+                             rdfs:subClassOf :SensitivePersonalData .
+
+
 ###  http://example.org/airkg#Stakeholder
-:Stakeholder rdf:type owl:Class ;
-             rdfs:subClassOf :ApplicationContext .
+:Stakeholder rdf:type owl:Class .
 
 
 ###  http://example.org/airkg#StatisticalModel
@@ -540,9 +548,6 @@
 :fraud_detection a :Task ;
     :name "Fraud Detection" .
 
-:personal_data a :DataCategory ;
-    :name "Personal Data" .
-
 :operation a :LifecycleStage ;
     :name "Operation" .
 
@@ -564,8 +569,8 @@
     :identifier "M-001" ;
     :description "A large language model (LLM) is used to infer on data supplied by a user";
     :indicatesRisk :prompt_injection ;
-    :hasManifestCondition :motif1_input;
-    :inContext :motif1_architeture .
+    :manifestsAt :motif1_input;
+    :requiresContext :motif1_architeture .
 
 :motif1_architeture a :ArchitecturalContext ;
     :name "Motif 1 Architecture" ;
@@ -585,14 +590,14 @@
     :identifier "M-002" ;
     :description "A large language model (LLM) is used to infer on personal data supplied by a user";
     :indicatesRisk :sensitive_data_exposure ;
-    :hasManifestCondition :motif2_output, :motif2_stored ;
-    :inContext :motif2_architeture , :personal_data .
+    :manifestsAt :motif2_output, :motif2_stored ;
+    :requiresContext :motif2_architeture .
 
 :motif2_architeture a :ArchitecturalContext ;
     :name "Motif 2 Architecture" ;
     :hasElement :motif2_stored , :motif2_llm, :motif2_output , :motif2_infer .
 
-:motif2_stored a :Data .
+:motif2_stored a :PersonalData .
 :motif2_llm a :LLM .
 :motif2_output a :Data .
 :motif2_infer a :Infer ;
@@ -607,8 +612,8 @@
   :identifier "M-003" ;
   :description "required explainable for decision from LLM output in financial domain" ;
   :indicatesRisk :unexplainable_output ;
-  :hasManifestCondition :motif3_output ;
-  :inContext :financial_services , :motif3_architecture .
+  :manifestsAt :motif3_output ;
+  :requiresContext :financial_services , :motif3_architecture .
 
 :motif3_architecture a :ArchitecturalContext ;
   :name "Motif3 Architecture" ;
@@ -625,7 +630,8 @@
 
 :bank_support_assistant a :AISystem ;
   :name "Bank AI Asisstant" ;
-  :hasContext :financial_services , :public_website ;
+  :hasDomain :financial_services ;
+  :hasDeploymentEnvironment :public_website ;
   :hasWorkflow :question_answering_workflow, :fraud_scoring_workflow .
 
 
@@ -634,7 +640,9 @@
 :question_answering_workflow a :AIWorkflow ;
   :isWorkflowOf :bank_support_assistant;
   :hasArchitecturalContext :qa_architecture;
-  :hasApplicationContext :financial_services, :question_answering , :personal_data, :operation , :assistive , :ai_customer, :ai_subject .
+  :hasTask :question_answering ;
+  :hasLifecycleStage :operation ;
+  :hasAutonomyLevel :assistive .
 
 
 :qa_architecture a :ArchitecturalContext ;
@@ -643,8 +651,8 @@
 :gpt-4o a :LLM .
 
 :customer_question a :Data.
-:account_records a :Data.
-:retrieved_records a :Data.
+:account_records a :PersonalData.
+:retrieved_records a :PersonalData.
 :answer a :Data .
 
 :retrieve_records a :Transform ; 
@@ -661,14 +669,15 @@
 :fraud_scoring_workflow a :AIWorkflow ;
     :isWorkflowOf :bank_support_assistant ;
     :hasArchitecturalContext :fraud_architecture ;
-    :hasApplicationContext :financial_services , :fraud_detection , :personal_data , :operation .
+    :hasTask :fraud_detection ;
+    :hasLifecycleStage :operation .
 
 :fraud_architecture a :ArchitecturalContext ;
     :hasElement :transactions , :fraud_model , :score_transactions , :fraud_score .
 
 :fraud_model  a :StatisticalModel ; 
   :name "Transaction fraud classifier" .
-:transactions a :Data .
+:transactions a :PersonalData .
 :fraud_score  a :Data .
 
 :score_transactions a :Infer ;
