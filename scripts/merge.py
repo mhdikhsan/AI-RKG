@@ -63,7 +63,7 @@ def split_authored(onto: Graph, cfg: dict) -> tuple[Graph, Graph, dict]:
             keep |= {x for x in (m, r) if x in inst}
     if "risk_motifs" in keep_opts:
         keep |= closure({s for s in inst if typed(s, "RiskMotif")},
-                        [AK.inContext, AK.indicatesRisk, AK.manifestsAt, AK.hasElement])
+                        [AK.requiresContext, AK.indicatesRisk, AK.manifestsAt, AK.hasElement])
     test = set()
     if "workflows" in test_opts:
         test = closure({s for s in inst if typed(s, "AIWorkflow")},

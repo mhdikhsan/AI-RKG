@@ -60,13 +60,13 @@ def build_graph(vocab: Vocab, profiles: list[dict], motifs: list[dict], risks: d
         g.add((motif, AK.identifier, Literal(key)))
         g.add((motif, AK.indicatesRisk, URIRef(a.get("risk_iri") or (risks[a["risk_id"]]["iri"] if a["risk_id"] in risks
                                                                      else vocab.base + "risk/" + a["risk_id"]))))
-        g.add((motif, AK.inContext, arch))
+        g.add((motif, AK.requiresContext, arch))
         g.add((arch, RDF.type, AK.ArchitecturalContext))
         g.add((motif, AK.manifestsAt, URIRef(f"{base}motif/{key}/{a['manifest_condition']}")))
         add_structure(g, a, f"{base}motif/{key}/", ns, arch)
         for c in a["contexts"]:
             ci = URIRef(c.get("iri") or vocab.context_iri(c))
-            g.add((motif, AK.inContext, ci))
+            g.add((motif, AK.requiresContext, ci))
             g.add((ci, RDF.type, URIRef(ns + c["class"])))
     return g
 

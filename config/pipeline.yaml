@@ -6,9 +6,9 @@ ontology:
   core_iri: "http://example.org/airkg"
   contexts: ontology/new_design/contexts.ttl
   shapes: ontology/new_design/shapes.ttl
-  core_sha256: "2862ccce634057dd3ef86fd835a7a1315a26482f35b3fe6df6c1ae3a8a76dd1a"
+  core_sha256: "7aff411efaafa6d041b865d5143518735ffe55771e138340503795c33a344d42"
   contexts_sha256: "057341e58525b53a28c2086a59f591149e7f69259b97401e6899d19b90a68718"
-  shapes_sha256: "0a9b7d04601a19d74e2dd7b8ae5ef5fe7d6cd5cc11664b1f4ddf366ec3f2aff4"
+  shapes_sha256: "99024bf92eec002ee6c2dd1f6371318048ca3a8915ae2039200d46079eb91b40"
 
 # Instances written in the ontology files. The files are not changed; merge decides which of them enter the KG.
 authored_instances:

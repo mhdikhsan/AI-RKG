@@ -9,7 +9,7 @@ The ontology is a fixed schema. Do not add, change or rename classes or properti
 What a risk motif is in this schema:
 
 - A RiskMotif `indicatesRisk` exactly one Risk.
-- It is `inContext` of one ArchitecturalContext, which `hasElement` the motif's elements, and optionally of application context values (domain, task, deployment environment, ...). A system matches the motif only when it has all of them.
+- It `requiresContext` one ArchitecturalContext, which `hasElement` the motif's elements, and optionally application context values (domain, task, deployment environment, ...). A system matches the motif only when it has all of them.
 - Each motif element is an instance of an element class; a system element matches it when its class is the same class or a subclass. So a motif written with `Model` matches every kind of model, and one written with `LLM` matches only LLMs.
 - The motif's `uses` / `produces` relations must also be present in a matching system.
 - `manifestsAt` names the motif element where the risk shows up.

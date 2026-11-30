@@ -26,7 +26,7 @@
         sh:class :Element ;
     ] ;
     sh:property [
-        sh:path :inContext ;
+        sh:path :requiresContext ;
         sh:minCount 1 ;
         sh:class :Context ;
     ] ;
@@ -38,7 +38,7 @@
             WHERE {
                 $this :manifestsAt ?value .
                 FILTER NOT EXISTS {
-                    $this :inContext ?context .
+                    $this :requiresContext ?context .
                     ?context a :ArchitecturalContext ;
                              :hasElement $value .
                 }
@@ -81,7 +81,7 @@
 
                 # 1. CONTEXT: no required application context is missing
                 FILTER NOT EXISTS {
-                    ?value :inContext ?ctx .
+                    ?value :requiresContext ?ctx .
                     ?ctx a/rdfs:subClassOf* :ApplicationContext .
                     FILTER NOT EXISTS {
                         { $this ?wp ?ctx . ?wp rdfs:subPropertyOf* :hasApplicationContext }
@@ -92,7 +92,7 @@
 
                 # 2. ELEMENTS: no template element without a matching workflow element
                 FILTER NOT EXISTS {
-                    ?value :inContext ?arch .
+                    ?value :requiresContext ?arch .
                     ?arch a :ArchitecturalContext ;
                           :hasElement ?t .
                     ?t a ?tType .
@@ -105,7 +105,7 @@
 
                 # 3. FLOWS: no template uses/produces relation without a matching workflow relation
                 FILTER NOT EXISTS {
-                    ?value :inContext ?arch2 .
+                    ?value :requiresContext ?arch2 .
                     ?arch2 a :ArchitecturalContext ;
                            :hasElement ?t1 , ?t2 .
                     ?t1 ?p ?t2 .

@@ -19,7 +19,7 @@
     [ rr:predicate ak:description ;   rr:objectMap [ rml:reference "description" ; rr:datatype xsd:string ] ] ,
     [ rr:predicate ak:indicatesRisk ; rr:objectMap [ rml:reference "risk_iri" ; rr:termType rr:IRI ] ] ,
     [ rr:predicate ak:manifestsAt ; rr:objectMap [ rml:reference "manifest_iri" ; rr:termType rr:IRI ] ] ,
-    [ rr:predicate ak:inContext ;     rr:objectMap [ rml:reference "architecture_iri" ; rr:termType rr:IRI ] ] .
+    [ rr:predicate ak:requiresContext ;     rr:objectMap [ rml:reference "architecture_iri" ; rr:termType rr:IRI ] ] .
 
 # The motif's architecture 
 <#Architecture>
@@ -53,7 +53,7 @@
 <#MotifContext>
   rml:logicalSource [ rml:source "staging/accepted_motif_contexts.csv" ; rml:referenceFormulation ql:CSV ] ;
   rr:subjectMap [ rml:reference "motif_iri" ; rr:termType rr:IRI ] ;
-  rr:predicateObjectMap [ rr:predicate ak:inContext ; rr:objectMap [ rml:reference "context_iri" ; rr:termType rr:IRI ] ] .
+  rr:predicateObjectMap [ rr:predicate ak:requiresContext ; rr:objectMap [ rml:reference "context_iri" ; rr:termType rr:IRI ] ] .
 
 # Context values 
 <#NewContextValue>
