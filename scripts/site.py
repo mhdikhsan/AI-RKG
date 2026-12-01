@@ -1,29 +1,26 @@
-"""Static site: one HTML page + one Turtle file per entry (risk, mitigation, risk motif, AI system,
-workflow, context value, model) and an index. No server.
-
-Paths: an IRI under base_iri  -> site/<rest of IRI>.html / .ttl   (e.g. site/risk/atlas-x.html)
-       an authored ak: IRI     -> site/ak/<local name>.html / .ttl
-"""
 from __future__ import annotations
-
+import json
 import os
 import posixpath
+import re
 import shutil
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
-from rdflib import RDF, RDFS, Graph, Literal, Namespace, URIRef
-from rdflib.namespace import DCTERMS, OWL, SKOS
+from rdflib import RDF, RDFS, XSD, Graph, Literal, Namespace, URIRef
+from rdflib.namespace import DCTERMS, OWL, PROV, SKOS
 
 from scripts.common import BUILD, ROOT, SITE, STAGING, load_config, log, provenance_line, read_csv, write_text
 from scripts.merge import bind_prefixes
 
+# AI systems/workflows (only test examples) and models (motif elements) get no section and no page;
+# motif elements are shown on the motif page itself.
 SECTIONS = [("risks", "Risks", ["Risk"]),
-            ("mitigations", "Mitigations", ["Mitigation", "TechnicalMitigation", "OrganisationalMitigation"]),
             ("risk-motifs", "Risk motifs", ["RiskMotif"]),
-            ("systems", "AI systems and workflows", ["AISystem", "AIWorkflow"]),
-            ("contexts", "Context values", ["Domain", "Task", "DataCategory", "LifecycleStage", "AutonomyLevel",
-                                            "Stakeholder", "DeploymentEnvironment", "RegulatoryContext", "Objective"]),
-            ("models", "Models", ["LLM", "NeuralNetwork", "StatisticalModel", "SemanticModel", "Model"])]
+            ("mitigations", "Mitigations", ["Mitigation", "TechnicalMitigation", "OrganisationalMitigation"]),
+            ("contexts", "Context values", ["Domain", "RegulatoryContext", "DeploymentEnvironment", "Task",
+                                            "AutonomyLevel", "LifecycleStage"]),
+            ("stakeholders", "Stakeholders", ["Stakeholder"])]
+SOURCE_SECTIONS = {"contexts", "stakeholders"}      # shown with a Source column instead of Identifier
 
 
 class Site:
@@ -40,12 +37,17 @@ class Site:
                         self.entries.setdefault(s, sid)
         cats = read_csv(STAGING / "catalogues.csv")
         self.attribution = {c["license"]: c["attribution"] for c in cats}
+        # dct:source (catalogue URL) -> short catalogue name, e.g. "MIT AI Risk Repository (Domain Taxonomy)" -> "MIT AI Risk Repository"
+        self.catalogue_names = {c["catalogue_url"]: c["title"].split(" (")[0] for c in cats if c.get("catalogue_url")}
         self.attribution.setdefault(cfg["mit_mitigations"]["license"],
                                     "MIT AI Risk Repository mitigation database, via IBM AI Atlas Nexus (CC BY 4.0).")
-        self.candidates = {(r["mitigation_iri"], r["risk_iri"]) for r in read_csv(STAGING / "accepted_mitigation_links.csv")} \
+        # incidents behind accepted motifs, shown as example systems on motif pages (site only, not in the KG)
+        inc = STAGING / "incidents.csv"
+        self.incidents = {r["url"]: r for r in read_csv(inc) if r.get("url")} if inc.exists() else {}
+        self.candidates ={(r["mitigation_iri"], r["risk_iri"]) for r in read_csv(STAGING / "accepted_mitigation_links.csv")} \
             if (STAGING / "accepted_mitigation_links.csv").exists() else set()
 
-    # ------------------------------------------------------------ paths
+    # paths
     def rel(self, iri: URIRef) -> str:
         s = str(iri)
         if s.startswith(self.base):
@@ -67,14 +69,141 @@ class Site:
 
     def value(self, from_rel: str, o) -> dict:
         if isinstance(o, Literal):
+            if o.datatype == XSD.anyURI and str(o).startswith(("http://", "https://")):   # e.g. incident URLs
+                return {"text": str(o), "href": str(o)}
             return {"text": str(o), "href": None}
         if isinstance(o, URIRef):
             if o in self.entries:
                 return {"text": self.title(o), "href": self.href(from_rel, o)}
+            if str(o).startswith(self.base):          # nodes of the KG without their own page: show their label
+                lab = self.g.value(o, RDFS.label) or self.g.value(o, self.AK.name)
+                return {"text": self.element_text(o) if self.is_element(o) else str(lab or self.qname(o)), "href": None}
             if str(o).startswith(("http://", "https://")) and not str(o).startswith(self.ak):
                 return {"text": self.qname(o) if self.qname(o) != str(o) else str(o), "href": str(o)}
             return {"text": self.qname(o), "href": None}
         return {"text": "[blank node]", "href": None}
+
+    # motif structure (elements and uses/produces/participatedIn relations of the motif's template)
+    def is_element(self, e: URIRef) -> bool:
+        return any(isinstance(x, URIRef) for x in self.g.subjects(self.AK.hasElement, e))
+
+    def element_text(self, e: URIRef) -> str:
+        cls = ", ".join(sorted(self.qname(t).replace("ak:", "") for t in self.g.objects(e, RDF.type)
+                               if t != OWL.NamedIndividual))
+        lab = self.g.value(e, RDFS.label)
+        return f"{lab} ({cls})" if lab else cls
+
+    def structure(self, s: URIRef, from_rel: str) -> dict | None:
+        g, AK = self.g, self.AK
+        templates = [o for o in g.objects(s, AK.requiresContext) if (o, RDF.type, AK.ArchitecturalContext) in g]
+        if not templates:
+            return None
+        els = sorted({e for t in templates for e in g.objects(t, AK.hasElement)}, key=str)
+        located = set(g.objects(s, AK.manifestsAt))
+        item = lambda e: {"text": self.element_text(e), "risk": e in located}
+        procs = [e for e in els if any(g.objects(e, AK.uses)) or any(g.objects(e, AK.produces))
+                 or any(a in els for a in g.subjects(AK.participatedIn, e))]
+        agents = lambda p: sorted((a for a in g.subjects(AK.participatedIn, p) if a in els), key=str)
+        flows = [{"inputs": [item(x) for x in sorted(g.objects(p, AK.uses), key=str)], "process": item(p),
+                  "outputs": [item(x) for x in sorted(g.objects(p, AK.produces), key=str)],
+                  "agents": [item(a) for a in agents(p)]} for p in procs]
+        linked = (set(procs) | {x for p in procs for r in (AK.uses, AK.produces) for x in g.objects(p, r)}
+                  | {a for p in procs for a in agents(p)})
+        return {"flows": flows, "loose": [item(e) for e in els if e not in linked],
+                "mermaid": self.mermaid(els, procs, located),
+                "located": [self.element_text(e) for e in els if e in located],
+                "contexts": sorted((self.value(from_rel, o) for o in g.objects(s, AK.requiresContext)
+                                    if o not in templates), key=lambda v: v["text"])}
+
+    def element_class(self, e: URIRef) -> str:
+        return ", ".join(sorted(self.qname(t).replace("ak:", "") for t in self.g.objects(e, RDF.type)
+                                if t != OWL.NamedIndividual))
+
+    def kind(self, e: URIRef, procs) -> str:
+        if e in procs:
+            return "process"
+        supers = {c for t in self.g.objects(e, RDF.type) for c in self.g.transitive_objects(t, RDFS.subClassOf)}
+        return ("model" if self.AK.Model in supers else "data" if self.AK.Data in supers
+                else "agent" if self.AK.Agent in supers else "other")
+
+    def mermaid(self, els, procs, located) -> str:
+        """Mermaid flowchart of the motif: inputs -uses-> process -produces-> outputs, agent -participates in-> process;
+        risk location in red."""
+        esc = lambda t: str(t).replace("&", "#amp;").replace('"', "#quot;").replace("<", "#lt;").replace(">", "#gt;")
+        ids = {e: f"n{i}" for i, e in enumerate(els)}
+        shape = {"data": ('("', '")'), "model": ('[["', '"]]'), "process": ('["', '"]'), "agent": ('{{"', '"}}'), "other": ('["', '"]')}
+        lines = ["flowchart LR"]
+        for e in els:
+            k = self.kind(e, procs)
+            lab = esc(self.g.value(e, RDFS.label) or "")
+            text = f"<b>{lab}</b><br>{esc(self.element_class(e))}" + ("<br>risk" if e in located else "")
+            o, c = shape[k]
+            lines.append(f"  {ids[e]}{o}{text}{c}")
+        for p in procs:
+            lines += [f"  {ids[x]} -- uses --> {ids[p]}" for x in sorted(self.g.objects(p, self.AK.uses), key=str) if x in ids]
+            lines += [f"  {ids[p]} -- produces --> {ids[x]}" for x in sorted(self.g.objects(p, self.AK.produces), key=str) if x in ids]
+            lines += [f"  {ids[a]} -- participates in --> {ids[p]}" for a in sorted(self.g.subjects(self.AK.participatedIn, p), key=str) if a in ids]
+        lines += ["  classDef data fill:#eef4fb,stroke:#4a78b5,color:#1a1a1a",
+                  "  classDef model fill:#ffffff,stroke:#444,stroke-width:2px,color:#1a1a1a",
+                  "  classDef process fill:#e6f2e6,stroke:#3d7a3d,color:#1a1a1a",
+                  "  classDef agent fill:#fff6e0,stroke:#b5842a,color:#1a1a1a",
+                  "  classDef other fill:#f4f4f4,stroke:#888,color:#1a1a1a",
+                  "  classDef risk stroke:#c62828,stroke-width:3px"]
+        for e in els:
+            lines.append(f"  class {ids[e]} {self.kind(e, procs)}")
+        lines += [f"  class {ids[e]} risk" for e in els if e in located]
+        return "\n".join(lines)
+
+    def examples(self, s: URIRef) -> list[dict]:
+        """Real systems from the incidents a motif was derived from (AIID/AVID fields as published)."""
+        def names(v: str) -> str:
+            try:
+                xs = json.loads(v) if v.startswith("[") else [v]
+            except ValueError:
+                xs = [v]
+            xs = [x.replace("-", " ") for x in xs if x and x.lower() not in ("none", "unknown")]
+            return ", ".join(xs) or "–"
+        out = []
+        for o in sorted(self.g.objects(s, self.AK.source), key=str):
+            r = self.incidents.get(str(o))
+            if not r:
+                continue
+            purpose = "; ".join(x for x in (r.get("gmf_goal", ""), r.get("cset_ai_task", "")) if x)
+            out.append({"title": r["title"], "url": r["url"], "date": r.get("date", ""),
+                        "deployer": names(r.get("deployer", "")), "developer": names(r.get("developer", "")),
+                        "purpose": purpose or "–", "technology": r.get("gmf_technology") or "–",
+                        "data": r.get("cset_data_inputs") or "–", "sector": r.get("cset_sector") or "–"})
+        return out
+
+    # where a context value or stakeholder comes from: the standard it is taken from or matched to
+    VOCAB_SOURCES = [("https://w3id.org/dpv/legal/eu/aiact#", "EU AI Act (DPV)"), ("https://w3id.org/dpv/ai#", "DPV-AI"),
+                     ("https://w3id.org/dpv#", "DPV")]
+
+    def vocab_source(self, s: URIRef) -> list[dict]:
+        out = []
+        ident = self.g.value(s, self.AK.identifier)
+        if ident:
+            out.append({"text": ("OECD, " if str(ident).startswith("ISIC") else "") + str(ident), "href": None})
+        words = lambda x: re.sub(r"(?<=[a-z])(?=[A-Z])", " ", x)          # AsylumSector -> Asylum Sector
+        for p, mark in ((SKOS.exactMatch, ""), (SKOS.closeMatch, " (closeMatch)")):
+            for o in sorted(self.g.objects(s, p), key=str):
+                ns, name = next(((n, lab) for n, lab in self.VOCAB_SOURCES if str(o).startswith(n)), ("", ""))
+                text = f"{name}: {words(str(o)[len(ns):])}" if ns else self.qname(o)
+                out.append({"text": text + mark, "href": str(o)})
+        return out
+
+    def catalogue(self, s: URIRef) -> str:
+        return ", ".join(sorted({self.catalogue_names[str(o)] for o in self.g.objects(s, DCTERMS.source)
+                                 if str(o) in self.catalogue_names}))
+
+    def provenance(self, s: URIRef) -> str:
+        """For motifs proposed by the LLM: how the motif was made and when it was accepted (no reviewer names)."""
+        gen = self.g.value(s, PROV.wasGeneratedBy)
+        if gen is None:
+            return ""
+        text = str(self.g.value(gen, RDFS.comment) or self.g.value(gen, RDFS.label) or "Proposed by an LLM.")
+        acc = self.g.value(s, DCTERMS.dateAccepted)
+        return text + (f" Accepted on {str(acc)[:10]}." if acc else "")
 
     def grouped(self, from_rel: str, pairs) -> list[dict]:
         by_p: dict = {}
@@ -86,17 +215,21 @@ class Site:
             out.append({"label": self.qname(p), "values": vals})
         return out
 
-    # ------------------------------------------------------------ build
+    #  build
     def entry(self, s: URIRef) -> dict:
         g, rel = self.g, self.rel(s)
+        structure = self.structure(s, rel)
+        template_nodes = {o for o in g.objects(s, self.AK.requiresContext) if (o, RDF.type, self.AK.ArchitecturalContext) in g}
         props = [(p, o) for p, o in g.predicate_objects(s)
-                 if p != self.AK.description and not (p == RDF.type and o == OWL.NamedIndividual)]
+                 if p != self.AK.description and not (p == RDF.type and o == OWL.NamedIndividual)
+                 and not (p == self.AK.requiresContext and o in template_nodes)]     # shown under Structure
         incoming = [(p, x) for x, p in g.subject_predicates(s) if x in self.entries]
         lic = g.value(s, DCTERMS.license)
         types = sorted(self.qname(t) for t in g.objects(s, RDF.type) if t != OWL.NamedIndividual)
         cand = any((str(s), str(o)) in self.candidates for o in g.objects(s, self.AK.mitigates))
         return {"iri": str(s), "title": self.title(s), "types": types,
-                "origin": "authored" if str(s).startswith(self.ak) else "imported / reused",
+                "structure": structure, "provenance": self.provenance(s),
+                "examples": self.examples(s) if structure else [],
                 "description": str(g.value(s, self.AK.description) or ""),
                 "props": self.grouped(rel, props), "incoming": self.grouped(rel, incoming),
                 "license": str(lic) if lic else "", "attribution": self.attribution.get(str(lic), "") if lic else "",
@@ -123,7 +256,7 @@ def main() -> None:
     env = Environment(loader=FileSystemLoader(ROOT / "scripts" / "templates"),
                       autoescape=select_autoescape(["html", "j2"]), keep_trailing_newline=True)
     entry_t, index_t = env.get_template("entry.html.j2"), env.get_template("index.html.j2")
-    # clean generated output (keep .gitkeep)
+    # 
     for child in SITE.iterdir() if SITE.exists() else []:
         if child.name == ".gitkeep":
             continue
@@ -139,8 +272,10 @@ def main() -> None:
         ident = g.value(s, site.AK.identifier)
         rows_by_section[site.entries[s]].append(
             {"href": rel + ".html", "title": e["title"], "type": ", ".join(t.replace("ak:", "") for t in e["types"]),
-             "identifier": str(ident) if ident else "", "origin": e["origin"]})
-    sections = [{"id": sid, "title": title, "rows": sorted(rows_by_section[sid], key=lambda r: (r["title"].lower(), r["href"]))}
+             "identifier": str(ident) if ident else "", "catalogue": site.catalogue(s),
+             "source": site.vocab_source(s) if site.entries[s] in SOURCE_SECTIONS else []})
+    sections = [{"id": sid, "title": title, "rows": sorted(rows_by_section[sid], key=lambda r: (r["title"].lower(), r["href"])),
+                 "catalogue": any(r["catalogue"] for r in rows_by_section[sid]), "source": sid in SOURCE_SECTIONS}
                 for sid, title, _ in SECTIONS]
     write_text(SITE / "index.html", index_t.render(sections=sections, total=len(site.entries), triples=len(g),
                                                     base=cfg["base_iri"], root="", provenance=prov))

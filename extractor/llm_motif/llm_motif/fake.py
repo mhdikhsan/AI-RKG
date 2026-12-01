@@ -1,15 +1,11 @@
-"""Deterministic offline provider for tests and dry checks. Builds a valid answer from the per-call
-schema: input data and a model used by an inference step that produces output data."""
+
 from __future__ import annotations
-
 import json
-
 from llm_mitigation.providers import Provider, ProviderResult, get_provider as _get_provider
 
 
 class FakeMotifProvider(Provider):
     name = "fake"
-
     def __init__(self, cfg: dict | None = None, responses: list[str] | None = None):
         self.responses, self.calls = list(responses or []), 0
 
@@ -32,15 +28,26 @@ class FakeMotifProvider(Provider):
                         {"id": ids[3], "class": data}]
             flows = [{"from": ids[2], "relation": "uses", "to": ids[0]}, {"from": ids[2], "relation": "uses", "to": ids[1]},
                      {"from": ids[2], "relation": "produces", "to": ids[3]}]
+            if "Agent" in classes:                      # a person taking part in the process (participatedIn)
+                ids.append("m5" if motif else "e5")
+                elements.append({"id": ids[4], "class": "Agent"})
+                flows.append({"from": ids[4], "relation": "participatedIn", "to": ids[2]})
             if motif:
+                for e, label in zip(elements, ["input data", "model", "inference", "output data", "human operator"]):
+                    e["label"] = label
                 ans = {"name": "Fake motif", "description": "Fake description.", "risk_id": p["risk_id"]["enum"][0],
-                       "elements": elements, "flows": flows, "contexts": [], "manifest_condition": ids[3],
+                       "elements": elements, "flows": flows, "contexts": [], "manifests_at": [ids[3]],
                        "support": list(p["support"]["items"]["enum"]), "confidence": "medium", "issues": []}
             else:
-                for e, label in zip(elements, ["input", "model", "inference", "output"]):
+                for e, label in zip(elements, ["input", "model", "inference", "output", "operator"]):
                     e.update({"label": label, "evidence": ""})
                 risk_enum = p["risks"]["items"]["properties"]["risk_id"]["enum"]
-                ans = {"elements": elements, "flows": flows, "contexts": [], "failure_point": ids[3],
+                st_enum = (p.get("affected_stakeholders", {}).get("items", {}).get("properties", {})
+                           .get("existing", {}).get("enum") or ["new"])
+                stakeholders = [] if st_enum[0] == "new" else [{"existing": st_enum[0], "value": st_enum[0],
+                                                                "evidence": ""}]
+                ans = {"elements": elements, "flows": flows, "contexts": [], "affected_stakeholders": stakeholders,
+                       "failure_point": ids[3],
                        "risks": [] if risk_enum == ["none"] else
                        [{"risk_id": risk_enum[0], "confidence": "medium", "rationale": "Fake rationale."}],
                        "confidence": "medium", "issues": []}
@@ -52,4 +59,4 @@ class FakeMotifProvider(Provider):
 def get_provider(cfg: dict) -> Provider:
     if cfg["provider"] == "fake":
         return FakeMotifProvider(cfg)
-    return _get_provider(cfg)   # Claude via the Anthropic SDK (llm_mitigation.providers.AnthropicProvider)
+    return _get_provider(cfg)   

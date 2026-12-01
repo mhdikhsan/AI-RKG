@@ -4,24 +4,49 @@
 <h1>AI Risk Knowledge Graph – core</h1>
 <p class="note">{{ total }} entries. Merged graph: <code>build/airkg-core-kg.ttl</code> ({{ triples }} triples).
 Generated pages; IRIs use the configured base <code>{{ base }}</code>.</p>
-<input type="search" id="q" placeholder="Filter by name, identifier or type…" aria-label="Filter entries">
+<input type="search" id="q" placeholder="Filter by name, identifier, type or catalogue…" aria-label="Filter entries">
+<p class="note"><a href="#" id="open-all">Expand all</a> · <a href="#" id="close-all">Collapse all</a></p>
 {% for s in sections %}
-<h2 id="{{ s.id }}">{{ s.title }} <span class="note">({{ s.rows|length }})</span></h2>
+<details class="section" id="{{ s.id }}">
+<summary><h2>{{ s.title }} <span class="note">(<span class="count">{{ s.rows|length }}</span>)</span></h2></summary>
 <table class="list">
-  <tr><th>Name</th><th>Type</th><th>Identifier</th><th>Origin</th></tr>
+  <tr><th>Name</th><th>Type</th><th>{% if s.source %}Source{% else %}Identifier{% endif %}</th>{% if s.catalogue %}<th>Catalogue</th>{% endif %}</tr>
   {% for r in s.rows %}
-  <tr><td><a href="{{ r.href }}">{{ r.title }}</a></td><td>{{ r.type }}</td><td>{{ r.identifier }}</td><td>{{ r.origin }}</td></tr>
+  <tr><td><a href="{{ r.href }}">{{ r.title }}</a></td><td>{{ r.type }}</td>
+  {% if s.source %}<td>{% for v in r.source %}{% if v.href %}<a href="{{ v.href }}">{{ v.text }}</a>{% else %}{{ v.text }}{% endif %}{% if not loop.last %}<br>{% endif %}{% else %}–{% endfor %}</td>
+  {% else %}<td>{{ r.identifier }}</td>{% endif %}{% if s.catalogue %}<td>{{ r.catalogue }}</td>{% endif %}</tr>
   {% endfor %}
 </table>
+</details>
 {% endfor %}
 <footer>Licences per catalogue: see <code>LICENSES.md</code>. Each entry page names its licence and attribution.</footer>
+<style>
+  details.section { border-bottom: 1px solid rgba(128,128,128,.3); }
+  details.section > summary { cursor: pointer; list-style: none; }
+  details.section > summary::-webkit-details-marker { display: none; }
+  details.section > summary h2 { display: inline-block; margin: 16px 0; }
+  details.section > summary h2::before { content: "▸ "; }
+  details.section[open] > summary h2::before { content: "▾ "; }
+</style>
 <script>
   const q = document.getElementById('q');
+  const secs = [...document.querySelectorAll('details.section')];
+  const setAll = open => secs.forEach(d => d.open = open);
+  document.getElementById('open-all').onclick = e => { e.preventDefault(); setAll(true); };
+  document.getElementById('close-all').onclick = e => { e.preventDefault(); setAll(false); };
+  if (location.hash) { const d = document.getElementById(location.hash.slice(1)); if (d) d.open = true; }
   q.addEventListener('input', () => {
     const v = q.value.toLowerCase();
-    document.querySelectorAll('table.list tr').forEach((tr, i) => {
-      if (tr.querySelector('th')) return;
-      tr.style.display = tr.textContent.toLowerCase().includes(v) ? '' : 'none';
+    secs.forEach(d => {
+      let n = 0;
+      d.querySelectorAll('table.list tr').forEach(tr => {
+        if (tr.querySelector('th')) return;
+        const hit = tr.textContent.toLowerCase().includes(v);
+        tr.style.display = hit ? '' : 'none';
+        n += hit;
+      });
+      d.querySelector('.count').textContent = n;
+      d.open = v !== '' && n > 0;      // while filtering, open only sections with matches
     });
   });
 </script>

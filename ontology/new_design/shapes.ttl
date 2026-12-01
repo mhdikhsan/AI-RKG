@@ -22,11 +22,11 @@
         sh:class :Risk ;
     ] ;
     sh:property [
-        sh:path :hasManifestCondition ;
+        sh:path :manifestsAt ;
         sh:class :Element ;
     ] ;
     sh:property [
-        sh:path :inContext ;
+        sh:path :requiresContext ;
         sh:minCount 1 ;
         sh:class :Context ;
     ] ;
@@ -36,9 +36,9 @@
         sh:select """
             SELECT $this ?value
             WHERE {
-                $this :hasManifestCondition ?value .
+                $this :manifestsAt ?value .
                 FILTER NOT EXISTS {
-                    $this :inContext ?context .
+                    $this :requiresContext ?context .
                     ?context a :ArchitecturalContext ;
                              :hasElement $value .
                 }
@@ -59,7 +59,9 @@
 :AIWorkflowShape a sh:NodeShape ;
     sh:targetClass :AIWorkflow ;
     sh:property [ sh:path :hasArchitecturalContext ; sh:minCount 1 ; sh:maxCount 1 ; sh:class :ArchitecturalContext ] ;
-    sh:property [ sh:path :hasApplicationContext ; sh:class :ApplicationContext ] ;
+    sh:property [ sh:path :hasTask ; sh:class :Task ] ;
+    sh:property [ sh:path :hasAutonomyLevel ; sh:class :AutonomyLevel ] ;
+    sh:property [ sh:path :hasLifecycleStage ; sh:class :LifecycleStage ] ;
     sh:property [ sh:path :isWorkflowOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:class :AISystem ] .
 
 
@@ -79,18 +81,18 @@
 
                 # 1. CONTEXT: no required application context is missing
                 FILTER NOT EXISTS {
-                    ?value :inContext ?ctx .
+                    ?value :requiresContext ?ctx .
                     ?ctx a/rdfs:subClassOf* :ApplicationContext .
                     FILTER NOT EXISTS {
-                        { $this :hasApplicationContext ?ctx }
+                        { $this ?wp ?ctx . ?wp rdfs:subPropertyOf* :hasApplicationContext }
                         UNION
-                        { $this :isWorkflowOf/:hasContext ?ctx }
+                        { $this :isWorkflowOf ?sys . ?sys ?sp ?ctx . ?sp rdfs:subPropertyOf* :hasContext }
                     }
                 }
 
                 # 2. ELEMENTS: no template element without a matching workflow element
                 FILTER NOT EXISTS {
-                    ?value :inContext ?arch .
+                    ?value :requiresContext ?arch .
                     ?arch a :ArchitecturalContext ;
                           :hasElement ?t .
                     ?t a ?tType .
@@ -101,13 +103,13 @@
                     }
                 }
 
-                # 3. FLOWS: no template uses/produces relation without a matching workflow relation
+                # 3. FLOWS: no template uses/produces/participatedIn relation without a matching workflow relation
                 FILTER NOT EXISTS {
-                    ?value :inContext ?arch2 .
+                    ?value :requiresContext ?arch2 .
                     ?arch2 a :ArchitecturalContext ;
                            :hasElement ?t1 , ?t2 .
                     ?t1 ?p ?t2 .
-                    FILTER (?p IN (:uses, :produces))
+                    FILTER (?p IN (:uses, :produces, :participatedIn))
                     ?t1 a ?t1Type . ?t1Type rdfs:subClassOf* :Element .
                     ?t2 a ?t2Type . ?t2Type rdfs:subClassOf* :Element .
                     FILTER NOT EXISTS {
@@ -120,14 +122,14 @@
 
                 # 4. LOCATION: the workflow element(s) where the risk manifests.
                 OPTIONAL {
-                    ?value :hasManifestCondition ?mc .
+                    ?value :manifestsAt ?mc .
                     ?mc a ?mcType .
                     ?mcType rdfs:subClassOf* :Element .
                     $this :hasArchitecturalContext/:hasElement ?location .
                     ?location a/rdfs:subClassOf* ?mcType .
                     FILTER NOT EXISTS {
                         ?mc ?q ?n .
-                        FILTER (?q IN (:uses, :produces))
+                        FILTER (?q IN (:uses, :produces, :participatedIn))
                         ?n a ?nType . ?nType rdfs:subClassOf* :Element .
                         FILTER NOT EXISTS {
                             $this :hasArchitecturalContext/:hasElement ?ln .
@@ -137,7 +139,7 @@
                     }
                     FILTER NOT EXISTS {
                         ?n2 ?q2 ?mc .
-                        FILTER (?q2 IN (:uses, :produces))
+                        FILTER (?q2 IN (:uses, :produces, :participatedIn))
                         ?n2 a ?n2Type . ?n2Type rdfs:subClassOf* :Element .
                         FILTER NOT EXISTS {
                             $this :hasArchitecturalContext/:hasElement ?ln2 .

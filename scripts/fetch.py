@@ -1,16 +1,4 @@
-"""Fetch sources at pinned versions and write sources/manifest.json.
-
-- IBM AI Atlas Nexus: fetch exactly the pinned commit (shallow), copy the needed files to
-  sources/nexus/<same relative path>, record SHA-256.
-- DPV: treeless sparse clone at the pinned commit; only the files in sources.dpv.files (IRI existence check).
-- BEAM: try to download; if blocked, expect sources/manual/beam_core.ttl.
-- Manual files: report which are present / missing.
-
-The 'fetched' date of a source is kept from the previous manifest when commit and checksums are
-unchanged, so reruns produce a byte-identical manifest.
-"""
 from __future__ import annotations
-
 import datetime as dt
 import hashlib
 import shutil
@@ -31,7 +19,6 @@ def git(*args: str, cwd=None) -> str:
 
 
 def fetch_commit(repo: str, commit: str, dest, sparse: list[str] | None = None) -> str:
-    """Make `dest` a checkout of exactly `commit` (shallow). Returns the checked-out commit."""
     dest.mkdir(parents=True, exist_ok=True)
     if not (dest / ".git").exists():
         git("init", "-q", cwd=dest)
@@ -126,7 +113,6 @@ AVID_DIR = SOURCES / "avid"
 
 
 def fetch_aiid(cfg: dict, prev: dict) -> dict:
-    """Pinned AIID snapshot: download once, verify SHA-256, extract only the configured CSV exports."""
     a = cfg["sources"].get("aiid")
     if not a:
         return {}
@@ -166,7 +152,6 @@ def fetch_aiid(cfg: dict, prev: dict) -> dict:
 
 
 def fetch_avid(cfg: dict, prev: dict) -> dict:
-    """AVID records at the pinned commit (sparse checkout of the configured folders only)."""
     v = cfg["sources"].get("avid")
     if not v:
         return {}

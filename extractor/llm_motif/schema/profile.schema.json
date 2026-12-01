@@ -44,6 +44,19 @@
         "additionalProperties": false
       }
     },
+    "affected_stakeholders": {
+      "type": "array", "maxItems": 4,
+      "items": {
+        "type": "object",
+        "properties": {
+          "existing": { "type": "string" },
+          "value": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "evidence": { "type": "string", "maxLength": 200 }
+        },
+        "required": ["existing", "value", "evidence"],
+        "additionalProperties": false
+      }
+    },
     "failure_point": { "type": "string" },
     "risks": {
       "type": "array", "maxItems": 3,
@@ -61,6 +74,6 @@
     "confidence": { "type": "string", "enum": ["high", "medium", "low"] },
     "issues": { "type": "array", "maxItems": 8, "items": { "type": "string", "minLength": 1, "maxLength": 300 } }
   },
-  "required": ["elements", "flows", "contexts", "failure_point", "risks", "confidence", "issues"],
+  "required": ["elements", "flows", "contexts", "affected_stakeholders", "failure_point", "risks", "confidence", "issues"],
   "additionalProperties": false
 }

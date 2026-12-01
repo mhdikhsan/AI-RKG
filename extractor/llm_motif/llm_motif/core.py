@@ -1,7 +1,3 @@
-"""Configuration, ontology vocabulary, prompt blocks and the ontology checks applied to every answer.
-
-Shared machinery (Claude provider, response cache, JSON-schema validation, TF-IDF)
-"""
 from __future__ import annotations
 
 import copy
@@ -10,13 +6,13 @@ import re
 import unicodedata
 from pathlib import Path
 
-from rdflib import OWL, RDFS, URIRef
+from rdflib import OWL, RDF, RDFS, URIRef
 from rdflib.collection import Collection
 
 from llm_mitigation.config import Config, load_config
 from llm_mitigation.ontology import Ontology, pipeline_config
 
-PKG_ROOT = Path(__file__).resolve().parent.parent          # llm_motif/ folder
+PKG_ROOT = Path(__file__).resolve().parent.parent         
 DEFAULT_CONFIG = PKG_ROOT / "config.yaml"
 
 
@@ -25,7 +21,6 @@ def load_cfg(path: str | Path | None = None, overrides: dict | None = None) -> C
 
 
 def stage_cfg(cfg: Config, stage: str) -> Config:
-    """A copy of the config with the stage's effort as `effort` (what the provider and cache key read)."""
     c = Config(copy.deepcopy(dict(cfg)), cfg.base)
     c["effort"] = cfg["effort"][stage]
     return c
@@ -37,7 +32,6 @@ def slug(text: str) -> str:
 
 
 def norm_text(text: str) -> str:
-    """Lower-case, quotes and dashes unified, whitespace collapsed: for evidence matching."""
     t = unicodedata.normalize("NFKC", text or "").lower()
     t = t.translate(str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"',
                                    "–": "-", "—": "-"}))
@@ -45,8 +39,6 @@ def norm_text(text: str) -> str:
 
 
 class Vocab:
-    """Ontology terms the LLM may use, read from the ontology file named in config/pipeline.yaml."""
-
     def __init__(self, onto: Ontology | None = None):
         self.pcfg = pipeline_config()
         self.onto = onto or Ontology(pcfg=self.pcfg)
@@ -56,9 +48,10 @@ class Vocab:
         self.element_classes = [c for c in o.subclasses("Element") if c != "Element"]
         self.context_classes = o.subclasses("ApplicationContext", include_root=False)
         self.existing = {c: o.individuals(c) for c in self.context_classes}
-        # domain / range of the two element relations, closed under subclasses
+        self.context_props = self._context_properties()
+        self.stakeholders = o.individuals("Stakeholder")    
         self.domain, self.range = {}, {}
-        for p in ("uses", "produces"):
+        for p in ("uses", "produces", "participatedIn"):
             self.domain[p] = self._closure(o.g.value(o.iri(p), RDFS.domain))
             self.range[p] = self._closure(o.g.value(o.iri(p), RDFS.range))
 
@@ -72,10 +65,31 @@ class Vocab:
             out |= set(self.onto.subclasses(r))
         return out
 
+    def _context_properties(self) -> dict[str, tuple[str, str]]:
+        g, o = self.onto.g, self.onto
+
+        def supers(p) -> set:
+            return set(g.transitive_objects(p, RDFS.subPropertyOf))
+
+        out = {}
+        for p in g.subjects(RDF.type, OWL.ObjectProperty):
+            ups = supers(p)
+            if p in (o.iri("hasContext"), o.iri("hasApplicationContext")) or o.iri("hasContext") not in ups:
+                continue
+            rng = g.value(p, RDFS.range)
+            if rng is None or o.local(rng) not in self.context_classes:
+                continue
+            level = "workflow" if o.iri("hasApplicationContext") in ups else "system"
+            out[o.local(rng)] = (o.local(p), level)
+        return out
+
+    def context_property(self, cls: str) -> tuple[str, str]:
+        return self.context_props.get(cls, ("hasApplicationContext", "workflow"))
+
     def existing_ids(self) -> list[str]:
         return sorted({i for vals in self.existing.values() for i, _ in vals})
 
-    # ---------------------------------------------------------------- IRIs (shared by apply and check)
+    #  IRIs 
     def class_iri(self, local: str) -> str:
         return self.ns + local
 
@@ -84,7 +98,7 @@ class Vocab:
             return self.ns + ctx["existing"]
         return f"{self.base}context/{slug(ctx['class'])}/{slug(ctx['value'])}"
 
-    # ---------------------------------------------------------------- prompt blocks
+    #  prompt blocks
     def element_classes_block(self) -> str:
         lines = []
         for c in self.element_classes:
@@ -92,6 +106,9 @@ class Vocab:
                              if isinstance(p, URIRef))
             lines.append(f"- {c}" + (f" (a kind of {', '.join(parents)})" if parents else ""))
         return "\n".join(lines)
+
+    def stakeholders_block(self) -> str:
+        return ", ".join(f"`{i}` ({n})" if n else f"`{i}`" for i, n in self.stakeholders) or "no values yet (use `new`)"
 
     def context_values_block(self) -> str:
         lines = []
@@ -102,11 +119,14 @@ class Vocab:
         return "\n".join(lines)
 
 
-# -------------------------------------------------------------------- schema with per-call enums
+#  schema with per-call enums
 def fill_schema(base: dict, *, element_classes: list[str], context_classes: list[str], existing_ids: list[str],
-                risk_ids: list[str], support_ids: list[str] | None = None, limits: dict | None = None) -> dict:
+                risk_ids: list[str], support_ids: list[str] | None = None, limits: dict | None = None,
+                stakeholder_ids: list[str] | None = None) -> dict:
     s = copy.deepcopy(base)
     p = s["properties"]
+    if "affected_stakeholders" in p and stakeholder_ids is not None:
+        p["affected_stakeholders"]["items"]["properties"]["existing"]["enum"] = list(stakeholder_ids) + ["new"]
     p["elements"]["items"]["properties"]["class"]["enum"] = list(element_classes)
     p["contexts"]["items"]["properties"]["class"]["enum"] = list(context_classes)
     p["contexts"]["items"]["properties"]["existing"]["enum"] = list(existing_ids) + ["new"]
@@ -123,7 +143,6 @@ def fill_schema(base: dict, *, element_classes: list[str], context_classes: list
 
 
 def api_schema(full: dict) -> dict:
-    """Schema sent to the API: drop keywords structured outputs do not need for decoding."""
     s = copy.deepcopy(full)
     for key in ("$schema", "$id", "title"):
         s.pop(key, None)
@@ -141,10 +160,8 @@ def api_schema(full: dict) -> dict:
     return s
 
 
-# -------------------------------------------------------------------- ontology checks on an answer
+#  ontology checks on an answer
 def check_structure(data: dict, vocab: Vocab, manifest_key: str) -> list[str]:
-    """Errors that the JSON schema cannot express: references between ids, and the ontology's
-    domain/range for uses/produces. A non-empty result makes the answer invalid (retry, then skip)."""
     errors = []
     ids = [e["id"] for e in data["elements"]]
     if len(ids) != len(set(ids)):
@@ -155,14 +172,17 @@ def check_structure(data: dict, vocab: Vocab, manifest_key: str) -> list[str]:
             errors.append(f"flow {f['from']} {f['relation']} {f['to']}: unknown element id")
             continue
         if cls[f["from"]] not in vocab.domain[f["relation"]]:
-            errors.append(f"flow {f['from']} {f['relation']} {f['to']}: {cls[f['from']]} cannot {f['relation']} "
+            errors.append(f"flow {f['from']} {f['relation']} {f['to']}: {cls[f['from']]} cannot be the subject of {f['relation']} "
                           f"(only {', '.join(sorted(vocab.domain[f['relation']]))})")
         if cls[f["to"]] not in vocab.range[f["relation"]]:
-            errors.append(f"flow {f['from']} {f['relation']} {f['to']}: {cls[f['to']]} cannot be {f['relation']}d "
+            errors.append(f"flow {f['from']} {f['relation']} {f['to']}: {cls[f['to']]} cannot be the object of {f['relation']} "
                           f"(only {', '.join(sorted(vocab.range[f['relation']]))})")
-    mc = data.get(manifest_key, "")
-    if mc and mc not in cls:
-        errors.append(f"{manifest_key} {mc!r} is not an element id")
+    mc = data.get(manifest_key) or []
+    for m in ([mc] if isinstance(mc, str) else mc):       # profile: one failure point; motif: a list
+        if m and m not in cls:
+            errors.append(f"{manifest_key} {m!r} is not an element id")
+    if isinstance(mc, list) and len(mc) != len(set(mc)):
+        errors.append(f"{manifest_key} lists an element twice")
     for c in data["contexts"]:
         if c["existing"] != "new":
             valid = {i for i, _ in vocab.existing.get(c["class"], [])}
@@ -172,19 +192,47 @@ def check_structure(data: dict, vocab: Vocab, manifest_key: str) -> list[str]:
 
 
 def evidence_report(data: dict, source_text: str) -> tuple[int, int]:
-    """(elements with evidence found in the source text, elements with evidence)."""
     src = norm_text(source_text)
-    with_ev = [e for e in data["elements"] if e.get("evidence", "").strip()]
+    quoted = list(data["elements"]) + list(data.get("affected_stakeholders") or [])
+    with_ev = [e for e in quoted if e.get("evidence", "").strip()]
     found = sum(1 for e in with_ev if norm_text(e["evidence"]).strip(" .\"'") in src)
     return found, len(with_ev)
 
 
-def structure_text(data: dict) -> str:
-    """Compact, readable structure for review sheets: 'm1 Infer uses m2 Data; ...'."""
-    cls = {e["id"]: e["class"] for e in data["elements"]}
-    flows = [f"{f['from']} {cls.get(f['from'], '?')} {f['relation']} {f['to']} {cls.get(f['to'], '?')}" for f in data["flows"]]
-    loose = [f"{i} {c}" for i, c in cls.items() if not any(i in (f["from"], f["to"]) for f in data["flows"])]
-    return "; ".join(flows + loose)
+def located_at(data: dict) -> list[str]:
+    """Element ids where the risk is located: a motif's manifests_at, or a profile's failure point."""
+    if data.get("manifests_at"):
+        return list(data["manifests_at"])
+    if data.get("manifest_condition"):                 # motifs written before manifests_at became a list
+        return [data["manifest_condition"]]
+    return [data["failure_point"]] if data.get("failure_point") else []
+
+
+def elements_text(data: dict, ids) -> str:
+    return "; ".join(element_text(data, i) for i in ids)
+
+
+def element_text(data: dict, eid: str) -> str:
+    e = next((e for e in data["elements"] if e["id"] == eid), None)
+    if e is None:
+        return "?"
+    return f"{e['label']} ({e['class']})" if e.get("label") else e["class"]
+
+
+def structure_text(data: dict, mark: bool = True) -> str:
+    hot = set(located_at(data)) if mark else set()
+    name = lambda i: element_text(data, i) + (" [!]" if i in hot else "")
+    procs = list(dict.fromkeys(f["to"] if f["relation"] == "participatedIn" else f["from"] for f in data["flows"]))
+    parts = []
+    for p in procs:
+        ins = [name(f["to"]) for f in data["flows"] if f["from"] == p and f["relation"] == "uses"]
+        outs = [name(f["to"]) for f in data["flows"] if f["from"] == p and f["relation"] == "produces"]
+        agents = [name(f["from"]) for f in data["flows"] if f["to"] == p and f["relation"] == "participatedIn"]
+        proc = f"[{name(p)}" + (" with " + " + ".join(agents) if agents else "") + "]"
+        parts.append((" + ".join(ins) + " -> " if ins else "") + proc + (" -> " + " + ".join(outs) if outs else ""))
+    linked = set(procs) | {f["to"] for f in data["flows"]} | {f["from"] for f in data["flows"]}
+    parts += [name(e["id"]) for e in data["elements"] if e["id"] not in linked]
+    return "; ".join(parts)
 
 
 def dumps(obj) -> str:
