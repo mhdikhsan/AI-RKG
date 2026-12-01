@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from rdflib import OWL, RDF, RDFS, Graph, Namespace, URIRef
 from rdflib.compare import to_canonical_graph
-from rdflib.namespace import DCTERMS, SKOS
+from rdflib.namespace import DCTERMS, PROV, SKOS
 
 from scripts.common import BUILD, ROOT, load_config, log, ontology_files, write_text
 from scripts.map import to_nt
@@ -18,8 +18,10 @@ PARTS = [
 
 def declarations() -> Graph:
     g = Graph()
-    for p in (SKOS.relatedMatch, SKOS.broadMatch, SKOS.narrowMatch, DCTERMS.license, DCTERMS.source):
+    for p in (SKOS.relatedMatch, SKOS.broadMatch, SKOS.narrowMatch, DCTERMS.license, DCTERMS.source,
+              DCTERMS.dateAccepted, DCTERMS.date, PROV.wasGeneratedBy):          # provenance of accepted motifs
         g.add((p, RDF.type, OWL.AnnotationProperty))
+    g.add((PROV.Activity, RDF.type, OWL.Class))
     return g
 
 
@@ -82,7 +84,7 @@ def split_authored(onto: Graph, cfg: dict) -> tuple[Graph, Graph, dict]:
 
 def build_merged(cfg: dict, include_accepted: bool = True) -> Graph:
     onto = Graph()
-    for f in ontology_files(cfg):          # airkg.ttl + contexts.ttl
+    for f in ontology_files(cfg):         
         onto.parse(f, format="turtle")
     g, _, _ = split_authored(onto, cfg)
     for name, required in PARTS:

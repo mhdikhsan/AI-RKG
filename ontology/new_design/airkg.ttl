@@ -160,6 +160,25 @@
            rdfs:range :Risk .
 
 
+###  http://example.org/airkg#participatedIn
+:participatedIn rdf:type owl:ObjectProperty ;
+                rdfs:subPropertyOf owl:topObjectProperty ;
+                rdfs:domain :Agent ;
+                rdfs:range :Process .
+
+
+###  http://example.org/airkg#producedBy
+:producedBy rdf:type owl:ObjectProperty ;
+            rdfs:subPropertyOf owl:topObjectProperty ;
+            owl:inverseOf :produces ;
+            rdfs:domain [ rdf:type owl:Class ;
+                          owl:unionOf ( :Data
+                                        :Model
+                                      )
+                        ] ;
+            rdfs:range :Process .
+
+
 ###  http://example.org/airkg#produces
 :produces rdf:type owl:ObjectProperty ;
           rdfs:subPropertyOf owl:topObjectProperty ;
@@ -176,6 +195,18 @@
                  rdfs:subPropertyOf owl:topObjectProperty ;
                  rdfs:domain :RiskMotif ;
                  rdfs:range :Context .
+
+
+###  http://example.org/airkg#usedBy
+:usedBy rdf:type owl:ObjectProperty ;
+        rdfs:subPropertyOf owl:topObjectProperty ;
+        owl:inverseOf :uses ;
+        rdfs:domain [ rdf:type owl:Class ;
+                      owl:unionOf ( :Data
+                                    :Model
+                                  )
+                    ] ;
+        rdfs:range :Process .
 
 
 ###  http://example.org/airkg#uses

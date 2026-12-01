@@ -1,4 +1,3 @@
-"""Offline fixtures: a temp config with 3 incidents and 3 risks; the real ontology is read. No network."""
 import csv
 import shutil
 from pathlib import Path

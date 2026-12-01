@@ -18,7 +18,7 @@ def materialize(mapping: str) -> Graph:
     cfg = (
         "[CONFIGURATION]\n"
         "logging_level=ERROR\n"
-        "na_values=,\n"            # only empty cells are NULL (default also drops the string 'nan')
+        "na_values=,\n"           
         "number_of_processes=1\n"
         f"[source]\nmappings={(MAPPINGS / mapping).as_posix()}\n"
     )
@@ -26,7 +26,6 @@ def materialize(mapping: str) -> Graph:
 
 
 def to_nt(g: Graph) -> str:
-    """Sorted, de-duplicated N-Triples: byte-identical for identical graphs (no blank nodes here)."""
     lines = {l for l in g.serialize(format="nt", encoding="utf-8").decode("utf-8").splitlines() if l.strip()}
     return "\n".join(sorted(lines)) + ("\n" if lines else "")
 
@@ -115,7 +114,6 @@ def main() -> None:
                        "attribution": c["attribution"], "triples": n}
     if sum(files[f"imported_risks_{c}.nt"]["triples"] for c in cats) != len(g_risks):
         problems.append("risks: per-catalogue split lost or duplicated triples")
-    # per-entity counts
     risk_count = Counter(row["catalogue"] for row in risks_rows)
     typed = len(set(g_risks.subjects(RDF.type, URIRef(cfg["ak_namespace"] + "Risk"))))
     if typed != len(risks_rows):
@@ -153,7 +151,7 @@ def main() -> None:
         "attribution": "MIT AI Risk Repository mitigation database / Draft AI Risk Mitigation Taxonomy, via IBM AI Atlas Nexus (CC BY 4.0).",
         "triples": len(g_mit)}
 
-    # --- author-curated (reviewed) mitigation links
+    # --- author-curated mitigation links
     manual = STAGING / "manual_mitigation_links.csv"
     if manual.exists() and (MAPPINGS / "manual_mitigation_links.rml.ttl").exists():
         rows = read_csv(manual)

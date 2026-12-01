@@ -12,8 +12,9 @@ from llm_mitigation.providers import Provider, ProviderError
 from llm_mitigation.run import Cache, cache_key, parse_answer
 from llm_mitigation.shortlist import TfIdf, tokens
 
-from .core import (Vocab, api_schema, check_structure, dumps, evidence_report, fill_schema, stage_cfg,
-                   structure_text)
+from . import accepted as accepted_mod
+from .core import (Vocab, api_schema, check_structure, dumps, elements_text, evidence_report, fill_schema, located_at,
+                   stage_cfg, structure_text)
 CONF_RANK = {"high": 0, "medium": 1, "low": 2}
 # inputs
 def load_incidents(cfg: Config) -> list[dict]:
@@ -197,6 +198,7 @@ def run_profiles(cfg: Config, provider: Provider, vocab: Vocab, limit: int | Non
     (out / "profiles.jsonl").write_text("".join(dumps(r) + "\n" for r in rows), encoding="utf-8")
     write_csv(out / "profile_log.csv", list(logs[0].keys()) if logs else ["id"], logs)
     stats["profiles"] = len(rows)
+    stats["profiled_first_time"] = accepted_mod.update_ledger(cfg, [r["incident_id"] for r in rows])
     stats["evidence_found"] = sum(r["evidence_found"] for r in rows)
     stats["evidence_total"] = sum(r["evidence_total"] for r in rows)
     return dict(stats)
@@ -208,7 +210,6 @@ def read_jsonl(path: Path) -> list[dict]:
     return [json.loads(l) for l in Path(path).read_text(encoding="utf-8").splitlines() if l.strip()]
 
 
-#  readable motif IDs: staging/motif_ids.csv maps the stable group hash to M-0001 (specific: M-0001.1)
 REG_COLS = ["motif_id", "motif_hash", "motif_level", "general_motif_id", "first_seen"]
 
 
@@ -220,22 +221,20 @@ def read_registry(cfg: Config) -> list[dict]:
     return read_csv(registry_path(cfg)) if registry_path(cfg).exists() else []
 
 
-def next_id(reg: list[dict], parent: str = "") -> str:
-    if parent:
-        n = max([int(r["motif_id"].rsplit(".", 1)[1]) for r in reg if r["motif_id"].startswith(parent + ".")] or [0])
-        return f"{parent}.{n + 1}"
+def next_id(reg: list[dict]) -> str:
+    """Every motif, general or specific, gets the next plain number M-NNNN. Motifs are independent;
+    the general motif a specific one was derived from is kept in general_motif_id (registry, groups, review sheet)."""
     n = max([int(r["motif_id"].split(".")[0][2:]) for r in reg] or [0])
     return f"M-{n + 1:04d}"
 
 
 def assign_ids(cfg: Config, groups: list[dict]) -> None:
-    """General groups first. Only groups sent to the LLM get an ID; an ID is never changed or reused."""
     reg = read_registry(cfg)
     ids = {r["motif_hash"]: r["motif_id"] for r in reg}
     for g in groups:
         h, parent = g["motif_hash"], ids.get(g.pop("parent_hash", ""), "")
         if h not in ids and g["sent_to_llm"] == "yes":
-            ids[h] = next_id(reg, parent if g["motif_level"] == "specific" else "")
+            ids[h] = next_id(reg)
             reg.append({"motif_id": ids[h], "motif_hash": h, "motif_level": g["motif_level"],
                         "general_motif_id": parent, "first_seen": dt.date.today().isoformat()})
         g["motif_id"], g["general_motif_id"] = ids.get(h, ""), parent
@@ -306,6 +305,14 @@ def group_profiles(cfg: Config) -> list[dict]:
                      "shared_context": ctx, "parent_hash": parent["motif_hash"] if parent else "",
                      "number_of_incidents": len(ids), "sent_to_llm": status, "incidents": " ".join(ids)})
     assign_ids(cfg, rows)
+    rejected, accepted = accepted_mod.rejected_motifs(cfg), accepted_mod.accepted_keys(cfg)
+    for r in rows:              
+        if r["sent_to_llm"] != "yes":
+            continue
+        if r["motif_id"] in accepted:         
+            r["sent_to_llm"] = "no (already accepted)"
+        elif accepted_mod.hidden_as_rejected(rejected, r["motif_id"], r["incidents"].split()):
+            r["sent_to_llm"] = "no (rejected before; no new incidents)"
     write_csv(Path(cfg.path("output_dir")) / "groups.csv", GROUP_COLS, rows)
     return rows
 
@@ -317,7 +324,7 @@ def level_block(g: dict, parent: dict | None) -> str:
     cls, val = g["shared_context"].split("=", 1)
     lines = [f"Level: **specific**. These incidents share the architecture ({g['architecture_classes']}) and the application "
              f"context value `{val}` ({cls}). Write a more specific motif on top of the general one:",
-             f"- keep the architecture (same element classes and the same uses/produces relations);",
+             f"- keep the architecture (same element classes and the same uses/produces/participatedIn relations);",
              f"- require the context: class `{cls}`, existing `{val}` (you may add other values that "
              f"all these incidents share and that the risk needs);",
              "- choose the risk that this context makes characteristic. It may differ from the general motif's risk."]
@@ -326,30 +333,23 @@ def level_block(g: dict, parent: dict | None) -> str:
         ctx = "; ".join(f"{c['class']}={c['existing']}" for c in a["contexts"]) or "none"
         lines += ["", "The general motif of this architecture (keep its elements and relations):",
                   f"- name: {a['name']}", f"- risk: {a['risk_id']}", f"- architecture: {structure_text(a, mark=False)}",
-                  f"- contexts: {ctx}", f"- manifest condition: {a['manifest_condition']}"]
+                  f"- contexts: {ctx}", f"- risk located at: {elements_text(a, located_at(a))}"]
     else:
         lines += ["", "No general motif of this architecture is available; take the architecture the profiles share."]
     return "\n".join(lines)
 
 
-def shape_signature(answer: dict) -> tuple:
-    cls = {e["id"]: e["class"] for e in answer["elements"]}
-    return (tuple(sorted(cls.values())),
-            tuple(sorted((cls.get(f["from"], "?"), f["relation"], cls.get(f["to"], "?")) for f in answer["flows"])))
-
-
 def level_check(g: dict, parent: dict | None):
+    """A specific motif must require its group's context. Its structure is its own: motifs are independent,
+    so it is not required to equal the general motif it was derived from (that motif is only shown as a reference)."""
     if g.get("motif_level", "general") == "general":
         return lambda d: []
     cls, val = g["shared_context"].split("=", 1)
 
     def check(d: dict) -> list[str]:
-        errs = []
         if not any(c["class"] == cls and c["existing"] == val for c in d["contexts"]):
-            errs.append(f"specific motif must require the context {cls}={val}")
-        if parent and shape_signature(d) != shape_signature(parent["answer"]):
-            errs.append("specific motif must keep the general motif's architecture (element classes and relations)")
-        return errs
+            return [f"specific motif must require the context {cls}={val}"]
+        return []
     return check
 
 
@@ -371,6 +371,8 @@ def profiles_block(profiles: list[dict]) -> str:
 
 def plan_motifs(cfg: Config, vocab: Vocab, limit: int | None = None, done: dict | None = None):
     done = done if done is not None else {}
+    for m in accepted_mod.load(cfg, vocab, {}):      
+        done.setdefault(m["motif_key"], m)           
     profiles = {p["incident_id"]: p for p in read_jsonl(Path(cfg.path("output_dir")) / "profiles.jsonl")}
     groups = read_csv(Path(cfg.path("output_dir")) / "groups.csv") if (Path(cfg.path("output_dir")) / "groups.csv").exists() else []
     risks = load_risks(cfg)
@@ -410,8 +412,8 @@ def run_motifs(cfg: Config, provider: Provider, vocab: Vocab, limit: int | None 
     for g, members, parent, system, user, schema in plan_motifs(cfg, vocab, limit, done):
         extra = level_check(g, parent)
         data, entry, lrow = call(scfg, provider, cache, system, user, schema,
-                                 lambda d: check_structure(d, vocab, "manifest_condition") +
-                                 ([] if d["manifest_condition"] else ["manifest_condition is empty"]) + extra(d),
+                                 lambda d: check_structure(d, vocab, "manifests_at") +
+                                 ([] if d["manifests_at"] else ["manifests_at is empty"]) + extra(d),
                                  g["motif_id"], log)
         logs.append(lrow)
         stats["cached" if lrow["cached"] else "called"] += lrow["status"] == "ok"

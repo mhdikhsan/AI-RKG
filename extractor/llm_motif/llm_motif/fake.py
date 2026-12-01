@@ -28,14 +28,18 @@ class FakeMotifProvider(Provider):
                         {"id": ids[3], "class": data}]
             flows = [{"from": ids[2], "relation": "uses", "to": ids[0]}, {"from": ids[2], "relation": "uses", "to": ids[1]},
                      {"from": ids[2], "relation": "produces", "to": ids[3]}]
+            if "Agent" in classes:                      # a person taking part in the process (participatedIn)
+                ids.append("m5" if motif else "e5")
+                elements.append({"id": ids[4], "class": "Agent"})
+                flows.append({"from": ids[4], "relation": "participatedIn", "to": ids[2]})
             if motif:
-                for e, label in zip(elements, ["input data", "model", "inference", "output data"]):
+                for e, label in zip(elements, ["input data", "model", "inference", "output data", "human operator"]):
                     e["label"] = label
                 ans = {"name": "Fake motif", "description": "Fake description.", "risk_id": p["risk_id"]["enum"][0],
-                       "elements": elements, "flows": flows, "contexts": [], "manifest_condition": ids[3],
+                       "elements": elements, "flows": flows, "contexts": [], "manifests_at": [ids[3]],
                        "support": list(p["support"]["items"]["enum"]), "confidence": "medium", "issues": []}
             else:
-                for e, label in zip(elements, ["input", "model", "inference", "output"]):
+                for e, label in zip(elements, ["input", "model", "inference", "output", "operator"]):
                     e.update({"label": label, "evidence": ""})
                 risk_enum = p["risks"]["items"]["properties"]["risk_id"]["enum"]
                 st_enum = (p.get("affected_stakeholders", {}).get("items", {}).get("properties", {})

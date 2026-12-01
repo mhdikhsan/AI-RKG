@@ -129,7 +129,7 @@
     :identifier "ISIC Rev.4 77-82" ;
     skos:note "OECD AI intensity: Medium" .
 
-# --- Domains: EU AI Act Annex III areas (DPV), not covered by the OECD taxonomy ---
+# --- Domains: EU AI Act Annex III areas (DPV) ---
 
 :law_enforcement a :Domain ;
     :name "Law Enforcement" ;
@@ -163,7 +163,7 @@
     :name "Democratic Processes" ;
     skos:exactMatch eu-aiact:DemocraticProcessSector .   # elections, referendums
 
-# --- Domains: frequent in AIID incidents, in neither taxonomy (no external link) ---
+# --- Domains: frequent in AIID incidents ---
 
 :healthcare a :Domain ;
     :name "Healthcare" .
@@ -201,7 +201,7 @@
 
 :text_classification a :Task ;
     :name "Text Classification" ;
-    skos:exactMatch ai:TextClassification .      # e.g. content moderation, hate-speech detection
+    skos:exactMatch ai:TextClassification . # e.g. content moderation, hate-speech detection
 
 :machine_translation a :Task ;
     :name "Machine Translation" ;
@@ -221,15 +221,15 @@
 
 :video_generation a :Task ;
     :name "Video Generation" ;
-    skos:exactMatch ai:VideoGeneration .         # incl. deepfake video
+    skos:exactMatch ai:VideoGeneration .       
 
 :audio_generation a :Task ;
     :name "Audio Generation" ;
-    skos:exactMatch ai:AudioGeneration .         # incl. voice cloning
+    skos:exactMatch ai:AudioGeneration .        
 
 :profiling a :Task ;
     :name "Profiling and Scoring of People" ;
-    skos:closeMatch ai:Profiling .               # e.g. credit, recidivism, applicant scoring
+    skos:closeMatch ai:Profiling . # e.g. credit, recidivism, applicant scoring
 
 :content_recommendation a :Task ;
     :name "Content Recommendation" .

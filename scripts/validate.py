@@ -16,9 +16,7 @@ from scripts.common import BUILD, QUERIES, REPORTS, ROOT, load_config, log, prov
 KG = BUILD / "airkg-core-kg.ttl"
 
 
-# helpers
 def hermit(owl_file: Path, option: str) -> subprocess.CompletedProcess:
-    """Run the HermiT command line bundled with owlready2 (needs Java)."""
     import owlready2
     jar = Path(owlready2.__file__).parent / "hermit"
     return subprocess.run(["java", "-Xmx2000M", "-cp", os.pathsep.join([str(jar), str(jar / "HermiT.jar")]),
@@ -64,7 +62,7 @@ def main() -> None:
     try:
         g = Graph().parse(KG, format="turtle")
         L += [f"## 1. Parse\n\nPASS: `build/airkg-core-kg.ttl` parses, {len(g)} triples.", ""]
-    except Exception as e:  # noqa: BLE001
+    except Exception as e: 
         raise SystemExit(f"validate: merged graph does not parse: {e}")
 
     # 2 OWL consistency

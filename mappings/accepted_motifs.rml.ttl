@@ -6,6 +6,8 @@
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix owl:  <http://www.w3.org/2002/07/owl#> .
 @prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix dct:  <http://purl.org/dc/terms/> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
 @base <http://example.org/airkg/mapping/accepted_motifs#> .
 
 # risk, manifest condition, architecture, names
@@ -18,8 +20,25 @@
     [ rr:predicate rdfs:label ;       rr:objectMap [ rml:reference "name" ; rr:language "en" ] ] ,
     [ rr:predicate ak:description ;   rr:objectMap [ rml:reference "description" ; rr:datatype xsd:string ] ] ,
     [ rr:predicate ak:indicatesRisk ; rr:objectMap [ rml:reference "risk_iri" ; rr:termType rr:IRI ] ] ,
-    [ rr:predicate ak:manifestsAt ; rr:objectMap [ rml:reference "manifest_iri" ; rr:termType rr:IRI ] ] ,
-    [ rr:predicate ak:requiresContext ;     rr:objectMap [ rml:reference "architecture_iri" ; rr:termType rr:IRI ] ] .
+    [ rr:predicate ak:requiresContext ;     rr:objectMap [ rml:reference "architecture_iri" ; rr:termType rr:IRI ] ] ,
+    [ rr:predicate dct:dateAccepted ;  rr:objectMap [ rml:reference "accepted_at" ; rr:datatype xsd:dateTime ] ] ,
+    [ rr:predicate prov:wasGeneratedBy ;
+      rr:objectMap [ rr:template "http://example.org/airkg/motif/{identifier}/generation" ; rr:termType rr:IRI ] ] .
+
+# How the motif was made: proposed by an LLM, accepted after human review (no reviewer identities)
+<#Generation>
+  rml:logicalSource [ rml:source "staging/accepted_motifs.csv" ; rml:referenceFormulation ql:CSV ] ;
+  rr:subjectMap [ rr:template "http://example.org/airkg/motif/{identifier}/generation" ; rr:class prov:Activity ] ;
+  rr:predicateObjectMap
+    [ rr:predicate rdfs:label ;   rr:objectMap [ rr:template "LLM proposal ({model_version})" ; rr:termType rr:Literal ] ] ,
+    [ rr:predicate rdfs:comment ; rr:objectMap [ rr:template "Proposed by the LLM {model_version} (prompt sha256 {prompt_sha256}) on {run_date}; accepted after human review." ; rr:termType rr:Literal ] ] ,
+    [ rr:predicate dct:date ;     rr:objectMap [ rml:reference "run_date" ; rr:datatype xsd:date ] ] .
+
+# Elements where the risk is located 
+<#Manifest>
+  rml:logicalSource [ rml:source "staging/accepted_motif_manifests.csv" ; rml:referenceFormulation ql:CSV ] ;
+  rr:subjectMap [ rml:reference "motif_iri" ; rr:termType rr:IRI ] ;
+  rr:predicateObjectMap [ rr:predicate ak:manifestsAt ; rr:objectMap [ rml:reference "element_iri" ; rr:termType rr:IRI ] ] .
 
 # The motif's architecture 
 <#Architecture>
@@ -42,7 +61,7 @@
   rr:subjectMap [ rml:reference "architecture_iri" ; rr:termType rr:IRI ] ;
   rr:predicateObjectMap [ rr:predicate ak:hasElement ; rr:objectMap [ rml:reference "element_iri" ; rr:termType rr:IRI ] ] .
 
-# uses / produces
+# uses / produces / participatedIn (predicate taken from the predicate_iri column)
 <#Flow>
   rml:logicalSource [ rml:source "staging/accepted_motif_flows.csv" ; rml:referenceFormulation ql:CSV ] ;
   rr:subjectMap [ rml:reference "subject_iri" ; rr:termType rr:IRI ] ;

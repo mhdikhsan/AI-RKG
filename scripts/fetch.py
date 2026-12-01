@@ -19,7 +19,6 @@ def git(*args: str, cwd=None) -> str:
 
 
 def fetch_commit(repo: str, commit: str, dest, sparse: list[str] | None = None) -> str:
-    """Make `dest` a checkout of exactly `commit` (shallow). Returns the checked-out commit."""
     dest.mkdir(parents=True, exist_ok=True)
     if not (dest / ".git").exists():
         git("init", "-q", cwd=dest)
@@ -114,7 +113,6 @@ AVID_DIR = SOURCES / "avid"
 
 
 def fetch_aiid(cfg: dict, prev: dict) -> dict:
-    """Pinned AIID snapshot: download once, verify SHA-256, extract only the configured CSV exports."""
     a = cfg["sources"].get("aiid")
     if not a:
         return {}
@@ -154,7 +152,6 @@ def fetch_aiid(cfg: dict, prev: dict) -> dict:
 
 
 def fetch_avid(cfg: dict, prev: dict) -> dict:
-    """AVID records at the pinned commit (sparse checkout of the configured folders only)."""
     v = cfg["sources"].get("avid")
     if not v:
         return {}

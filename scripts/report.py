@@ -21,7 +21,7 @@ def main() -> None:
     cfg = load_config()
     kg = BUILD / "airkg-core-kg.ttl"
     if not kg.exists():
-        log("report: build/airkg-core-kg.ttl missing - run merge first; skipped")
+        log("report: build/airkg-core-kg.ttl missing")
         return
     base, ak = cfg["base_iri"], cfg["ak_namespace"]
     AK = Namespace(ak)

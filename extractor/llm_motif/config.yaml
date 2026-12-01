@@ -22,7 +22,7 @@ profile:
   max_elements: 8
   max_flows: 12
   max_contexts: 6
-  max_stakeholders: 4            # affected_stakeholders per incident (recorded for review; not in the KG yet)
+  max_stakeholders: 4            
   max_risks: 3
   evidence_max_chars: 200
 
@@ -34,8 +34,8 @@ group:
   max_profiles_per_call: 8
 
 review:
-  rule: all                  # all | majority | any : how the decisions of several reviewers are combined
-  min_reviewers: 1           # rows with fewer decisions stay undecided
+  rule: consensus            # consensus | all | majority | any
+  min_reviewers: 1
 
 paths:
   incidents: ../../staging/incidents.csv

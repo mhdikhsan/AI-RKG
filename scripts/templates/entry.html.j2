@@ -1,11 +1,60 @@
 {% extends "_base.html.j2" %}
 {% block title %}{{ e.title }}{% endblock %}
 {% block body %}
-<div>{% for t in e.types %}<span class="chip">{{ t }}</span>{% endfor %}<span class="chip">{{ e.origin }}</span></div>
+<div>{% for t in e.types %}<span class="chip">{{ t }}</span>{% endfor %}</div>
 <h1>{{ e.title }}</h1>
 <div class="iri">{{ e.iri }}</div>
 <p class="note"><a href="{{ e.ttl_name }}">Turtle</a></p>
 {% if e.description %}<p>{{ e.description }}</p>{% endif %}
+{% if e.provenance %}<p class="note">{{ e.provenance }}</p>{% endif %}
+
+{% if e.structure %}
+<h2>Structure</h2>
+<p class="note">A system matches this motif when it has these elements and relations{% if e.structure.contexts %} and the required context{% endif %}.</p>
+<pre class="mermaid">
+{{ e.structure.mermaid }}
+</pre>
+<p class="note">Legend: rounded box = data, double-edged box = model, green box = process, hexagon = agent; red border = where the risk is located.</p>
+
+<h3>Processes</h3>
+<table class="list">
+  <tr><th>Process</th><th>Uses</th><th>Produces</th><th>Participants</th></tr>
+{% for f in e.structure.flows %}
+  <tr><td>{{ f.process.text }}</td>
+      <td>{% for x in f.inputs %}{{ x.text }}{% if not loop.last %}<br>{% endif %}{% else %}–{% endfor %}</td>
+      <td>{% for x in f.outputs %}{{ x.text }}{% if not loop.last %}<br>{% endif %}{% else %}–{% endfor %}</td>
+      <td>{% for x in f.agents %}{{ x.text }}{% if not loop.last %}<br>{% endif %}{% else %}–{% endfor %}</td></tr>
+{% endfor %}
+{% for x in e.structure.loose %}
+  <tr><td colspan="4">{{ x.text }} (not linked to a process)</td></tr>
+{% endfor %}
+</table>
+
+<h3>Risk located at</h3>
+<ul>{% for x in e.structure.located %}<li>{{ x }}</li>{% endfor %}</ul>
+
+<h3>Required context</h3>
+{% if e.structure.contexts %}
+<ul>{% for v in e.structure.contexts %}<li>{% if v.href %}<a href="{{ v.href }}">{{ v.text }}</a>{% else %}{{ v.text }}{% endif %}</li>{% endfor %}</ul>
+{% else %}<p class="note">None: the motif applies in any context.</p>{% endif %}
+
+{% if e.examples %}
+<h2>Example systems</h2>
+<p class="note">Real AI systems from the incidents this motif was derived from, as described by the incident database.</p>
+<table class="list">
+  <tr><th>Incident</th><th>Deployer</th><th>Developer</th><th>Purpose</th><th>Technology</th><th>Data inputs</th></tr>
+{% for x in e.examples %}
+  <tr><td><a href="{{ x.url }}">{{ x.title }}</a>{% if x.date %}<br><span class="note">{{ x.date }}</span>{% endif %}</td>
+      <td>{{ x.deployer }}</td><td>{{ x.developer }}</td><td>{{ x.purpose }}</td><td>{{ x.technology }}</td><td>{{ x.data }}</td></tr>
+{% endfor %}
+</table>
+<p class="note">Incident data: AI Incident Database (CC BY-SA 4.0) and AVID, linked per row.</p>
+{% endif %}
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: true, securityLevel: "strict", theme: "neutral" });
+</script>
+{% endif %}
 
 <h2>Properties</h2>
 <table>
@@ -28,7 +77,7 @@
 {% endif %}
 
 <footer>
-{% if e.attribution %}{{ e.attribution }} Licence: <a href="{{ e.license }}">{{ e.license }}</a>.{% else %}Authored in the AI-RKG ontology file.{% endif %}
+{% if e.attribution %}{{ e.attribution }} Licence: <a href="{{ e.license }}">{{ e.license }}</a>.{% elif e.provenance %}{{ e.provenance }}{% endif %}
 {% if e.candidate_note %}<br><span class="warn">{{ e.candidate_note }}</span>{% endif %}
 </footer>
 {% endblock %}

@@ -47,7 +47,7 @@ def test_ontology_check_rejects_wrong_domain_and_range(vocab):
     bad = {"elements": [{"id": "e1", "class": "Data"}, {"id": "e2", "class": "Infer"}],
            "flows": [{"from": "e1", "relation": "uses", "to": "e2"}], "contexts": [], "failure_point": "e9"}
     errs = check_structure(bad, vocab, "failure_point")
-    assert any("cannot uses" in e for e in errs) and any("cannot be usesd" in e for e in errs)
+    assert any("cannot be the subject of uses" in e for e in errs) and any("cannot be the object of uses" in e for e in errs)
     assert any("failure_point" in e for e in errs)
     good = {"elements": [{"id": "e1", "class": "Data"}, {"id": "e2", "class": "Infer"}, {"id": "e3", "class": "LLM"}],
             "flows": [{"from": "e2", "relation": "uses", "to": "e1"}, {"from": "e2", "relation": "uses", "to": "e3"}],
@@ -175,13 +175,15 @@ def test_per_source_takes_first_n_of_each_source(cfg):
 def _write_profiles(cfg, profiles):
     out = Path(cfg.path("output_dir"))
     out.mkdir(parents=True, exist_ok=True)
-    (out / "profiles.jsonl").write_text("".join(json.dumps(p) + "\n" for p in profiles), encoding="utf-8")
+    full = [{"url": f"https://example.org/{p['incident_id']}", "evidence_found": 0, "evidence_total": 0, **p}
+            for p in profiles]                       # fields that run_profiles adds
+    (out / "profiles.jsonl").write_text("".join(json.dumps(p) + "\n" for p in full), encoding="utf-8")
 
 
 def _profile(iid, risk, contexts, model="Model"):
     return {"incident_id": iid, "title": iid, "answer": {
-        "elements": [{"id": "e1", "class": "Data"}, {"id": "e2", "class": model}, {"id": "e3", "class": "Infer"},
-                     {"id": "e4", "class": "Data"}],
+        "elements": [{"id": "e1", "class": "Data", "label": "input"}, {"id": "e2", "class": model, "label": "model"},
+                     {"id": "e3", "class": "Infer", "label": "inference"}, {"id": "e4", "class": "Data", "label": "output"}],
         "flows": [{"from": "e3", "relation": "uses", "to": "e1"}, {"from": "e3", "relation": "uses", "to": "e2"},
                   {"from": "e3", "relation": "produces", "to": "e4"}],
         "contexts": [{"class": c.split("=")[0], "existing": c.split("=")[1], "value": c} for c in contexts],
@@ -215,14 +217,14 @@ def test_specific_group_with_same_incidents_as_general_is_skipped(cfg):
     assert len(spec) == 1 and spec[0]["sent_to_llm"].startswith("no (same incidents")
 
 
-def test_level_check_requires_context_and_parent_shape():
+def test_level_check_requires_context_but_not_the_general_motifs_structure():
     g = {"motif_level": "specific", "shared_context": "Domain=healthcare", "architecture_classes": "Data,Infer,Model"}
     parent = {"answer": _profile("p", "r-a", [])["answer"]}
     ok = dict(parent["answer"], contexts=[{"class": "Domain", "existing": "healthcare", "value": "x"}])
     assert stages.level_check(g, parent)(ok) == []
     assert any("context" in e for e in stages.level_check(g, parent)(dict(ok, contexts=[])))
-    other = _profile("q", "r-a", ["Domain=healthcare"], model="LLM")["answer"]
-    assert any("architecture" in e for e in stages.level_check(g, parent)(other))
+    other = _profile("q", "r-a", ["Domain=healthcare"], model="LLM")["answer"]     # different structure, same context
+    assert stages.level_check(g, parent)(other) == []                              # motifs are independent
     assert stages.level_check({"motif_level": "general"}, None)(other) == []
 
 
@@ -266,7 +268,7 @@ def _motif(key, risk_iri, elements, contexts=()):
         "flows": [{"from": "m3", "relation": "uses", "to": "m1"}, {"from": "m3", "relation": "uses", "to": "m2"},
                   {"from": "m3", "relation": "produces", "to": "m4"}],
         "contexts": [{"class": c.split("=")[0], "existing": c.split("=")[1], "value": c} for c in contexts],
-        "manifest_condition": "m4", "support": [], "confidence": "", "issues": []}}
+        "manifests_at": ["m4"], "support": [], "confidence": "", "issues": []}}
 
 
 def test_check_graph_writes_contexts_with_specific_properties(vocab):
@@ -293,6 +295,41 @@ def test_personal_data_motif_matches_subclass_and_system_context(vocab):
     fired = {str(res.value(r, SH.focusNode)).rsplit("/", 1)[-1] for r in res.subjects(RDF.type, SH.ValidationResult)
              if res.value(r, SH.sourceShape) == AK.MotifDetectionShape}
     assert fired == {"sp"}
+
+
+def test_prefiltered_detection_equals_validating_everything_at_once(vocab):
+    """check.detect (pre-filter + SHACL per motif) must give exactly the matches of one SHACL run over all pairs:
+    subclass elements, system- vs workflow-level contexts, missing relations, agents and wrong contexts."""
+    from pyshacl import validate
+    from rdflib.namespace import SH
+    risk = "http://example.org/airkg/risk/r-a"
+    motifs = [_motif("m-pd", risk, ["PersonalData", "Model", "Infer", "Data"], ["Domain=healthcare"]),
+              _motif("m-any", risk, ["Data", "Model", "Infer", "Data"], []),
+              _motif("m-llm", risk, ["Data", "LLM", "Infer", "Data"], ["Task=chatbot"])]
+    agent = _motif("m-agent", risk, ["Data", "Model", "Infer", "Data"], [])
+    agent["answer"]["elements"].append({"id": "m5", "class": "Agent", "label": "operator"})
+    agent["answer"]["flows"].append({"from": "m5", "relation": "participatedIn", "to": "m3"})
+    motifs.append(agent)
+    wfs = [_profile("sp", "r-a", ["Domain=healthcare"]), _profile("pl", "r-a", ["Domain=healthcare"]),
+           _profile("llm", "r-a", ["Task=chatbot"], model="LLM"), _profile("nn", "r-a", ["Domain=education"]),
+           _profile("noflow", "r-a", [])]
+    wfs[0]["answer"]["elements"][0]["class"] = "SpecialCategoryPersonalData"
+    wfs[4]["answer"]["flows"] = wfs[4]["answer"]["flows"][:1]                 # a relation the motifs need is missing
+    hum = _profile("hum", "r-a", [])
+    hum["answer"]["elements"].append({"id": "e5", "class": "Agent", "label": "operator", "evidence": ""})
+    hum["answer"]["flows"].append({"from": "e5", "relation": "participatedIn", "to": "e3"})
+    wfs.append(hum)
+
+    g = check.build_graph(vocab, wfs, motifs, {})
+    shapes = Graph().parse(REPO_ROOT / vocab.pcfg["ontology"]["shapes"])
+    _, res, _ = validate(g, shacl_graph=shapes, inference="none", advanced=True, allow_warnings=True)
+    full = {}
+    for r in res.subjects(RDF.type, SH.ValidationResult):
+        if res.value(r, SH.sourceShape) == AK.MotifDetectionShape:
+            full.setdefault(str(res.value(r, SH.value)).rsplit("/", 1)[-1], set()).add(
+                str(res.value(r, SH.focusNode)).rsplit("/", 1)[-1])
+    assert check.detect(vocab, wfs, motifs, {}) == full
+    assert full["m-pd"] == {"sp"} and "hum" in full["m-agent"] and "noflow" not in full.get("m-any", set())
 
 
 def test_covered_by_marks_narrower_same_risk_motifs_only():
@@ -387,8 +424,118 @@ def test_new_incident_matching_an_accepted_motif_extends_it(cfg, vocab):
     assert check.run_check(cfg, vocab)["extension_candidates"] == 0        # accepted -> source; rejected -> not offered again
 
 
+def test_rejected_motif_hidden_until_its_group_has_a_new_incident(cfg, vocab):
+    cfg["group"].update({"min_support": 2})
+    _write_profiles(cfg, [_profile("a1", "r-toxic", []), _profile("a2", "r-toxic", [])])
+    gid = next(r["motif_id"] for r in stages.group_profiles(cfg) if r["motif_level"] == "general")
+    stages.run_motifs(cfg, FakeMotifProvider(), vocab, log=lambda *_: None)
+    out = Path(cfg.path("output_dir"))
+    sheet = out / "review_sheet_ann.csv"
+    _write(sheet, _read(review.export(cfg, reviewer="ann")), **{gid: {"decision": "reject", "review_note": "R4 too general"}})
+    assert review.apply(cfg, [sheet], vocab)["rejected_motifs_recorded"] == 1
+    rej = _staging(cfg, "excluded_motifs.csv")
+    assert rej[0]["motif_id"] == gid and rej[0]["incidents"] == "a1 a2" and rej[0]["review_note"] == "ann: R4 too general"
+    # same incidents again: not sent to the LLM, not on the sheet
+    row = next(r for r in stages.group_profiles(cfg) if r["motif_id"] == gid)
+    assert row["sent_to_llm"].startswith("no (rejected before")
+    assert gid not in {r["motif_id"] for r in _read(review.export(cfg, reviewer="bob", force=True))}
+    # a new incident joins the group: offered again, with the earlier rejection shown
+    _write_profiles(cfg, [_profile(i, "r-toxic", []) for i in ("a1", "a2", "a3")])
+    assert next(r for r in stages.group_profiles(cfg) if r["motif_id"] == gid)["sent_to_llm"] == "yes"
+    stages.run_motifs(cfg, FakeMotifProvider(), vocab, log=lambda *_: None)
+    again = next(r for r in _read(review.export(cfg, reviewer="bob", force=True)) if r["motif_id"] == gid)
+    assert "(ann: R4 too general); new incidents since: a3" in again["previously_rejected"]
+
+
+def test_accepted_general_motif_not_abstracted_again_but_parent_of_specific(cfg, vocab):
+    cfg["group"].update({"min_support": 2, "specific_min_support": 3})
+    _write_profiles(cfg, [_profile("a1", "r-toxic", ["Domain=healthcare"]), _profile("a2", "r-toxic", ["Domain=healthcare"]),
+                          _profile("a3", "r-toxic", []), _profile("a4", "r-bias", ["Domain=healthcare"])])
+    rows = stages.group_profiles(cfg)
+    gen = next(r for r in rows if r["motif_level"] == "general" and r["top_risk"] == "r-toxic")
+    stages.run_motifs(cfg, FakeMotifProvider(), vocab, log=lambda *_: None)
+    sheet = Path(cfg.path("output_dir")) / "review_sheet_ann.csv"
+    _write(sheet, _read(review.export(cfg, reviewer="ann")), **{gen["motif_id"]: {"decision": "accept"}})
+    assert review.apply(cfg, [sheet], vocab)["new_motifs"] == 1
+    rows = {r["motif_id"] or r["motif_hash"]: r for r in stages.group_profiles(cfg)}
+    assert rows[gen["motif_id"]]["sent_to_llm"] == "no (already accepted)"
+    planned = list(stages.plan_motifs(cfg, vocab))
+    assert gen["motif_id"] not in {g["motif_id"] for g, *_ in planned}               # no LLM call for it
+    spec = [(g, parent) for g, _, parent, *_ in planned if g["motif_level"] == "specific"]
+    assert spec and all(p and p.get("accepted") and p["motif_key"] == gen["motif_id"] for _, p in spec)
+
+
+def test_extension_only_for_incidents_profiled_after_acceptance(cfg, vocab):
+    """Baseline: incidents already profiled when the motif was accepted are not offered as new sources."""
+    run_all(cfg, vocab)
+    check.run_check(cfg, vocab)
+    sheet = review.export(cfg)
+    _write(sheet, _read(sheet), **{"*": {"decision": "accept", "reviewer": "ann"}})
+    review.apply(cfg, sheet, vocab)
+    assert all(m["accepted_at"] for m in _staging(cfg))
+    ledger = {r["incident_id"]: r["first_profiled"] for r in _staging(cfg, "profiled_incidents.csv")}
+    out = Path(cfg.path("output_dir"))
+    profiles = stages.read_jsonl(out / "profiles.jsonl")
+    assert set(ledger) == {p["incident_id"] for p in profiles}
+    # an old incident that matches but is not a source of every motif stays out; a later one is offered
+    new = dict(profiles[0], incident_id="aiid-9", title="New", url="https://incidentdatabase.ai/cite/9/")
+    (out / "profiles.jsonl").write_text("".join(json.dumps(p) + "\n" for p in profiles + [new]), encoding="utf-8")
+    acc_mod = __import__("llm_motif.accepted", fromlist=["update_ledger"])
+    led_path = Path(cfg.path("accepted_dir")) / "profiled_incidents.csv"
+    rows = _read(led_path) + [{"incident_id": "aiid-9", "first_profiled": "2999-01-01T00:00:00"}]
+    with open(led_path, "w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=["incident_id", "first_profiled"], lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+    res = check.run_check(cfg, vocab)
+    ext = _read(out / "extensions.csv")
+    assert ext and {e["incident_id"] for e in ext} == {"aiid-9"}
+    assert acc_mod.update_ledger(cfg, ["aiid-9"]) == 0                       # first date is kept
+    assert res["extension_candidates"] == len(ext)
+
+
+def test_consensus_conflicts_wait_for_adjudication(cfg, vocab):
+    """Default rule consensus: unanimous rows are applied; disagreements are neither accepted nor excluded, go to
+    adjudication.csv, and are applied once an adjudicator fills final_decision (kept when the file is rebuilt)."""
+    run_all(cfg, vocab)
+    check.run_check(cfg, vocab)
+    out = Path(cfg.path("output_dir"))
+    keys = [r["motif_id"] for r in _read(review.export(cfg, reviewer="ann"))]
+    assert len(keys) >= 2
+    first, second = keys[0], keys[1]
+    _write(out / "review_sheet_ann.csv", _read(review.export(cfg, reviewer="ann", force=True)),
+           **{"*": {"decision": "accept"}})
+    _write(out / "review_sheet_bob.csv", _read(review.export(cfg, reviewer="bob")),
+           **{"*": {"decision": "accept"}, first: {"decision": "reject", "review_note": "too general"}})
+    sheets = [out / "review_sheet_ann.csv", out / "review_sheet_bob.csv"]
+    st = review.status(cfg, sheets)
+    assert st["rule"] == "consensus" and st["conflict_waiting_for_adjudication"] == 1 and st["reject"] == 0
+    assert st["fleiss_kappa"] is not None and st["rejects_without_note"] == 0
+    adj = _read(review.adjudication_path(cfg))
+    assert [r["motif_id"] for r in adj] == [first] and "bob: too general" in adj[0]["review_notes"]
+    res = review.apply(cfg, sheets, vocab)
+    assert res["conflicts_waiting_for_adjudication"] == 1 and res["rejected_motifs_recorded"] == 0
+    accepted = {r["identifier"] for r in _staging(cfg)}
+    assert first not in accepted and second in accepted                  # conflict not applied, not excluded
+    # the adjudicator decides; a rebuilt file keeps the decision
+    _write(review.adjudication_path(cfg), adj, **{first: {"adjudicator": "cy", "final_decision": "accept",
+                                                        "adjudication_note": "fits all incidents"}})
+    review.status(cfg, sheets)
+    assert _read(review.adjudication_path(cfg))[0]["final_decision"] == "accept"
+    res = review.apply(cfg, sheets, vocab)
+    assert res["decided_by_adjudication"] == 1 and res["conflicts_waiting_for_adjudication"] == 0
+    row = next(r for r in _staging(cfg) if r["identifier"] == first)
+    assert "adjudicated by cy" in row["reviewer"]
+    with pytest.raises(SystemExit, match="without an adjudicator"):
+        _write(review.adjudication_path(cfg), adj, **{first: {"final_decision": "reject"}})
+        review.apply(cfg, sheets, vocab)
+
+
 def test_resolve_rules():
     v = {"ann": "accept", "bob": "reject"}
+    assert review.resolve(v, "consensus", 1)[0] == "conflict"          # disagreement waits for adjudication
+    assert review.resolve({"ann": "accept", "bob": "accept"}, "consensus", 1)[0] == "accept"
+    assert review.resolve({"ann": "reject", "bob": "reject"}, "consensus", 1)[0] == "reject"
     assert review.resolve(v, "all", 1)[0] == "reject"
     assert review.resolve(v, "any", 1)[0] == "accept"
     assert review.resolve(v, "majority", 1)[0] == ""                  # tie stays undecided
@@ -404,8 +551,9 @@ def test_several_reviewers_combined_by_rule(cfg, vocab):
     for who, d in (("ann", "accept"), ("bob", "reject")):
         _write(out / f"review_sheet_{who}.csv", _read(review.export(cfg, reviewer=who)), **{"*": {"decision": d}})
     sheets = [out / "review_sheet_ann.csv", out / "review_sheet_bob.csv"]
+    cfg["review"] = {"rule": "all", "min_reviewers": 1}
     st = review.status(cfg, sheets)
-    assert st["disagreements"] == st["rows"] and st["reject"] == st["rows"]      # default rule: all must accept
+    assert st["disagreements"] == st["rows"] and st["reject"] == st["rows"]      # rule all: one reject rejects
     assert review.apply(cfg, sheets, vocab)["new_motifs"] == 0
     cfg["review"] = {"rule": "any", "min_reviewers": 2}
     assert review.apply(cfg, sheets, vocab)["new_motifs"] == st["rows"]
@@ -414,22 +562,23 @@ def test_several_reviewers_combined_by_rule(cfg, vocab):
 
 
 # ==================================================================== readable IDs, architecture text
-def test_readable_ids_are_stable_and_specific_ids_sit_under_their_general_motif(cfg):
+def test_readable_ids_are_stable_and_plain_numbers_for_every_level(cfg):
     cfg["group"].update({"min_support": 2, "specific_min_support": 2})
     _write_profiles(cfg, [_profile("a1", "r-a", ["Domain=healthcare"]),
                           _profile("a2", "r-a", []), _profile("a3", "r-a", ["Domain=healthcare"]),
                           _profile("a4", "r-b", ["Domain=healthcare"])])
     rows = {(r["motif_level"], r["shared_context"] or r["top_risk"]): r for r in stages.group_profiles(cfg)}
     gen, spec = rows[("general", "r-a")], rows[("specific", "Domain=healthcare")]
-    assert gen["motif_id"] == "M-0001" and spec["motif_id"] == "M-0001.1" and spec["general_motif_id"] == "M-0001"
+    assert gen["motif_id"] == "M-0001" and spec["motif_id"] == "M-0002"       # no M-0001.1: motifs are independent
+    assert spec["general_motif_id"] == "M-0001"                                # derivation kept for the reviewer
     assert rows[("general", "r-b")]["motif_id"] == ""                  # not sent to the LLM: no ID used up
     # a new profile adds a new group; existing IDs do not change
     _write_profiles(cfg, [_profile("a1", "r-a", ["Domain=healthcare"]), _profile("a2", "r-a", []),
                           _profile("a3", "r-a", ["Domain=healthcare"]),
                           _profile("a4", "r-b", ["Domain=healthcare"]), _profile("a5", "r-b", [])])
     again = {(r["motif_level"], r["shared_context"] or r["top_risk"]): r["motif_id"] for r in stages.group_profiles(cfg)}
-    assert again[("general", "r-a")] == "M-0001" and again[("specific", "Domain=healthcare")] == "M-0001.1"
-    assert again[("general", "r-b")] == "M-0002"
+    assert again[("general", "r-a")] == "M-0001" and again[("specific", "Domain=healthcare")] == "M-0002"
+    assert again[("general", "r-b")] == "M-0003"
 
 
 def test_architecture_text_shows_roles_flow_and_risk_location():
@@ -438,7 +587,100 @@ def test_architecture_text_shows_roles_flow_and_risk_location():
                       {"id": "m3", "class": "Infer", "label": "answer generation"},
                       {"id": "m4", "class": "Data", "label": "answer"}, {"id": "m5", "class": "Data"}],
          "flows": [{"from": "m3", "relation": "uses", "to": "m1"}, {"from": "m3", "relation": "uses", "to": "m2"},
-                   {"from": "m3", "relation": "produces", "to": "m4"}], "manifest_condition": "m4"}
+                   {"from": "m3", "relation": "produces", "to": "m4"}], "manifests_at": ["m4"]}
     assert structure_text(a) == ("user prompt (Data) + chat model (LLM) -> [answer generation (Infer)] -> "
                                  "answer (Data) [!]; Data")
     assert "[!]" not in structure_text(a, mark=False)
+    a["manifests_at"] = ["m1", "m4"]                                      # several locations: each is marked
+    assert structure_text(a).startswith("user prompt (Data) [!] + chat model (LLM) -> ") and "answer (Data) [!]" in structure_text(a)
+
+
+def test_motif_located_at_several_elements_and_reviewer_can_correct_it(cfg, vocab):
+    """manifestsAt is a list: the LLM may name several elements, the reviewer may change them in
+    risk_located_at_ids, and every element ends up as its own manifestsAt (staging table + KG)."""
+    from llm_motif.core import check_structure
+    run_all(cfg, vocab)
+    out = Path(cfg.path("output_dir"))
+    motifs = stages.read_jsonl(out / "motifs.jsonl")
+    m = motifs[0]
+    assert check_structure(dict(m["answer"], manifests_at=["m1", "m9"]), vocab, "manifests_at")      # unknown id
+    m["answer"]["manifests_at"] = ["m1", "m4"]                    # the LLM names two locations
+    (out / "motifs.jsonl").write_text("".join(json.dumps(x) + "\n" for x in motifs), encoding="utf-8")
+    check.run_check(cfg, vocab)
+    rows = _read(review.export(cfg, reviewer="ann"))
+    row = next(r for r in rows if r["motif_id"] == m["motif_key"])
+    assert row["risk_located_at_ids"] == "m1 m4" and row["risk_appears_at"].count(";") == 1
+    sheet = out / "review_sheet_ann.csv"
+    _write(sheet, rows, **{m["motif_key"]: {"decision": "accept", "risk_located_at_ids": "m3 m4"}})   # corrected
+    res = review.apply(cfg, [sheet], vocab)
+    assert res["risk_locations_corrected_by_reviewer"] == 1
+    located = sorted(r["element_iri"].rsplit("/", 1)[-1] for r in _staging(cfg, "accepted_motif_manifests.csv")
+                     if r["motif_iri"].endswith("/" + m["motif_key"]))
+    assert located == ["m3", "m4"]
+    acc = {x["motif_key"]: x for x in __import__("llm_motif.accepted", fromlist=["load"]).load(cfg, vocab, {})}
+    assert acc[m["motif_key"]]["answer"]["manifests_at"] == ["m3", "m4"]
+
+
+def test_motifs_with_the_old_single_location_still_work():
+    from llm_motif.core import located_at
+    assert located_at({"manifest_condition": "m4"}) == ["m4"]
+    assert located_at({"manifests_at": ["m1", "m4"], "manifest_condition": "m4"}) == ["m1", "m4"]
+    assert located_at({"failure_point": "e2"}) == ["e2"] and located_at({}) == []
+
+
+def test_reviewer_correction_of_risk_location_is_checked(cfg, vocab):
+    run_all(cfg, vocab)
+    check.run_check(cfg, vocab)
+    out = Path(cfg.path("output_dir"))
+    rows = _read(review.export(cfg, reviewer="ann"))
+    key = rows[0]["motif_id"]
+    _write(out / "review_sheet_ann.csv", rows, **{key: {"decision": "accept", "risk_located_at_ids": "m9"}})
+    with pytest.raises(SystemExit, match="not elements of the motif"):
+        review.apply(cfg, [out / "review_sheet_ann.csv"], vocab)
+    bob = _read(review.export(cfg, reviewer="bob"))
+    _write(out / "review_sheet_ann.csv", rows, **{key: {"decision": "accept", "risk_located_at_ids": "m1"}})
+    _write(out / "review_sheet_bob.csv", bob, **{key: {"decision": "accept", "risk_located_at_ids": "m4"}})
+    with pytest.raises(SystemExit, match="different risk_located_at_ids"):
+        review.apply(cfg, [out / "review_sheet_ann.csv", out / "review_sheet_bob.csv"], vocab)
+
+
+def test_agent_participates_in_process(vocab):
+    """participatedIn (Agent -> Process) is checked like uses/produces and shown in the architecture text."""
+    from llm_motif.core import structure_text
+    a = {"elements": [{"id": "m1", "class": "Data", "label": "recommendation"}, {"id": "m2", "class": "Agent", "label": "clinician"},
+                      {"id": "m3", "class": "Infer", "label": "approval"}, {"id": "m4", "class": "Data", "label": "decision"}],
+         "flows": [{"from": "m3", "relation": "uses", "to": "m1"}, {"from": "m2", "relation": "participatedIn", "to": "m3"},
+                   {"from": "m3", "relation": "produces", "to": "m4"}], "contexts": [], "manifests_at": ["m4"]}
+    assert check_structure(a, vocab, "manifests_at") == []
+    assert structure_text(a) == "recommendation (Data) -> [approval (Infer) with clinician (Agent)] -> decision (Data) [!]"
+    a["flows"].append({"from": "m1", "relation": "participatedIn", "to": "m2"})
+    errs = check_structure(a, vocab, "manifests_at")
+    assert any("cannot be the subject of participatedIn" in e for e in errs)
+    assert any("cannot be the object of participatedIn" in e for e in errs)
+
+
+def test_motif_with_agent_detected_only_when_agent_takes_part():
+    """MotifDetectionShape compares participatedIn like uses/produces: a workflow without the human step does not match."""
+    from pyshacl import validate
+    onto = REPO_ROOT / "ontology" / "new_design"
+    base = Graph().parse(onto / "airkg.ttl")
+    shapes = Graph().parse(onto / "shapes.ttl")
+    ttl = """@prefix : <http://example.org/airkg#> .
+    :r a :Risk . :m a :RiskMotif ; :indicatesRisk :r ; :requiresContext :ma ; :manifestsAt :md .
+    :ma a :ArchitecturalContext ; :hasElement :mrec , :mhum , :mapp , :md .
+    :mrec a :Data . :mhum a :Agent . :mapp a :Infer ; :uses :mrec ; :produces :md . :md a :Data . :mhum :participatedIn :mapp .
+    :sys a :AISystem ; :hasWorkflow :wf . :wf a :AIWorkflow ; :isWorkflowOf :sys ; :hasArchitecturalContext :wa .
+    :wa a :ArchitecturalContext ; :hasElement :rec , :doc , :app , :dec .
+    :rec a :Data . :doc a :Agent . :app a :Infer ; :uses :rec ; :produces :dec . :dec a :Data .
+    """
+
+    def matches(extra: str) -> bool:
+        g = Graph()
+        for t in base:
+            g.add(t)
+        g.parse(data=ttl + extra, format="turtle")
+        _, res, _ = validate(g, shacl_graph=shapes, inference="none", advanced=True, allow_warnings=True)
+        return (None, URIRef("http://www.w3.org/ns/shacl#focusNode"), AK.wf) in res
+
+    assert not matches("")
+    assert matches(":doc :participatedIn :app .")

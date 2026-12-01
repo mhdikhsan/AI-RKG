@@ -76,7 +76,11 @@ def group(cfg):
     for level in ("general", "specific"):
         lv = [r for r in rows if r["motif_level"] == level]
         kept = [r for r in lv if r["sent_to_llm"] == "yes"]
-        click.echo(f"group: {level}: {len(lv)} groups, {len(kept)} sent to the LLM")
+        hidden = [r for r in lv if r["sent_to_llm"].startswith("no (rejected")]
+        acc = [r for r in lv if r["sent_to_llm"] == "no (already accepted)"]
+        click.echo(f"group: {level}: {len(lv)} groups, {len(kept)} sent to the LLM"
+                   + (f", {len(acc)} already accepted" if acc else "")
+                   + (f", {len(hidden)} rejected before without new incidents" if hidden else ""))
 
 
 @main.command()
@@ -108,9 +112,12 @@ def review_status(cfg, review_paths):
 
 @main.command()
 @REVIEWS
+@click.option("--adjudication", type=click.Path(dir_okay=False), default=None,
+              help="adjudicated conflicts (default: output/adjudication.csv, written by review-status/apply)")
 @click.pass_obj
-def apply(cfg, review_paths):
-    click.echo(f"apply: {json.dumps(review_mod.apply(cfg, [Path(p) for p in review_paths]))}")
+def apply(cfg, review_paths, adjudication):
+    res = review_mod.apply(cfg, [Path(p) for p in review_paths], adjudication=Path(adjudication) if adjudication else None)
+    click.echo(f"apply: {json.dumps(res)}")
 
 
 @main.command("all")

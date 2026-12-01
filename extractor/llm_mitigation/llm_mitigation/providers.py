@@ -13,7 +13,7 @@ class ProviderResult:
 
 
 class ProviderError(RuntimeError):
-    """Raised for failures that should be logged and skipped (refusal, truncation, API error)."""
+    """Raised for failures that should be logged and skipped."""
 
 
 class Provider:
@@ -22,7 +22,7 @@ class Provider:
     def with_cfg(self, cfg: dict) -> "Provider":
         return self
 
-    def complete(self, system: str, user: str, schema: dict) -> ProviderResult:  # pragma: no cover
+    def complete(self, system: str, user: str, schema: dict) -> ProviderResult: 
         raise NotImplementedError
 
 
