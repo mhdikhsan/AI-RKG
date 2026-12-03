@@ -27,15 +27,22 @@ profile:
   evidence_max_chars: 200
 
 group:
-  min_support: 2
-  min_support_flag: 3
-  specific_min_support: 3
+  min_support: 5             # a general group needs this many incidents (meeting 02.12.2026)
+  min_support_flag: 8        # flag motifs with fewer incidents than this in the review sheet
+  specific_min_support: 8    # a specific group needs this many incidents
   specific_context_classes: [Domain, Task, DeploymentEnvironment, AutonomyLevel, RegulatoryContext]
   max_profiles_per_call: 8
 
-review:
-  rule: consensus            # consensus | all | majority | any
-  min_reviewers: 1
+affects:
+  min_support: 2             # risk -> stakeholder pairs (ak:affects) offered for review from this many incidents
+leads_to:
+  min_support: 2             # cause -> effect risk pairs (ak:leadsTo) stated in this many incident reports
+new_context:
+  min_support: 2             # a new context value proposed in this many profiles is offered for review (or when a motif needs it)
+
+review:                      # status of an item = f(all votes); see README "Review model"
+  min_reviewers: 1           # quorum q: counted votes needed before an item is decided (experts: 2-3)
+  threshold: 2/3             # θ: share of counted votes needed to accept or reject; between -> contested
 
 paths:
   incidents: ../../staging/incidents.csv

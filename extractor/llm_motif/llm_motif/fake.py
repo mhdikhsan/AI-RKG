@@ -24,32 +24,38 @@ class FakeMotifProvider(Provider):
                                  self._pick(classes, ["Infer", "Process"]))
             motif = "support" in p
             ids = ["m1", "m2", "m3", "m4"] if motif else ["e1", "e2", "e3", "e4"]
-            elements = [{"id": ids[0], "class": data}, {"id": ids[1], "class": model}, {"id": ids[2], "class": proc},
-                        {"id": ids[3], "class": data}]
+            elements = [{"id": ids[0], "class": data, "extra_classes": []},
+                        {"id": ids[1], "class": model, "extra_classes": []},
+                        {"id": ids[2], "class": proc, "extra_classes": []},
+                        {"id": ids[3], "class": data, "extra_classes": []}]
             flows = [{"from": ids[2], "relation": "uses", "to": ids[0]}, {"from": ids[2], "relation": "uses", "to": ids[1]},
                      {"from": ids[2], "relation": "produces", "to": ids[3]}]
             if "Agent" in classes:                      # a person taking part in the process (participatedIn)
                 ids.append("m5" if motif else "e5")
-                elements.append({"id": ids[4], "class": "Agent"})
+                elements.append({"id": ids[4], "class": "Agent", "extra_classes": []})
                 flows.append({"from": ids[4], "relation": "participatedIn", "to": ids[2]})
             if motif:
                 for e, label in zip(elements, ["input data", "model", "inference", "output data", "human operator"]):
                     e["label"] = label
                 ans = {"name": "Fake motif", "description": "Fake description.", "risk_id": p["risk_id"]["enum"][0],
                        "elements": elements, "flows": flows, "contexts": [], "manifests_at": [ids[3]],
-                       "support": list(p["support"]["items"]["enum"]), "confidence": "medium", "issues": []}
+                       "support": list(p["support"]["items"]["enum"]), "confidence": "medium", "issues": [],
+                       "generalisation_rationale": "Fake generalisation.", "manifests_rationale": "Fake location."}
             else:
                 for e, label in zip(elements, ["input", "model", "inference", "output", "operator"]):
-                    e.update({"label": label, "evidence": ""})
+                    e.update({"label": label, "evidence": "", "rationale": "Fake class reason."})
+                for f in flows:
+                    f["rationale"] = "Fake relation reason."
                 risk_enum = p["risks"]["items"]["properties"]["risk_id"]["enum"]
                 st_enum = (p.get("affected_stakeholders", {}).get("items", {}).get("properties", {})
                            .get("existing", {}).get("enum") or ["new"])
                 stakeholders = [] if st_enum[0] == "new" else [{"existing": st_enum[0], "value": st_enum[0],
-                                                                "evidence": ""}]
+                                                                "evidence": "", "rationale": "Fake reason."}]
                 ans = {"elements": elements, "flows": flows, "contexts": [], "affected_stakeholders": stakeholders,
-                       "failure_point": ids[3],
+                       "failure_point": ids[3], "failure_point_rationale": "Fake failure reason.",
                        "risks": [] if risk_enum == ["none"] else
                        [{"risk_id": risk_enum[0], "confidence": "medium", "rationale": "Fake rationale."}],
+                       "risk_chain": [],
                        "confidence": "medium", "issues": []}
             text = json.dumps(ans)
         return ProviderResult(text=text, model_version="fake-model-1", stop_reason="end_turn",

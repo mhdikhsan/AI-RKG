@@ -4,54 +4,172 @@
   "title": "One RiskMotif proposal for a group of profiles (enums are filled in per call)",
   "type": "object",
   "properties": {
-    "name": { "type": "string", "minLength": 1, "maxLength": 100 },
-    "description": { "type": "string", "minLength": 1, "maxLength": 600 },
-    "risk_id": { "type": "string" },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 600
+    },
+    "risk_id": {
+      "type": "string"
+    },
     "elements": {
-      "type": "array", "minItems": 2, "maxItems": 8,
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 8,
       "items": {
         "type": "object",
         "properties": {
-          "id": { "type": "string", "pattern": "^m[0-9]+$" },
-          "class": { "type": "string" },
-          "label": { "type": "string", "minLength": 1, "maxLength": 60 }
+          "id": {
+            "type": "string",
+            "pattern": "^m[0-9]+$"
+          },
+          "class": {
+            "type": "string"
+          },
+          "extra_classes": {
+            "type": "array",
+            "maxItems": 2,
+            "items": {
+              "type": "string"
+            }
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          }
         },
-        "required": ["id", "class", "label"],
+        "required": [
+          "id",
+          "class",
+          "extra_classes",
+          "label"
+        ],
         "additionalProperties": false
       }
     },
     "flows": {
-      "type": "array", "maxItems": 12,
+      "type": "array",
+      "maxItems": 12,
       "items": {
         "type": "object",
         "properties": {
-          "from": { "type": "string" },
-          "relation": { "type": "string", "enum": ["uses", "produces"] },
-          "to": { "type": "string" }
+          "from": {
+            "type": "string"
+          },
+          "relation": {
+            "type": "string",
+            "enum": [
+              "uses",
+              "produces",
+              "participatedIn"
+            ]
+          },
+          "to": {
+            "type": "string"
+          }
         },
-        "required": ["from", "relation", "to"],
+        "required": [
+          "from",
+          "relation",
+          "to"
+        ],
         "additionalProperties": false
       }
     },
     "contexts": {
-      "type": "array", "maxItems": 4,
+      "type": "array",
+      "maxItems": 4,
       "items": {
         "type": "object",
         "properties": {
-          "class": { "type": "string" },
-          "existing": { "type": "string" },
-          "value": { "type": "string", "minLength": 1, "maxLength": 80 }
+          "class": {
+            "type": "string"
+          },
+          "existing": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "broader": {
+            "type": "string"
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 300
+          }
         },
-        "required": ["class", "existing", "value"],
+        "required": [
+          "class",
+          "existing",
+          "value",
+          "broader",
+          "rationale"
+        ],
         "additionalProperties": false
       }
     },
-    "manifest_condition": { "type": "string" },
-    "support": { "type": "array", "minItems": 1, "items": { "type": "string" } },
-    "confidence": { "type": "string", "enum": ["high", "medium", "low"] },
-    "issues": { "type": "array", "maxItems": 8, "items": { "type": "string", "minLength": 1, "maxLength": 300 } }
+    "manifests_at": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": {
+        "type": "string"
+      }
+    },
+    "support": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "confidence": {
+      "type": "string",
+      "enum": [
+        "high",
+        "medium",
+        "low"
+      ]
+    },
+    "issues": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300
+      }
+    },
+    "generalisation_rationale": {
+      "type": "string",
+      "maxLength": 600
+    },
+    "manifests_rationale": {
+      "type": "string",
+      "maxLength": 600
+    }
   },
-  "required": ["name", "description", "risk_id", "elements", "flows", "contexts", "manifest_condition", "support",
-               "confidence", "issues"],
+  "required": [
+    "name",
+    "description",
+    "risk_id",
+    "elements",
+    "flows",
+    "contexts",
+    "manifests_at",
+    "support",
+    "confidence",
+    "issues",
+    "generalisation_rationale",
+    "manifests_rationale"
+  ],
   "additionalProperties": false
 }

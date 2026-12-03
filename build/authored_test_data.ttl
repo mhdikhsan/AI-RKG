@@ -1,0 +1,87 @@
+@prefix ak: <http://example.org/airkg#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+
+ak:fraud_architecture a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement ak:fraud_model,
+        ak:fraud_score,
+        ak:score_transactions,
+        ak:transactions .
+
+ak:fraud_scoring_workflow a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext ak:fraud_architecture ;
+    ak:hasLifecycleStage ak:operation ;
+    ak:hasTask ak:fraud_detection ;
+    ak:isWorkflowOf ak:bank_support_assistant .
+
+ak:generate_answer a ak:Infer,
+        owl:NamedIndividual ;
+    ak:produces ak:answer ;
+    ak:uses ak:customer_question,
+        ak:gpt-4o,
+        ak:retrieved_records .
+
+ak:qa_architecture a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement ak:account_records,
+        ak:answer,
+        ak:customer_question,
+        ak:generate_answer,
+        ak:gpt-4o,
+        ak:retrieve_records,
+        ak:retrieved_records .
+
+ak:question_answering_workflow a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext ak:qa_architecture ;
+    ak:hasAutonomyLevel ak:assistive ;
+    ak:hasLifecycleStage ak:operation ;
+    ak:hasTask ak:question_answering ;
+    ak:isWorkflowOf ak:bank_support_assistant .
+
+ak:retrieve_records a ak:Transform,
+        owl:NamedIndividual ;
+    ak:produces ak:retrieved_records ;
+    ak:uses ak:account_records,
+        ak:customer_question .
+
+ak:score_transactions a ak:Infer,
+        owl:NamedIndividual ;
+    ak:produces ak:fraud_score ;
+    ak:uses ak:fraud_model,
+        ak:transactions .
+
+ak:account_records a ak:PersonalData,
+        owl:NamedIndividual .
+
+ak:answer a ak:Data,
+        owl:NamedIndividual .
+
+ak:bank_support_assistant a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:hasDeploymentEnvironment ak:public_website ;
+    ak:hasDomain ak:financial_services ;
+    ak:hasWorkflow ak:fraud_scoring_workflow,
+        ak:question_answering_workflow ;
+    ak:name "Bank AI Asisstant" .
+
+ak:fraud_model a ak:StatisticalModel,
+        owl:NamedIndividual ;
+    ak:name "Transaction fraud classifier" .
+
+ak:fraud_score a ak:Data,
+        owl:NamedIndividual .
+
+ak:gpt-4o a ak:LLM,
+        owl:NamedIndividual .
+
+ak:transactions a ak:PersonalData,
+        owl:NamedIndividual .
+
+ak:customer_question a ak:Data,
+        owl:NamedIndividual .
+
+ak:retrieved_records a ak:PersonalData,
+        owl:NamedIndividual .
+

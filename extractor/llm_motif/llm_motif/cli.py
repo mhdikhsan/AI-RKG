@@ -89,14 +89,23 @@ def check(cfg):
     click.echo(f"check: {json.dumps(check_mod.run_check(cfg))}")
 
 
+@main.command("export-systems")
+@click.pass_obj
+def export_systems(cfg):
+    """All profiled incidents as AI systems + workflows (evaluation dataset, not reviewed, not in the KG)."""
+    click.echo(f"systems: {check_mod.export_systems(cfg)}")
+
+
 @main.command("review-export")
 @click.option("--xlsx", is_flag=True, help="write an .xlsx sheet (with an accept/reject dropdown)")
 @click.option("--force", is_flag=True, help="overwrite a sheet that already holds decisions")
 @click.option("--reviewer", default=None,
               help="write this reviewer's own sheet, output/review_sheet_<name>.csv, with the reviewer column filled")
+@click.option("--include-accepted", is_flag=True,
+              help="also list every motif in the KG (active or deprecated): accept = keep or reinstate, reject = deprecate")
 @click.pass_obj
-def review_export(cfg, xlsx, force, reviewer):
-    click.echo(f"review sheet: {review_mod.export(cfg, xlsx=xlsx, force=force, reviewer=reviewer)}")
+def review_export(cfg, xlsx, force, reviewer, include_accepted):
+    click.echo(f"review sheet: {review_mod.export(cfg, xlsx=xlsx, force=force, reviewer=reviewer, include_accepted=include_accepted)}")
 
 
 REVIEWS = click.option("--review", "review_paths", type=click.Path(exists=True, dir_okay=False), multiple=True,

@@ -6,9 +6,9 @@ ontology:
   core_iri: "http://example.org/airkg"
   contexts: ontology/new_design/contexts.ttl
   shapes: ontology/new_design/shapes.ttl
-  core_sha256: "f6e6855267c08fed2b3e77fd9aa5834da3f546a412a71a86a3d2596830eeec3d"
-  contexts_sha256: "5c78775d01a2d51267b2a975e06b725884e2a2364a64ebc438244494e00afde3"
-  shapes_sha256: "4db600e662bc880691daca88442893efa288a516068f1df5154c73718e120fce"
+  core_sha256: "73591ea6f9651f2a8ed24b5fb5a6d3d033ce655fe60c1c5289cdb7ccc61bd17e"
+  contexts_sha256: "d8facc09491f652a430a98f85365d9ba497876cc84c7b2ef331d8c38888f43b9"
+  shapes_sha256: "e84a19c337218bd9d313e373a4e16c6023f18f46da3f168f4bc7d7ce5165db8e"
 
 authored_instances:
   keep: [context_values, stakeholders, mitigation_links, risk_motifs]
@@ -39,6 +39,8 @@ sources:
       - "2.3/dpv/dpv.ttl"
       - "2.3/ai/ai.ttl"
       - "2.3/legal/eu/aiact/eu-aiact.ttl"
+      - "2.3/tech/tech.ttl"
+      - "2.3/legal/eu/legal-eu.ttl"
   beam:
     url: "https://semsys.ai.wu.ac.at/beam/beam_core.ttl"
     manual_file: sources/manual/beam_core.ttl

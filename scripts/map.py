@@ -168,22 +168,21 @@ def main() -> None:
             "attribution": f"Curated by the authors ({mcfg['file']}); MIT controls from the MIT AI Risk Repository (CC BY 4.0).",
             "triples": len(g_man)}
 
-    #  accepted risk motifs
-    if (STAGING / "accepted_motifs.csv").exists() and (MAPPINGS / "accepted_motifs.rml.ttl").exists():
-        rows = read_csv(STAGING / "accepted_motifs.csv")
-        g_mot = materialize("accepted_motifs.rml.ttl") if rows else Graph()
-        counts["accepted_motifs.rml.ttl"] = len(g_mot)
-        n_typed = len(set(g_mot.subjects(RDF.type, URIRef(cfg["ak_namespace"] + "RiskMotif"))))
-        if n_typed != len(rows):
-            problems.append(f"accepted motifs: {n_typed} typed ak:RiskMotif vs {len(rows)} staged rows")
+    # reviewed risk motifs (llm-motif): already reviewed, so `apply` writes them as RDF; no mapping step
+    accepted = STAGING / "accepted_motifs.ttl"
+    if accepted.exists():
+        g_mot = Graph().parse(accepted, format="turtle")
+        counts["staging/accepted_motifs.ttl (RDF from llm-motif apply)"] = len(g_mot)
         write_graph("accepted_motifs.nt", g_mot)
         a = cfg["sources"]["aiid"]
         files["accepted_motifs.nt"] = {
-            "title": "Risk motifs proposed by an LLM from AIID incidents and AVID records, accepted by a human reviewer (extractor/llm_motif/)",
+            "title": "Risk motifs found in AIID incidents and AVID records, proposed by an LLM and accepted in expert review, "
+                     "with the reviewed risk links (ak:affects, ak:leadsTo), new context values, and the AI systems of the "
+                     "incidents behind each motif (LLM extractions, not verified architectures) (extractor/llm_motif/)",
             "license": a["license"], "sources": ["https://incidentdatabase.ai/", cfg["sources"]["avid"]["repo"]],
             "rights_holder": "AI-RKG authors (motifs and review decisions)",
             "attribution": "Derived from the AI Incident Database (CC BY-SA 4.0) and the AI Vulnerability Database (MIT); "
-                           "provenance per motif in staging/accepted_motifs.csv.",
+                           "review decisions in staging/review_votes.csv.",
             "triples": len(g_mot)}
 
     # accepted LLM mitigation links

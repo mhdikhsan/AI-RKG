@@ -2,11 +2,11 @@ from __future__ import annotations
 from pathlib import Path
 from pyshacl import validate
 from rdflib import OWL, RDF, RDFS, Graph, Literal, Namespace, URIRef
-from rdflib.namespace import SH
+from rdflib.namespace import SH, SKOS
 from llm_mitigation.config import Config, read_csv, write_csv
 from llm_mitigation.ontology import REPO_ROOT
 from . import accepted as accepted_mod
-from .core import Vocab, located_at
+from .core import Vocab, check_structure, element_types, located_at
 from .stages import read_jsonl
 
 CHECK_COLS = ["motif_id", "risk_id", "number_of_incidents", "matches_own_incidents", "own_incidents_not_matched",
@@ -22,15 +22,22 @@ def tbox(vocab: Vocab) -> Graph:
     inst = {s for s, o in g.subject_objects(RDF.type) if o not in SCHEMA_TYPES}
     out = Graph()
     for t in g:
-        if t[0] not in inst:
+        if t[0] not in inst or t[1] == SKOS.broader:       # + the context value hierarchy (contexts.ttl)
             out.add(t)
     return out
+
+
+def add_context(g: Graph, vocab: Vocab, c: dict, ci: URIRef) -> None:
+    g.add((ci, RDF.type, URIRef(vocab.ns + c["class"])))
+    if c.get("existing") == "new" and c.get("broader"):   # a proposed value hangs under its proposed parent
+        g.add((ci, SKOS.broader, URIRef(vocab.ns + c["broader"])))
 
 
 def add_structure(g: Graph, answer: dict, prefix: str, ns: str, arch: URIRef) -> None:
     for e in answer["elements"]:
         g.add((arch, URIRef(ns + "hasElement"), URIRef(prefix + e["id"])))
-        g.add((URIRef(prefix + e["id"]), RDF.type, URIRef(ns + e["class"])))
+        for c in element_types(e):                        # the main class and any extra classes
+            g.add((URIRef(prefix + e["id"]), RDF.type, URIRef(ns + c)))
     for f in answer["flows"]:
         g.add((URIRef(prefix + f["from"]), URIRef(ns + f["relation"]), URIRef(prefix + f["to"])))
 
@@ -52,7 +59,7 @@ def build_graph(vocab: Vocab, profiles: list[dict], motifs: list[dict], risks: d
             prop, level = vocab.context_property(c["class"])     
             ci = URIRef(vocab.context_iri(c))
             g.add((system if level == "system" else wf, AK[prop], ci))
-            g.add((ci, RDF.type, URIRef(ns + c["class"])))
+            add_context(g, vocab, c, ci)
     for m in motifs:
         a, key = m["answer"], m["motif_key"]
         motif, arch = URIRef(f"{base}motif/{key}"), URIRef(f"{base}motif/{key}/architecture")
@@ -68,7 +75,7 @@ def build_graph(vocab: Vocab, profiles: list[dict], motifs: list[dict], risks: d
         for c in a["contexts"]:
             ci = URIRef(c.get("iri") or vocab.context_iri(c))
             g.add((motif, AK.requiresContext, ci))
-            g.add((ci, RDF.type, URIRef(ns + c["class"])))
+            add_context(g, vocab, c, ci)
     return g
 
 
@@ -76,7 +83,7 @@ def build_graph(vocab: Vocab, profiles: list[dict], motifs: list[dict], risks: d
 # necessary conditions are given to SHACL, so the result is the same as validating everything at once:
 #   every template element class has a workflow element of that class or a subclass (shape part 2),
 #   every template relation has a workflow relation between such elements (part 3),
-#   every required application context value is present on the workflow or its system (part 1).
+#   every required application context value, or a narrower one, is present on the workflow or its system (part 1).
 class _Signatures:
     def __init__(self, vocab: Vocab):
         self.vocab, self._sup = vocab, {}
@@ -89,18 +96,24 @@ class _Signatures:
         return self._sup[cls]
 
     def workflow(self, answer: dict) -> tuple[set, set, set]:
-        cls = {e["id"]: e["class"] for e in answer["elements"]}
-        classes = set().union(*(self.supers(c) for c in cls.values())) if cls else set()
+        cls = {e["id"]: set().union(*(self.supers(c) for c in element_types(e))) for e in answer["elements"]}
+        classes = set().union(*cls.values()) if cls else set()
         flows = {(a, f["relation"], b) for f in answer["flows"] if f["from"] in cls and f["to"] in cls
-                 for a in self.supers(cls[f["from"]]) for b in self.supers(cls[f["to"]])}
-        return classes, flows, {self.vocab.context_iri(c) for c in answer["contexts"]}
+                 for a in cls[f["from"]] for b in cls[f["to"]]}
+        have = set()                                       # each value with all its broader values (shape part 1)
+        for c in answer["contexts"]:
+            have.add(self.vocab.context_iri(c))
+            known = c["existing"] if c["existing"] != "new" else ""
+            have |= {self.vocab.ns + v for v in self.vocab.with_ancestors(known, c.get("broader", ""))}
+        return classes, flows, have
 
     def motif(self, answer: dict) -> tuple[set, set, set]:
-        cls = {e["id"]: e["class"] for e in answer["elements"]}
-        flows = {(cls[f["from"]], f["relation"], cls[f["to"]]) for f in answer["flows"] if f["from"] in cls and f["to"] in cls}
+        cls = {e["id"]: element_types(e) for e in answer["elements"]}
+        flows = {(a, f["relation"], b) for f in answer["flows"] if f["from"] in cls and f["to"] in cls
+                 for a in cls[f["from"]] for b in cls[f["to"]]}
         ctx = {c.get("iri") or self.vocab.context_iri(c) for c in answer["contexts"]
                if "ApplicationContext" in self.supers(c["class"])}
-        return set(cls.values()), flows, ctx
+        return set().union(*cls.values()) if cls else set(), flows, ctx
 
 
 def candidates(vocab: Vocab, workflows: list[dict], motifs: list[dict]) -> dict[str, list[dict]]:
@@ -137,18 +150,63 @@ def detect(vocab: Vocab, workflows: list[dict], motifs: list[dict], risks: dict)
     return fired
 
 
+def systems_graph(vocab: Vocab, profiles: list[dict]) -> Graph:
+    """Every profiled incident as an AI system + workflow (evaluation dataset; not reviewed, not part of the KG).
+    Same IRIs as the evidence systems in the KG (`<base>system/<incident>`); no quotes from the incident text."""
+    from rdflib.namespace import XSD
+    ns, base = vocab.ns, vocab.base
+    AK = Namespace(ns)
+    g = Graph()
+    g.bind("ak", AK)
+    for p in profiles:
+        a, iid = p["answer"], p["incident_id"]
+        sys_iri, wf, arch = URIRef(f"{base}system/{iid}"), URIRef(f"{base}system/{iid}/workflow"), URIRef(f"{base}system/{iid}/architecture")
+        g.add((sys_iri, RDF.type, AK.AISystem))
+        g.add((sys_iri, AK.name, Literal(p.get("title") or f"AI system of {iid}")))
+        g.add((sys_iri, AK.description, Literal(f"AI system described in incident {iid}. {accepted_mod.SYSTEM_NOTE} Not reviewed.")))
+        if p.get("url"):
+            g.add((sys_iri, AK.source, Literal(p["url"], datatype=XSD.anyURI)))
+        g.add((sys_iri, AK.hasWorkflow, wf))
+        g.add((wf, RDF.type, AK.AIWorkflow))
+        g.add((wf, AK.isWorkflowOf, sys_iri))
+        g.add((wf, AK.hasArchitecturalContext, arch))
+        g.add((arch, RDF.type, AK.ArchitecturalContext))
+        add_structure(g, a, f"{base}system/{iid}/", ns, arch)
+        for e in a["elements"]:
+            if e.get("label"):
+                g.add((URIRef(f"{base}system/{iid}/{e['id']}"), RDFS.label, Literal(e["label"], lang="en")))
+        for c in a["contexts"]:
+            prop, level = vocab.context_property(c["class"])
+            ci = URIRef(vocab.context_iri(c))
+            g.add((sys_iri if level == "system" else wf, AK[prop], ci))
+            add_context(g, vocab, c, ci)
+        for r in a.get("risks") or []:              # the risks the LLM read in the report (for the evaluation)
+            g.add((sys_iri, RDFS.comment, Literal(f"reported risk: {r['risk_id']} ({r['confidence']})")))
+    return g
+
+
+def export_systems(cfg: Config, vocab: Vocab | None = None) -> Path:
+    vocab = vocab or Vocab()
+    out = Path(cfg.path("output_dir")) / "incident_systems.ttl"
+    g = systems_graph(vocab, read_jsonl(out.parent / "profiles.jsonl"))
+    out.write_text(g.serialize(format="turtle"), encoding="utf-8")
+    return out
+
+
 def run_check(cfg: Config, vocab: Vocab | None = None) -> dict:
     vocab = vocab or Vocab()
     out_dir = Path(cfg.path("output_dir"))
     profiles, motifs = read_jsonl(out_dir / "profiles.jsonl"), read_jsonl(out_dir / "motifs.jsonl")
     by_url = {p["url"]: p["incident_id"] for p in profiles if p.get("url")}
-    acc = accepted_mod.load(cfg, vocab, by_url)
+    loaded = accepted_mod.load(cfg, vocab, by_url)
+    acc = [m for m in loaded if not m["deprecated"]]                      # deprecated motifs are not detected any more
     acc_keys = {m["motif_key"] for m in acc}
-    proposals = [m for m in motifs if m["motif_key"] not in acc_keys]   
+    proposals = [m for m in motifs if m["motif_key"] not in acc_keys]     # incl. deprecated motifs reopened by new incidents
     if not profiles or not (motifs or acc):
         raise SystemExit("check: needs output/profiles.jsonl and output/motifs.jsonl (run the profile and abstract stages)")
-    risks = {r["nexus_id"]: r for r in read_csv(cfg.path("risks"))}
-    templates = [{"incident_id": TEMPLATE + m["motif_key"], "answer": m["answer"]} for m in proposals]
+    risk_rows = read_csv(cfg.path("risks"))
+    risks = {r["nexus_id"]: r for r in risk_rows}
+    templates = [{"incident_id": TEMPLATE + m["motif_key"], "answer": m["answer"]} for m in proposals + acc]
     fired = detect(vocab, profiles + templates, proposals + acc, risks)
     on_templates = {k: {w[len(TEMPLATE):] for w in v if w.startswith(TEMPLATE)} for k, v in fired.items()}
     fired = {k: {w for w in v if not w.startswith(TEMPLATE)} for k, v in fired.items()}
@@ -171,7 +229,7 @@ def run_check(cfg: Config, vocab: Vocab | None = None) -> dict:
     ext, baseline_skipped = [], 0
     for m in acc:
         for i in sorted(fired.get(m["motif_key"], set()) - set(m["answer"]["support"])):
-            if pmap[i].get("url", "") in m["excluded"]:
+            if i in m["excluded"]:                                        # rejected as a source of this motif
                 continue
             if before(m, i):
                 baseline_skipped += 1
@@ -179,11 +237,45 @@ def run_check(cfg: Config, vocab: Vocab | None = None) -> dict:
             ext.append({"motif_id": m["motif_key"], "incident_id": i, "incident_title": pmap[i]["title"],
                         "incident_url": pmap[i].get("url", "")})
     write_csv(out_dir / "extensions.csv", EXTENSION_COLS, ext)
+    flags = accepted_flags(vocab, acc, fired, covered, profile_ids, {r["iri"] for r in risk_rows})
+    write_csv(out_dir / "accepted_motif_flags.csv", FLAG_COLS, flags)
     full = sum(1 for r in rows if not r["own_incidents_not_matched"])
     return {"motifs": len(rows), "fire_on_all_their_support": full, "profiles": len(profiles),
             "detections": sum(len(v) for v in fired.values()), "covered_by_another": len(covered),
-            "accepted_motifs": len(acc), "proposals_already_accepted": len(motifs) - len(proposals),
-            "extension_candidates": len(ext), "extension_skipped_profiled_before_acceptance": baseline_skipped}
+            "accepted_motifs": len(acc), "deprecated_motifs": len(loaded) - len(acc),
+            "proposals_already_accepted": len(motifs) - len(proposals),
+            "extension_candidates": len(ext), "extension_skipped_profiled_before_acceptance": baseline_skipped,
+            "accepted_motifs_flagged_for_review": len({f["motif_id"] for f in flags})}
+
+
+# Automatic reasons to review an accepted (active) motif again; a reviewer keeps or deprecates it.
+FLAG_COLS = ["motif_id", "reason", "detail", "suggested_replaced_by"]
+
+
+def accepted_flags(vocab: Vocab, acc: list[dict], fired: dict, covered: dict, profile_ids: set, risk_iris: set) -> list[dict]:
+    when = {m["motif_key"]: m.get("accepted_at", "") for m in acc}
+    out = []
+    for m in acc:
+        key, a = m["motif_key"], m["answer"]
+        if a.get("risk_iri") and a["risk_iri"] not in risk_iris:
+            out.append({"motif_id": key, "reason": "risk_missing", "suggested_replaced_by": "",
+                        "detail": f"its risk {a['risk_iri']} is no longer in the risk catalogues (staging/risks.csv)"})
+        unknown = sorted({c for e in a["elements"] for c in element_types(e)} - set(vocab.element_classes))
+        errs = ([f"unknown element classes {unknown}"] if unknown else []) + check_structure(a, vocab, "manifests_at")
+        if errs:
+            out.append({"motif_id": key, "reason": "invalid_structure", "suggested_replaced_by": "",
+                        "detail": "no longer valid against the ontology: " + "; ".join(errs)})
+        sup = set(a["support"]) & profile_ids
+        missed = sup - fired.get(key, set())
+        if sup and missed:
+            out.append({"motif_id": key, "reason": "sources_not_matched", "suggested_replaced_by": "",
+                        "detail": f"matches {len(sup) - len(missed)} of {len(sup)} of its own source incidents profiled "
+                                  f"in this run (not matched: {' '.join(sorted(missed))})"})
+        newer = [b for b in covered.get(key, []) if b in when and when[b] > when[key]]
+        if newer:
+            out.append({"motif_id": key, "reason": "covered_by_newer", "suggested_replaced_by": newer[0],
+                        "detail": f"accepted later, same risk and broader: {' '.join(newer)}"})
+    return out
 
 
 def covered_by(motifs: list[dict], on_templates: dict[str, set[str]]) -> dict[str, list[str]]:

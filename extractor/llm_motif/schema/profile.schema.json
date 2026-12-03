@@ -5,75 +5,246 @@
   "type": "object",
   "properties": {
     "elements": {
-      "type": "array", "maxItems": 8,
+      "type": "array",
+      "maxItems": 8,
       "items": {
         "type": "object",
         "properties": {
-          "id": { "type": "string", "pattern": "^e[0-9]+$" },
-          "class": { "type": "string" },
-          "label": { "type": "string", "minLength": 1, "maxLength": 120 },
-          "evidence": { "type": "string", "maxLength": 200 }
+          "id": {
+            "type": "string",
+            "pattern": "^e[0-9]+$"
+          },
+          "class": {
+            "type": "string"
+          },
+          "extra_classes": {
+            "type": "array",
+            "maxItems": 2,
+            "items": {
+              "type": "string"
+            }
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "evidence": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 300
+          }
         },
-        "required": ["id", "class", "label", "evidence"],
+        "required": [
+          "id",
+          "class",
+          "extra_classes",
+          "label",
+          "evidence",
+          "rationale"
+        ],
         "additionalProperties": false
       }
     },
     "flows": {
-      "type": "array", "maxItems": 12,
+      "type": "array",
+      "maxItems": 12,
       "items": {
         "type": "object",
         "properties": {
-          "from": { "type": "string" },
-          "relation": { "type": "string", "enum": ["uses", "produces"] },
-          "to": { "type": "string" }
+          "from": {
+            "type": "string"
+          },
+          "relation": {
+            "type": "string",
+            "enum": [
+              "uses",
+              "produces",
+              "participatedIn"
+            ]
+          },
+          "to": {
+            "type": "string"
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 300
+          }
         },
-        "required": ["from", "relation", "to"],
+        "required": [
+          "from",
+          "relation",
+          "to",
+          "rationale"
+        ],
         "additionalProperties": false
       }
     },
     "contexts": {
-      "type": "array", "maxItems": 6,
+      "type": "array",
+      "maxItems": 6,
       "items": {
         "type": "object",
         "properties": {
-          "class": { "type": "string" },
-          "existing": { "type": "string" },
-          "value": { "type": "string", "minLength": 1, "maxLength": 80 }
+          "class": {
+            "type": "string"
+          },
+          "existing": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "broader": {
+            "type": "string"
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 300
+          }
         },
-        "required": ["class", "existing", "value"],
+        "required": [
+          "class",
+          "existing",
+          "value",
+          "broader",
+          "rationale"
+        ],
         "additionalProperties": false
       }
     },
     "affected_stakeholders": {
-      "type": "array", "maxItems": 4,
+      "type": "array",
+      "maxItems": 4,
       "items": {
         "type": "object",
         "properties": {
-          "existing": { "type": "string" },
-          "value": { "type": "string", "minLength": 1, "maxLength": 80 },
-          "evidence": { "type": "string", "maxLength": 200 }
+          "existing": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "evidence": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 300
+          }
         },
-        "required": ["existing", "value", "evidence"],
+        "required": [
+          "existing",
+          "value",
+          "evidence",
+          "rationale"
+        ],
         "additionalProperties": false
       }
     },
-    "failure_point": { "type": "string" },
+    "failure_point": {
+      "type": "string"
+    },
     "risks": {
-      "type": "array", "maxItems": 3,
+      "type": "array",
+      "maxItems": 3,
       "items": {
         "type": "object",
         "properties": {
-          "risk_id": { "type": "string" },
-          "confidence": { "type": "string", "enum": ["high", "medium", "low"] },
-          "rationale": { "type": "string", "minLength": 1, "maxLength": 300 }
+          "risk_id": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
         },
-        "required": ["risk_id", "confidence", "rationale"],
+        "required": [
+          "risk_id",
+          "confidence",
+          "rationale"
+        ],
         "additionalProperties": false
       }
     },
-    "confidence": { "type": "string", "enum": ["high", "medium", "low"] },
-    "issues": { "type": "array", "maxItems": 8, "items": { "type": "string", "minLength": 1, "maxLength": 300 } }
+    "risk_chain": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "properties": {
+          "cause": {
+            "type": "string"
+          },
+          "effect": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "cause",
+          "effect",
+          "evidence",
+          "rationale"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "confidence": {
+      "type": "string",
+      "enum": [
+        "high",
+        "medium",
+        "low"
+      ]
+    },
+    "issues": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300
+      }
+    },
+    "failure_point_rationale": {
+      "type": "string",
+      "maxLength": 300
+    }
   },
-  "required": ["elements", "flows", "contexts", "affected_stakeholders", "failure_point", "risks", "confidence", "issues"],
+  "required": [
+    "elements",
+    "flows",
+    "contexts",
+    "affected_stakeholders",
+    "failure_point",
+    "failure_point_rationale",
+    "risks",
+    "risk_chain",
+    "confidence",
+    "issues"
+  ],
   "additionalProperties": false
 }

@@ -4,6 +4,11 @@
 @prefix dpv: <https://w3id.org/dpv#> .
 @prefix ai: <https://w3id.org/dpv/ai#> .
 @prefix eu-aiact: <https://w3id.org/dpv/legal/eu/aiact#> .
+@prefix tech: <https://w3id.org/dpv/tech#> .
+@prefix legal-eu: <https://w3id.org/dpv/legal/eu#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix t4b: <http://tool4boxology.org/> .
 
 
 :food_products a :Domain ;
@@ -166,93 +171,489 @@
 # --- Domains: frequent in AIID incidents ---
 
 :healthcare a :Domain ;
-    :name "Healthcare" .
+    :name "Healthcare" ;
+    :identifier "ISIC Rev.4 86" .          # human health activities; DPV 2.3 has no sector taxonomy
 
 :arts_and_entertainment a :Domain ;
-    :name "Arts, Entertainment and Recreation" .
+    :name "Arts, Entertainment and Recreation" ;
+    :identifier "ISIC Rev.4 90-93" .
 
-# --- Tasks (DPV-AI capabilities) ---
+# --- Tasks ---
+# Aadapted from OECD (2022) and DPV-AI 2.3.
+# Every task value below hangs under one of these with skos:broader, so a motif that requires a top-level task is
+# met by any narrower task. OECD tasks have no IRIs: the correspondence is stated in skos:note.
 
-:question_answering skos:exactMatch ai:QuestionAnswering .
+:perception_and_recognition a :Task ;
+    :name "Perception and Recognition" ;
+    :description "Recognising patterns, objects or structure in unstructured input signals (images, audio, text, sensor data)." ;
+    skos:relatedMatch ai:PatternRecognition ;
+    skos:note "OECD (2022) task: recognition (closeMatch)." ;
+    dct:source "Adapted from OECD (2022) and DPV-AI 2.3" .
+
+:retrieval_and_ranking a :Task ;
+    :name "Retrieval and Ranking" ;
+    :description "Finding and ordering relevant items from a collection given an information need (search, retrieval, reranking, recommendation)." ;
+    skos:closeMatch ai:InformationRetrieval ;
+    skos:note "Not an OECD (2022) task: own addition, backed by DPV-AI 2.3 ai:InformationRetrieval." ;
+    dct:source "Adapted from OECD (2022) and DPV-AI 2.3" .
+
+:prediction_and_forecasting a :Task ;
+    :name "Prediction and Forecasting" ;
+    :description "Estimating unknown values or future states from historical or contextual data." ;
+    skos:note "OECD (2022) task: forecasting (closeMatch)." ;
+    dct:source "Adapted from OECD (2022) and DPV-AI 2.3" .
+
+:anomaly_and_event_detection a :Task ;
+    :name "Anomaly and Event Detection" ;
+    :description "Detecting deviations, events or state changes in data streams or collections." ;
+    skos:note "OECD (2022) task: event detection (closeMatch)." ;
+    dct:source "Adapted from OECD (2022) and DPV-AI 2.3" .
+
+:generation_and_transformation a :Task ;
+    :name "Generation and Transformation" ;
+    :description "Producing new content or transforming content between forms (text, code, images, audio, translations, summaries)." ;
+    skos:relatedMatch ai:ContentGeneration ;
+    skos:note "Not an OECD (2022) task (OECD treats content generation as a composition of tasks): own addition, backed by DPV-AI 2.3 ai:ContentGeneration." ;
+    dct:source "Adapted from OECD (2022) and DPV-AI 2.3" .
+
+:decision_optimisation_and_control a :Task ;
+    :name "Decision, Optimisation and Control" ;
+    :description "Selecting actions, allocating resources or controlling processes towards goals under constraints." ;
+    skos:note "OECD (2022) task: goal-driven optimisation (closeMatch)." ;
+    dct:source "Adapted from OECD (2022) and DPV-AI 2.3" .
+
+:reasoning_with_knowledge_structures a :Task ;
+    :name "Reasoning with Knowledge Structures" ;
+    :description "Inferring outcomes that are not in the data by applying knowledge structures (ontologies, knowledge graphs, rules, models or simulations)." ;
+    skos:note "OECD (2022) task: reasoning with knowledge structures; name and definition aligned with OECD." ;
+    dct:source "Adapted from OECD (2022) and DPV-AI 2.3" .
+
+:interaction_and_dialogue a :Task ;
+    :name "Interaction and Dialogue" ;
+    :description "Conducting multi-turn interaction with users or other agents in natural language or other modalities." ;
+    skos:relatedMatch ai:DialogueManagement ;
+    skos:note "OECD (2022) task: interaction support (closeMatch)." ;
+    dct:source "Adapted from OECD (2022) and DPV-AI 2.3" .
+
+:personalisation_and_profiling a :Task ;
+    :name "Personalisation and Profiling" ;
+    :description "Adapting outputs to individuals or groups based on inferred characteristics, preferences or behaviour." ;
+    skos:relatedMatch ai:Profiling ;
+    skos:note "OECD (2022) task: personalisation (closeMatch)." ;
+    dct:source "Adapted from OECD (2022) and DPV-AI 2.3" .
+
+# Narrower tasks (DPV-AI 2.3 capabilities). Values that describe an application rather than a task have more than
+# one parent and a scope note.
+
+:question_answering skos:exactMatch ai:QuestionAnswering ;
+    skos:broader :reasoning_with_knowledge_structures , :interaction_and_dialogue ;
+    :description "Answering questions posed in natural language, from documents, knowledge sources or a model." .
 
 :face_recognition a :Task ;
     :name "Face Recognition" ;
-    skos:exactMatch ai:FaceRecognition .
+    :description "Identifying or verifying people from images of their faces." ;
+    skos:exactMatch ai:FaceRecognition ;
+    skos:broader :perception_and_recognition .
 
 :biometric_identification a :Task ;
     :name "Biometric Identification" ;
-    skos:exactMatch ai:BiometricIdentification .
+    :description "Identifying people from physical or behavioural characteristics." ;
+    skos:exactMatch ai:BiometricIdentification ;
+    skos:broader :perception_and_recognition .
 
 :speech_recognition a :Task ;
     :name "Speech Recognition" ;
-    skos:exactMatch ai:SpeechRecognition .
+    :description "Converting spoken language into text." ;
+    skos:exactMatch ai:SpeechRecognition ;
+    skos:broader :perception_and_recognition .
 
 :emotion_recognition a :Task ;
     :name "Emotion Recognition" ;
-    skos:exactMatch ai:EmotionRecognition .
+    :description "Inferring emotions or intentions of people from their data." ;
+    skos:exactMatch ai:EmotionRecognition ;
+    skos:broader :perception_and_recognition .
 
 :object_detection a :Task ;
     :name "Object Detection" ;
-    skos:exactMatch ai:ObjectDetection .
+    :description "Locating and identifying objects in images, video or sensor data." ;
+    skos:exactMatch ai:ObjectDetection ;
+    skos:broader :perception_and_recognition .
 
 :image_classification a :Task ;
     :name "Image Classification" ;
-    skos:exactMatch ai:ImageClassification .
+    :description "Assigning images to categories." ;
+    skos:exactMatch ai:ImageClassification ;
+    skos:broader :perception_and_recognition .
+
+:named_entity_recognition a :Task ;
+    :name "Named Entity Recognition" ;
+    :description "Identifying names of people, organisations, places and other entities in text." ;
+    skos:exactMatch ai:NamedEntityRecognition ;
+    skos:broader :perception_and_recognition .
 
 :text_classification a :Task ;
     :name "Text Classification" ;
-    skos:exactMatch ai:TextClassification . # e.g. content moderation, hate-speech detection
+    :description "Assigning texts to categories, e.g. content moderation or hate-speech detection." ;
+    skos:exactMatch ai:TextClassification ;
+    skos:broader :perception_and_recognition .
 
 :machine_translation a :Task ;
     :name "Machine Translation" ;
-    skos:exactMatch ai:MachineTranslation .
+    :description "Translating text or speech from one language into another." ;
+    skos:exactMatch ai:MachineTranslation ;
+    skos:broader :generation_and_transformation .
 
-:chatbot a :Task ;
-    :name "Chatbot" ;
-    skos:exactMatch ai:ChatbotCapability .
+:text_generation a :Task ;
+    :name "Text Generation" ;
+    :description "Producing natural-language text." ;
+    skos:closeMatch ai:NaturalLanguageGeneration ;
+    skos:broader :generation_and_transformation .
+
+:summarisation a :Task ;
+    :name "Summarisation" ;
+    :description "Producing a shorter text that keeps the main content of a longer one." ;
+    skos:closeMatch ai:AutomaticSummarisation ;
+    skos:broader :generation_and_transformation .
 
 :content_generation a :Task ;
     :name "Content Generation" ;
-    skos:exactMatch ai:ContentGeneration .
+    :description "Producing new content of any kind (text, images, audio, video, code)." ;
+    skos:exactMatch ai:ContentGeneration ;
+    skos:broader :generation_and_transformation .
 
 :image_generation a :Task ;
     :name "Image Generation" ;
-    skos:exactMatch ai:ImageGeneration .
+    :description "Producing images." ;
+    skos:exactMatch ai:ImageGeneration ;
+    skos:broader :generation_and_transformation .
 
 :video_generation a :Task ;
     :name "Video Generation" ;
-    skos:exactMatch ai:VideoGeneration .       
+    :description "Producing video." ;
+    skos:exactMatch ai:VideoGeneration ;
+    skos:broader :generation_and_transformation .
 
 :audio_generation a :Task ;
     :name "Audio Generation" ;
-    skos:exactMatch ai:AudioGeneration .        
+    :description "Producing audio, including synthetic speech." ;
+    skos:exactMatch ai:AudioGeneration ;
+    skos:broader :generation_and_transformation .
+
+:chatbot a :Task ;
+    :name "Chatbot" ;
+    :description "Conversing with users in natural language." ;
+    skos:exactMatch ai:ChatbotCapability ;
+    skos:broader :interaction_and_dialogue .
 
 :profiling a :Task ;
     :name "Profiling and Scoring of People" ;
-    skos:closeMatch ai:Profiling . # e.g. credit, recidivism, applicant scoring
+    :description "Evaluating or predicting characteristics of people, e.g. credit, recidivism or applicant scoring." ;
+    skos:closeMatch ai:Profiling ;
+    skos:broader :personalisation_and_profiling .
 
 :content_recommendation a :Task ;
-    :name "Content Recommendation" .
+    :name "Content Recommendation" ;
+    :description "Selecting and ordering content for a user based on the user's characteristics or behaviour." ;
+    skos:broader :retrieval_and_ranking , :personalisation_and_profiling ;
+    skos:relatedMatch dpv:ProvidePersonalisedRecommendations ;     # a DPV purpose, not a task
+    skos:scopeNote "Application-level value: combines ranking with personalisation." .
 
 :autonomous_driving a :Task ;
-    :name "Autonomous Driving" .
+    :name "Autonomous Driving" ;
+    :description "Perceiving the surroundings of a vehicle and controlling it without a human driver." ;
+    skos:broader :perception_and_recognition , :decision_optimisation_and_control ;
+    skos:scopeNote "Application-level value: combines perception with control. Prefer the narrower tasks for new systems." .
 
 # --- Data categories (DPV) ---
 
-:PersonalData skos:exactMatch dpv:PersonalData .
-:SensitivePersonalData skos:exactMatch dpv:SensitivePersonalData .
-:SpecialCategoryPersonalData skos:exactMatch dpv:SpecialCategoryPersonalData .   # GDPR Art. 9: health, biometric, ...
-:PseudonymisedData skos:exactMatch dpv:PseudonymisedData .
-:AnonymisedData skos:exactMatch dpv:AnonymisedData .
-:NonPersonalData skos:exactMatch dpv:NonPersonalData .
+:PersonalData skos:exactMatch dpv:PersonalData ;
+    rdfs:comment "Data about an identified or identifiable person." .
+:SensitivePersonalData skos:exactMatch dpv:SensitivePersonalData ;
+    rdfs:comment "Personal data whose misuse can seriously harm the person, e.g. financial or location data." .
+:SpecialCategoryPersonalData skos:exactMatch dpv:SpecialCategoryPersonalData ;   # GDPR Art. 9: health, biometric, ...
+    rdfs:comment "Personal data in the special categories of GDPR Art. 9, e.g. health, biometric, genetic data, or racial or ethnic origin." .
+:PseudonymisedData skos:exactMatch dpv:PseudonymisedData ;
+    rdfs:comment "Personal data whose identifiers are replaced, so that the person can only be identified with extra information kept apart." .
+:AnonymisedData skos:exactMatch dpv:AnonymisedData ;
+    rdfs:comment "Data that was about people but from which no person can be identified any more." .
+:NonPersonalData skos:exactMatch dpv:NonPersonalData ;
+    rdfs:comment "Data that is not about a person, e.g. sensor readings of a machine or weather data." .
+
+# --- Element vocabulary: narrower kinds of Data, Model and Process (2026-12-03) ---
+# Lets a profile say "Prediction" or "TrainingData" instead of only "Infer" or "Data".
+# Selected and merged from the authors' component vocabulary; process names without "Step".
+# A term with an external counterpart links to it (dct:source or a SKOS match); a term without one is defined by the authors.
+# Two views of data: what it does (TrainingData, UserInput, Output, ...) and what form it has (Text, Image, ...).
+# The implementation type of a model (NeuralNetwork, LLM) stays as in airkg.ttl.
+
+# Definitions of the base element classes of airkg.ttl (process classes after the BEAM boxology).
+:Data rdfs:comment "Information that a process uses or produces, e.g. inputs, records, documents or outputs." .
+:Model rdfs:comment "A representation that a process applies to input to infer something, built by training on data or by engineering knowledge." ;
+    skos:closeMatch ai:Model .
+:NeuralNetwork rdfs:comment "A model made of layers of connected artificial neurons whose weights are learned from data." ;
+    skos:exactMatch ai:NeuralNetwork .
+:LLM rdfs:comment "A large neural language model trained on large amounts of text, used to understand and generate language." ;
+    skos:exactMatch ai:LLM .
+:StatisticalModel rdfs:comment "A model learned from data with statistical or classical machine learning methods, e.g. regression or a decision tree." .
+:SemanticModel rdfs:comment "A model built from explicit knowledge, e.g. an ontology, a knowledge base or a set of logical rules." .
+:Process rdfs:comment "An activity that uses data or models and produces data or models." .
+:Generate rdfs:comment "A process that produces a model." .
+:Train rdfs:comment "Generating a model by learning from data." ;
+    skos:closeMatch ai:ModelTraining .
+:Engineer rdfs:comment "Generating a model by people writing down knowledge, e.g. building an ontology or a rule base." .
+:Infer rdfs:comment "Applying a model to input data to derive new information, e.g. a prediction, a decision or generated content." .
+:Transform rdfs:comment "Changing data into another form or selection without deriving new information from it, e.g. filtering, merging, converting or looking it up." .
+:Agent rdfs:comment "A person or organisation that takes part in a process, e.g. a user, an operator or a reviewer." .
+
+## Data: what it does
+
+:TrainingData a owl:Class ;
+    rdfs:subClassOf :Data ;
+    rdfs:comment "Data used to train or fine-tune a model." ;
+    skos:exactMatch ai:TrainingData .
+
+:FineTuningData a owl:Class ;
+    rdfs:subClassOf :TrainingData ;
+    rdfs:comment "Data used to adapt an already trained model to a task or domain." .
+
+:UserInput a owl:Class ;
+    rdfs:subClassOf :Data ;
+    rdfs:comment "Data a user gives the system while using it, e.g. a prompt, a query, an uploaded image or a filled form." ;
+    skos:relatedMatch dpv:ProvidedData .
+
+:PromptTemplate a owl:Class ;
+    rdfs:subClassOf :Data ;
+    rdfs:comment "Fixed instructions that are combined with user input before it is sent to a model." .
+
+:SystemPrompt a owl:Class ;
+    rdfs:subClassOf :PromptTemplate ;
+    rdfs:comment "Instructions set by the developer or deployer that steer a language model and are normally hidden from users." .
+
+:KnowledgeSource a owl:Class ;
+    rdfs:subClassOf :Data ;
+    rdfs:comment "A store of information the system looks up while running, e.g. a database, a document collection or a knowledge graph." .
+
+:Database a owl:Class ;
+    rdfs:subClassOf :KnowledgeSource ;
+    rdfs:comment "Structured records the system stores and queries, e.g. a watch list or a face database." ;
+    dct:source <https://kastle-lab.org/easy-ai2/> .
+
+:KnowledgeGraph a owl:Class ;
+    rdfs:subClassOf :KnowledgeSource ;
+    rdfs:comment "Entities and their relations stored as a graph." ;
+    dct:source <https://kastle-lab.org/easy-ai2/> .
+
+:RetrievedContext a owl:Class ;
+    rdfs:subClassOf :Data ;
+    rdfs:comment "Information taken from a knowledge source and passed to a model together with the input." .
+
+:EmbeddingVector a owl:Class ;
+    rdfs:subClassOf :Data ;
+    rdfs:comment "Numeric vector that represents an input, produced by an embedding model." .
+
+:Label a owl:Class ;
+    rdfs:subClassOf :Data ;
+    rdfs:comment "Annotation attached to data, e.g. the class labels a model is trained to predict." ;
+    dct:source <https://kastle-lab.org/easy-ai2/> .
+
+:Rules a owl:Class ;
+    rdfs:subClassOf :Data ;
+    rdfs:comment "Explicit rules or criteria a process applies, e.g. eligibility rules or a content policy." ;
+    dct:source <https://kastle-lab.org/easy-ai2/> .
+
+:Credential a owl:Class ;
+    rdfs:subClassOf :Data ;
+    rdfs:comment "A secret that grants access to a system or service, e.g. an API key or a password." .
+
+:GuardrailDecision a owl:Class ;
+    rdfs:subClassOf :Data ;
+    rdfs:comment "The verdict of a guardrail on an input or output: allow, block or change it." .
+
+:EvaluationResult a owl:Class ;
+    rdfs:subClassOf :Data ;
+    rdfs:comment "The result of evaluating a model or its outputs, e.g. a benchmark score or a judge's verdict." .
+
+## Data: what the system returns
+
+:Output a owl:Class ;
+    rdfs:subClassOf :Data ;
+    rdfs:comment "Data the system returns to a user or passes on to another system as its result." ;
+    skos:closeMatch tech:Output .
+
+:PredictionResult a owl:Class ;
+    rdfs:subClassOf :Output ;
+    rdfs:comment "A predicted value, class or score about a case or a person, e.g. a risk score, a classification or a match." ;
+    skos:closeMatch dpv:InferredData .
+
+:GeneratedContent a owl:Class ;
+    rdfs:subClassOf :Output ;
+    rdfs:comment "New text, images, audio, video or code produced by a generative model." ;
+    skos:closeMatch dpv:GeneratedData .
+
+:Alert a owl:Class ;
+    rdfs:subClassOf :Output ;
+    rdfs:comment "A notice that the system has detected an event or condition, e.g. a fraud alert or a gunshot alert." .
+
+## Data: what form it has (BEAM data classes)
+
+:Text a owl:Class ;
+    rdfs:subClassOf :Data ;
+    rdfs:comment "Written language." ;
+    dct:source <https://kastle-lab.org/easy-ai2/> .
+
+:Image a owl:Class ;
+    rdfs:subClassOf :Data ;
+    rdfs:comment "Still pictures, e.g. photos or scans." ;
+    dct:source <https://kastle-lab.org/easy-ai2/> .
+
+:Audio a owl:Class ;
+    rdfs:subClassOf :Data ;
+    rdfs:comment "Recorded sound, e.g. speech." ;
+    dct:source <https://kastle-lab.org/easy-ai2/> .
+
+:Video a owl:Class ;
+    rdfs:subClassOf :Data ;
+    rdfs:comment "Moving pictures, e.g. camera footage." ;
+    dct:source <https://kastle-lab.org/easy-ai2/> .
+
+:TimeSeries a owl:Class ;
+    rdfs:subClassOf :Data ;
+    rdfs:comment "Measurements ordered in time, e.g. sensor readings or transactions." ;
+    dct:source <https://kastle-lab.org/easy-ai2/> .
+
+## Models: what they do
+
+:GenerativeModel a owl:Class ;
+    rdfs:subClassOf :Model ;
+    rdfs:comment "A model that produces new content such as text, images or audio." ;
+    skos:relatedMatch ai:GenAI .
+
+:PretrainedModel a owl:Class ;
+    rdfs:subClassOf :Model ;
+    rdfs:comment "A model trained beforehand, often by another party, and reused as it is or as the base for fine-tuning." ;
+    skos:broadMatch ai:TrainedModel ;
+    skos:relatedMatch ai:GPAIModel .
+
+:FineTunedModel a owl:Class ;
+    rdfs:subClassOf :Model ;
+    rdfs:comment "A trained model adapted further to a task or domain with additional data." ;
+    skos:closeMatch ai:FineTunedModel .
+
+:EmbeddingModel a owl:Class ;
+    rdfs:subClassOf :Model ;
+    rdfs:comment "A model that turns an input into an embedding vector, e.g. for search or retrieval." .
+
+:RankingModel a owl:Class ;
+    rdfs:subClassOf :Model ;
+    rdfs:comment "A model that orders items by relevance, e.g. for a feed, search results or job candidates." .
+
+## Processes
+
+:Prediction a owl:Class ;
+    rdfs:subClassOf :Infer ;
+    rdfs:comment "Applying a model to an input to estimate a value, class or score, e.g. risk prediction, classification or recognition." .
+
+:ContentGeneration a owl:Class ;
+    rdfs:subClassOf :Infer ;
+    rdfs:comment "Applying a generative model to produce new content." ;
+    skos:relatedMatch ai:ContentGeneration , ai:NaturalLanguageGeneration .
+
+:Ranking a owl:Class ;
+    rdfs:subClassOf :Infer ;
+    rdfs:comment "Applying a model to order items by relevance or priority." .
+
+:Evaluation a owl:Class ;
+    rdfs:subClassOf :Infer ;
+    rdfs:comment "Measuring the quality or behaviour of a model or its outputs, e.g. testing, benchmarking or judging outputs." ;
+    skos:relatedMatch ai:Benchmarking .
+
+:Planning a owl:Class ;
+    rdfs:subClassOf :Infer ;
+    rdfs:comment "A model or agent deciding a sequence of actions to reach a goal." .
+
+:Retrieval a owl:Class ;
+    rdfs:subClassOf :Transform ;
+    rdfs:comment "Looking up information in a knowledge source for a query." ;
+    skos:relatedMatch ai:InformationRetrieval .
+
+:Embedding a owl:Class ;
+    rdfs:subClassOf :Transform ;
+    rdfs:comment "Turning an input into an embedding vector." ;
+    skos:closeMatch t4b:Embed .
+
+:Preprocessing a owl:Class ;
+    rdfs:subClassOf :Transform ;
+    rdfs:comment "Cleaning, labelling, filtering or otherwise preparing data before training or inference." ;
+    skos:relatedMatch ai:DataPreparation .
+
+:PromptConstruction a owl:Class ;
+    rdfs:subClassOf :Transform ;
+    rdfs:comment "Combining a prompt template, retrieved context and user input into the input sent to a language model." .
+
+:FineTuning a owl:Class ;
+    rdfs:subClassOf :Train ;
+    rdfs:comment "Training an already trained model further on new data." ;
+    skos:closeMatch ai:ModelFineTuning .
+
+:Monitoring a owl:Class ;
+    rdfs:subClassOf :Process ;
+    rdfs:comment "Observing a system's inputs, outputs or performance while it runs, to detect problems." .
+
+:ToolInvocation a owl:Class ;
+    rdfs:subClassOf :Process ;
+    rdfs:comment "A model or agent calling an external tool, API or function, e.g. running code or sending an email." .
+
+:AgentHandoff a owl:Class ;
+    rdfs:subClassOf :Process ;
+    rdfs:comment "One agent passing a task or message to another agent." ;
+    dct:source "OWASP Top 10 for Agentic Applications (2026), ASI07 Insecure Inter-Agent Communication" .
+
+:Control a owl:Class ;
+    rdfs:subClassOf :Process ;
+    rdfs:comment "A process that checks, limits or changes what the system takes in or puts out, to reduce risk." ;
+    skos:relatedMatch dpv:RiskMitigationMeasure .
+
+:Guardrail a owl:Class ;
+    rdfs:subClassOf :Control ;
+    rdfs:comment "An automatic check that blocks or changes unsafe inputs or outputs of a model." .
+
+:InputGuardrail a owl:Class ;
+    rdfs:subClassOf :Guardrail ;
+    rdfs:comment "A guardrail on what goes into a model, e.g. a filter for prompt injection." .
+
+:OutputGuardrail a owl:Class ;
+    rdfs:subClassOf :Guardrail ;
+    rdfs:comment "A guardrail on what a model returns, e.g. a filter for harmful content." .
+
+:HumanApproval a owl:Class ;
+    rdfs:subClassOf :Control ;
+    rdfs:comment "A person reviews a system output and approves, changes or rejects it before it takes effect." ;
+    skos:relatedMatch dpv:HumanInvolvementForDecision , dpv:HumanInvolvementForVerification .
+
+:Redaction a owl:Class ;
+    rdfs:subClassOf :Control ;
+    rdfs:comment "Removing or masking sensitive parts of data, e.g. personal details or secrets." ;
+    skos:closeMatch dpv:DataRedaction .
+
+:Anonymisation a owl:Class ;
+    rdfs:subClassOf :Redaction ;
+    rdfs:comment "Changing personal data so that no person can be identified from it." ;
+    skos:relatedMatch dpv:Anonymisation .
+
+:Pseudonymisation a owl:Class ;
+    rdfs:subClassOf :Control ;
+    rdfs:comment "Replacing identifiers in personal data so that a person can only be identified with extra information kept apart." ;
+    skos:relatedMatch dpv:Pseudonymisation .
 
 # --- Deployment environments ---
 
 :mobile_app a :DeploymentEnvironment ;
-    :name "Mobile App" .
+    :name "Mobile App" ;
+    skos:closeMatch tech:SmartphoneApplication .     # close: a mobile app can also run on a tablet
 
 :internal_enterprise_system a :DeploymentEnvironment ;
-    :name "Internal Enterprise System" .
+    :name "Internal Enterprise System" ;
+    :description "Software used inside one organisation by its own staff, not offered to the public." .
 
 :cloud_service a :DeploymentEnvironment ;
     :name "Cloud Service" ;
@@ -263,7 +664,8 @@
     skos:closeMatch dpv:PublicLocation .         # e.g. cameras in streets, shops, stations
 
 :vehicle a :DeploymentEnvironment ;
-    :name "Vehicle" .
+    :name "Vehicle" ;
+    skos:broadMatch dpv:WithinPhysicalEnvironment .  
 
 # --- Lifecycle stages (DPV-AI, ISO/IEC 22989) ---
 
@@ -364,12 +766,37 @@
     :name "Vulnerable Person" ;
     skos:closeMatch dpv:VulnerableDataSubject .
 
+:ai_developer a :Stakeholder ;
+    :name "AI Developer" ;
+    skos:exactMatch tech:Developer .
+
+:ai_deployer a :Stakeholder ;
+    :name "AI Deployer" ;
+    skos:exactMatch tech:Deployer .
+
 # --- Regulatory contexts ---
 
 :eu_ai_act a :RegulatoryContext ;
     :name "EU AI Act" ;
-    :identifier "Regulation (EU) 2024/1689" .
+    :identifier "Regulation (EU) 2024/1689" ;
+    skos:exactMatch legal-eu:law-AIAct .
 
 :gdpr a :RegulatoryContext ;
     :name "General Data Protection Regulation" ;
-    :identifier "Regulation (EU) 2016/679" .
+    :identifier "Regulation (EU) 2016/679" ;
+    skos:exactMatch legal-eu:law-GDPR .
+
+
+# --- Review provenance of accepted motifs (2026-12-03) ---
+# A motif in the KG was proposed by an LLM and accepted by people; the KG records who accepted it (by name),
+# instead of the LLM run that proposed it. The LLM run is kept in the review log (staging/motif_versions.jsonl).
+
+:reviewedBy a owl:AnnotationProperty ;
+    rdfs:subPropertyOf dct:contributor ;
+    rdfs:label "reviewed by"@en ;
+    rdfs:comment "A person who reviewed the resource and accepted it, given by name." .
+
+:adjudicatedBy a owl:AnnotationProperty ;
+    rdfs:subPropertyOf :reviewedBy ;
+    rdfs:label "adjudicated by"@en ;
+    rdfs:comment "The person who decided on the resource when its reviewers disagreed, given by name." .

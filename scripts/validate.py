@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import tempfile
 from collections import Counter
@@ -97,8 +98,9 @@ def main() -> None:
         msg = str(results.value(r, SH.resultMessage) or "")
         by_sev[sev] += 1
         if sev == "Info":   # risk-motif detection
+            at = re.search(r"manifests at (\S+?)\.?$", msg)   # the element where the motif locates its risk
             detections.append({"workflow": str(results.value(r, SH.focusNode)), "motif": str(results.value(r, SH.value)),
-                               "message": msg})
+                               "location": at.group(1) if at else "", "message": msg})
             continue
         by_msg[(sev, msg)] += 1
     for (sev, msg), n in sorted(by_msg.items()):
@@ -116,7 +118,7 @@ def main() -> None:
         L += ["| Workflow | Motif | Message |", "|---|---|---|"]
         L += [f"| `{short(d['workflow'])}` | `{short(d['motif'])}` | {short(d['message'])} |" for d in detections]
     L.append("")
-    write_csv(REPORTS / "motif_detections.csv", ["workflow", "motif", "message"], detections)
+    write_csv(REPORTS / "motif_detections.csv", ["workflow", "motif", "location", "message"], detections)
 
     # 4 competency queries
     expected_path = QUERIES / "expected.json"

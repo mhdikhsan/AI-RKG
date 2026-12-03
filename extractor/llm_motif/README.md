@@ -2,7 +2,7 @@
 
 Proposes `RiskMotif`s from AI incidents (AIID) and vulnerability records (AVID). Only risk motifs accepted by a reviewer input to the graph.
 
-Reads `staging/incidents.csv`, `staging/risks.csv` and the ontology and shapes files from `config/pipeline.yaml`. Writes to `output/`, `cache/` and, via `apply`, `staging/accepted_motif*.csv` (mapped by `mappings/accepted_motifs.rml.ttl`).
+Reads `staging/incidents.csv`, `staging/risks.csv` and the ontology and shapes files from `config/pipeline.yaml`. Writes to `output/`, `cache/` and, via `apply`, the review log and `staging/accepted_motifs.ttl` (the reviewed knowledge as RDF; `python -m scripts.run map` copies it to `build/accepted_motifs.nt`).
 
 ## Install
 
@@ -18,32 +18,52 @@ Requires `ANTHROPIC_API_KEY`.
 
 | Step | Command | Does | API calls |
 |---|---|---|---|
-| 1 | `llm-motif run --stage profile` | Per incident: the system as an architecture (elements typed by ontology classes, `uses`/`produces` flows between processes and data/models, `participatedIn` from agents to processes, contexts, failure point) and up to 3 risks from a TF-IDF shortlist. Evidence quotes are checked against the incident text. | one per incident |
-| 2 | `llm-motif group` | General groups: same element classes and top risk (`min_support`). Specific groups: same element classes and one context value (`specific_min_support`), parent is the general group sharing most incidents. Deterministic. Each group sent to the LLM gets a readable ID (see below). | none |
+| 1 | `llm-motif run --stage profile` | Per incident: the system as an architecture (elements typed by ontology classes, `uses`/`produces` flows between processes and data/models, `participatedIn` from agents to processes, contexts, affected stakeholders, failure point), up to 3 risks from a TF-IDF shortlist, and the cause -> effect sequence between those risks when the report states one (`risk_chain`). Evidence quotes are checked against the incident text. | one per incident |
+| 2 | `llm-motif group` | General groups: same top risk and the same element kinds (`min_support`). Element classes are compared at the top level (Data, Model, Process, Agent), with personal data kept apart (PersonalData and its subclasses): an LLM and a neural network both count as Model. Specific groups: same element kinds and one context value (`specific_min_support`), parent is the general group sharing most incidents. Deterministic. Each group sent to the LLM gets a readable ID (see below). The abstraction may still use specific classes when all incidents of a group share them. | none |
+
+**Boxology.** Every profile and motif must read input -> process -> output: each process `uses` and `produces` at least one data or model element; every data or model element is used or produced by a process (data and models never link to each other directly, and processes never link to each other: the output of one is the input of the next); every agent takes part in a process. Answers that break this are retried once, then skipped. The same rules are SHACL shapes in `shapes.ttl`, so the KG is validated against them too.
 | 3 | `llm-motif run --stage abstract` | Per group: a generalised motif with common superclasses, a role label per element, needed contexts and a manifest condition. Specific motifs build on their general motif (architecture and context checked). | one per group |
 | 4 | `llm-motif check` | Converts profiles and motifs to workflows and runs `MotifDetectionShape`. A good motif matches all its own incidents; `matches_other_incidents` shows how widely it applies. Motifs already accepted in `staging/` are tested too: incidents they match that are not yet their sources go to `output/extensions.csv`. | none |
-| 5 | `llm-motif review-export --reviewer NAME [--xlsx]` | Writes `output/review_sheet_<name>.csv`: `new motif` rows (already accepted motifs are left out) and `add incident to accepted motif` rows. Without `--reviewer`: `output/review_sheet.csv`. | none |
-| 6 | `llm-motif review-status --review A.csv --review B.csv` | Optional: votes and outcome per row in `output/review_status.csv`, to settle disagreements first. | none |
-| 7 | `llm-motif apply --review A.csv [--review B.csv ...]` | Adds accepted rows to `staging/accepted_motif*.csv`; then run `python -m scripts.run map merge validate`. | none |
+| 5 | `llm-motif review-export --reviewer NAME [--xlsx] [--include-accepted]` | Writes `output/review_sheet_<name>.csv` with the open items (see *Review model*). Without `--reviewer`: `output/review_sheet.csv`. | none |
+| 6 | `llm-motif review-status --review A.csv --review B.csv` | Optional dry run: outcome per row in `output/review_status.csv`, contested rows in `output/adjudication.csv`, Fleiss' kappa. Writes nothing to `staging/`. | none |
+| 7 | `llm-motif apply --review A.csv [--review B.csv ...]` | Adds the votes to the review log and re-derives the accepted tables in `staging/`; then run `python -m scripts.run map merge validate`. | none |
 
-### Evolving the graph
+### Review model
 
-`apply` only adds. A motif in `staging/accepted_motifs.csv` is never rewritten or removed by a later run, even when the same motif is proposed and accepted again: the reviewed version stays. When new incidents arrive, rerun profile, group, abstract and check. New patterns come out as `new motif` rows. New incidents that fit an accepted motif come out as `add incident to accepted motif` rows: accepting one adds an `ak:source` to that motif (with reviewer and date in `accepted_motif_sources.csv`), rejecting one records it in `staging/excluded_motif_sources.csv` so it is not offered again.
+Reviews arrive at different times, repeatedly, and experts may change their minds. The pipeline therefore stores **votes**, not decisions, and computes the status of every item from all votes with one deterministic function (`accepted.py`). Two files in `staging/` are the source of truth, both append-only:
 
-Only incidents profiled for the first time *after* a motif was accepted are offered as `add incident to accepted motif` (baseline). `staging/profiled_incidents.csv` records when each incident was first profiled (re-profiling does not change it), and `accepted_motifs.csv` records `accepted_at`.
+- `review_votes.csv`: every vote ever cast (item, item version, reviewer, role, decision, time, incidents seen, note, risk location, replacement);
+- `motif_versions.jsonl`: every reviewed version of a motif. A motif version is a hash of what it claims (risk, elements, relations, contexts, risk location; not its wording). A changed motif is a new version; old versions are kept.
 
-A rejected `new motif` is recorded in `staging/excluded_motifs.csv` (with its group's incidents, reviewer, date and note). In later runs the group is not sent to the LLM again and the motif is not on the sheet, until the group gets an incident it was not rejected with. It then comes back with the earlier rejection in the `previously_rejected` column.
+`staging/accepted_motifs.ttl` is **derived** from these two files on every `apply` and written as RDF directly: the motifs were already reviewed, so there is no table or mapping step in between. It holds the motifs (active and deprecated), their sources, the reviewed risk links, accepted new context values and the evidence systems. Reviewer identities and supporting-incident lists stay in the review log, not in the KG. Do not edit the file by hand.
 
-To change or remove an accepted motif, edit the staging CSVs by hand.
+**Items.** A sheet row is a vote on one item: a motif (`new motif`, or `review accepted motif` for a motif in the KG), a source incident of an accepted motif (`add incident to accepted motif`), a risk -> stakeholder pair (`risk affects stakeholder`), a cause -> effect pair of risks (`risk leads to risk`), or a context value the LLM proposed (`new context value`).
 
-### Several reviewers
+**Controlled vocabulary.** Context values come from `contexts.ttl` and form a hierarchy (`skos:broader`); tasks follow the PAIR-AI task facet (adapted from OECD 2022 and DPV-AI 2.3). A required value is met by the same or a narrower value, so a motif requiring `perception_and_recognition` matches a system with `object_detection` (in `MotifDetectionShape` and in the `check` pre-filter). The LLM may propose a new value only with a `broader` parent of the same class; `new context value` rows (in the same sheet, offered from `new_context.min_support` profiles or when a candidate motif needs the value) let reviewers accept it and correct the parent in `linked_to`. Accepted values enter the KG with `skos:broader`; `ContextValueShape` rejects values outside `contexts.ttl` without a parent.
 
-Each reviewer exports and fills their own sheet. `apply` combines the decisions per row with `review.rule` in `config.yaml`:
+**Reasons.** Profiles give a one-sentence `rationale` for every element, relation, context value, stakeholder, failure point and risk-chain link; motifs for the generalisation, each required context and the risk location. They are in the `llm_reasons` column of the sheet and, for accepted motifs, in `rdfs:comment` (the "Why" part of the motif page).
 
-- `consensus` (default): rows all reviewers accept are accepted, rows all reviewers reject are rejected. Rows they disagree on are a **conflict**: they are neither accepted nor excluded, and `review-status` / `apply` list them in `output/adjudication.csv` with all votes and notes. An adjudicator (a third person, or the reviewers after a discussion) fills `adjudicator` and `final_decision` (`accept` / `reject`), optionally `adjudication_note` and `risk_located_at_ids`; the next `apply` applies them. Decisions in that file are kept when it is rebuilt.
-- `all` (one reject rejects), `majority` (a tie stays undecided), `any` (one accept accepts): no adjudication.
+**Evidence systems.** When a motif is accepted, the AI systems and workflows of its source incidents (profiles without quotes) are stored with the motif version; active motifs bring them into `staging/accepted_motifs.ttl` as `ak:AISystem` + `ak:AIWorkflow`, linked with `motif prov:wasDerivedFrom system` and `ak:source` to the incident, marked as an LLM extraction, not a verified architecture. `llm-motif export-systems` writes all profiled incidents as systems to `output/incident_systems.ttl` (evaluation dataset; not reviewed, not in the KG).
 
-Rows with fewer than `review.min_reviewers` decisions stay undecided. A reviewer may decide a row only once over all sheets. The `reviewer` column of an accepted motif lists everyone who accepted it, plus `adjudicated by <name>` when the adjudicator decided. `review-status` also reports Fleiss' kappa (agreement between reviewers, on the rows decided by the most reviewers) and the number of rejects without a `review_note`.
+**Status of an item** at its current version, with quorum *q* (`review.min_reviewers`) and threshold θ (`review.threshold`, default 2/3):
+
+1. per reviewer, the latest vote on that version counts; a `reject` no longer counts once the item has incidents the reviewer had not seen (new evidence reopens it); an `accept` keeps counting;
+2. the latest adjudicator vote, if newer than every counted reviewer vote, decides;
+3. otherwise, with *n* counted votes: fewer than *q* -> **pending**; accept share >= θ -> **accepted**; reject share >= θ -> **rejected**; otherwise -> **contested** (listed in `output/adjudication.csv`; the adjudicator fills `adjudicator` and `final_decision`, and the next `apply` records that as an adjudicator vote).
+
+**In the KG.** Accepted items are in the KG. A motif that was in the KG and is no longer accepted stays as **deprecated** (`owl:deprecated`, `prov:invalidatedAtTime`, and `dct:isReplacedBy` / `dct:replaces` when the rejecting votes name a replacement in `replaced_by`); it is never deleted. *Hysteresis*: a motif in the KG that becomes contested stays active (shown as `accepted (contested)`) until a majority rejects it or the adjudicator decides. `MotifDetectionShape` ignores deprecated motifs; in the pipeline a deprecated motif is not detected by `check`, gets no `add incident` rows, is not a reference for specific motifs, and its group is not proposed again (`groups.csv`: `no (deprecated, ...)`). The site marks it.
+
+**Properties.** The status depends only on the votes, not on when or in which order sheets arrive, nor on how often `apply` runs (an identical vote is not stored twice). The KG at any time can be rebuilt from the log up to that time.
+
+**What the sheet offers.** Motifs that are pending, contested or reopened by new incidents (`previously_rejected` shows the void rejections); motifs in the KG with an automatic flag from `check` (`output/accepted_motif_flags.csv`: `risk_missing`, `invalid_structure`, `sources_not_matched`, `covered_by_newer`) that no vote has addressed yet; with `--include-accepted`, every motif in the KG (accept = keep or reinstate, reject = deprecate). For a `review accepted motif` row, `accept` keeps the motif and `reject` deprecates it.
+
+**Extending accepted motifs.** When new incidents arrive, rerun profile, group, abstract and check. Incidents that fit an accepted motif come out as `add incident to accepted motif` rows; accepting one adds an `ak:source`. Only incidents profiled for the first time *after* the motif was accepted are offered (baseline: `staging/profiled_incidents.csv`).
+
+**Risk affects stakeholder.** Each profile names up to 4 affected stakeholders. `risk affects stakeholder` rows pair the top risk of an incident with an **existing** `Stakeholder` it names, when at least `affects.min_support` incidents (default 2) support the pair; quotes are in `llm_notes`. Accepted pairs become `risk ak:affects stakeholder` in `staging/accepted_motifs.ttl`. Stakeholders the LLM proposed as `new` are never offered for the KG (they can contain personal names); they are listed in `output/new_stakeholder_proposals.csv` for the team.
+
+**Risk leads to risk.** When an incident report states that one of its risks led to another (for example misinformation that led to physical harm), the profile records it in `risk_chain` with a quote. `risk leads to risk` rows offer each cause -> effect pair stated in at least `leads_to.min_support` reports (default 2), in the same review sheet; `linked_to` holds the effect risk. Accepted pairs become `risk ak:leadsTo risk`. Accepted pairs become `risk ak:leadsTo risk` in `staging/accepted_motifs.ttl`.
+
+The `reviewer` column of an accepted motif lists who accepted it (plus `adjudicated by <name>`); reviewer names stay in `staging/` and are not mapped to the KG. `review-status` reports Fleiss' kappa and the number of rejects without a `review_note`. The design draws on event sourcing, last-writer-wins merging (CRDTs), the Delphi method and Dawid–Skene label aggregation; see the project notes for references.
 
 ### Motif IDs
 
@@ -53,7 +73,10 @@ A group is recognised by a hash of its grouping key, which is stable across runs
 
 | File | Column | Meaning |
 |---|---|---|
-| review sheet | `review_item` | `new motif` or `add incident to accepted motif` |
+| review sheet | `review_item` | `new motif`, `add incident to accepted motif`, `risk affects stakeholder` or `review accepted motif` |
+| review sheet | `linked_to` | the existing stakeholder of a `risk affects stakeholder` row, or the effect risk of a `risk leads to risk` row |
+| review sheet | `version` | the motif version the vote is about (do not edit) |
+| review sheet | `proposed_change`, `replaced_by` | why a motif is offered again; on a `reject`, the motif that replaces it (editable) |
 | review sheet, groups | `motif_level`, `general_motif_id` | general or specific; the general motif a specific one builds on |
 | review sheet | `specific_for_context` | the context value a specific motif adds |
 | review sheet | `architecture` | `inputs -> [process] -> outputs`, elements as `role (Class)`; `[!]` marks where the risk appears |

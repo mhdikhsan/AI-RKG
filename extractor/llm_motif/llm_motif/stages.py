@@ -5,16 +5,17 @@ import hashlib
 import json
 from collections import defaultdict
 from pathlib import Path
+from rdflib import RDFS, URIRef
 
 from llm_mitigation.config import Config, read_csv, write_csv
 from llm_mitigation.prompting import load_template, prompt_files_sha256
 from llm_mitigation.providers import Provider, ProviderError
-from llm_mitigation.run import Cache, cache_key, parse_answer
+from llm_mitigation.run import Cache, cache_key
 from llm_mitigation.shortlist import TfIdf, tokens
 
 from . import accepted as accepted_mod
-from .core import (Vocab, api_schema, check_structure, dumps, elements_text, evidence_report, fill_schema, located_at,
-                   stage_cfg, structure_text)
+from .core import (Vocab, api_schema, check_structure, class_text, dumps, element_types, elements_text, evidence_report,
+                   fill_schema, located_at, parse_answer, stage_cfg, structure_text)
 CONF_RANK = {"high": 0, "medium": 1, "low": 2}
 # inputs
 def load_incidents(cfg: Config) -> list[dict]:
@@ -98,7 +99,7 @@ def build_risk_shortlist(cfg: Config, incidents: list[dict], risks: dict[str, di
 
 # generic cached call
 def call(cfg: Config, provider: Provider, cache: Cache, system: str, user: str, schema: dict, check, tag: str,
-         log=print) -> tuple[dict | None, dict, dict]:
+         log=print, invalid_log: Path | None = None) -> tuple[dict | None, dict, dict]:
     api = api_schema(schema)
     key = cache_key(cfg, system, user, api)
     entry, attempts, cached, err = cache.get(key), 0, True, ""
@@ -121,6 +122,10 @@ def call(cfg: Config, provider: Provider, cache: Cache, system: str, user: str, 
                     raise ValueError("ontology check: " + "; ".join(problems[:5]))
             except ValueError as e:
                 data, err = None, str(e)
+                if invalid_log is not None:                 # keep the rejected answer for diagnosis
+                    invalid_log.parent.mkdir(parents=True, exist_ok=True)
+                    with invalid_log.open("a", encoding="utf-8") as fh:
+                        fh.write(dumps({"id": tag, "attempt": attempts, "error": err, "text": res.text}) + "\n")
                 continue
             entry = {"text": res.text, "model_version": res.model_version, "run_date": dt.date.today().isoformat(),
                      "usage": res.usage, "tag": tag}
@@ -179,15 +184,19 @@ def run_profiles(cfg: Config, provider: Provider, vocab: Vocab, limit: int | Non
     scfg = stage_cfg(cfg, "profile")
     cache, psha, out = Cache(cfg.path("cache_dir")), prompt_sha(cfg), Path(cfg.path("output_dir"))
     rows, logs, stats = [], [], defaultdict(int)
+    invalid = out / "invalid_profiles.jsonl"
+    invalid.unlink(missing_ok=True)
     for inc, ids, system, user, schema in plan_profiles(cfg, vocab, limit):
         data, entry, lrow = call(scfg, provider, cache, system, user, schema,
-                                 lambda d: check_structure(d, vocab, "failure_point"), inc["incident_id"], log)
+                                 lambda d: check_structure(d, vocab, "failure_point"), inc["incident_id"], log, invalid)
         logs.append(lrow)
         stats["cached" if lrow["cached"] else "called"] += lrow["status"] == "ok"
         if data is None:
             stats["skipped"] += 1
             continue
         data["risks"] = [r for r in data["risks"] if r["risk_id"] in ids]
+        kept = {r["risk_id"] for r in data["risks"]}
+        data["risk_chain"] = [c for c in data.get("risk_chain") or [] if {c["cause"], c["effect"]} <= kept]
         found, total = evidence_report(data, incident_text(inc))
         rows.append({"incident_id": inc["incident_id"], "title": inc["title"], "url": inc["url"],
                      "source": inc["source"], "candidate_risks": ids, "answer": data,
@@ -252,16 +261,36 @@ def top_risk(answer: dict) -> str:
     return rs[0][1]["risk_id"] if rs else ""
 
 
-def shape_of(answer: dict) -> str:
-    return ",".join(sorted({e["class"] for e in answer["elements"]}))
+GROUP_LEVEL = ("PersonalData", "Agent", "Model", "Process", "Data")      # first match wins
+
+
+def group_classes(vocab: Vocab) -> dict[str, str]:
+    """Element class -> the class it is grouped by: the top-level kind (Data, Model, Process, Agent), with
+    personal data kept apart (PersonalData and all its subclasses). E.g. LLM and NeuralNetwork both group as Model."""
+    o, out = vocab.onto, {}
+    for c in vocab.element_classes:
+        sup = {c} | {o.local(x) for x in o.g.transitive_objects(o.iri(c), RDFS.subClassOf) if isinstance(x, URIRef)}
+        out[c] = next((t for t in GROUP_LEVEL if t in sup), c)
+    return out
+
+
+def shape_of(answer: dict, level: dict[str, str] | None = None) -> str:
+    """The top-level kinds in an architecture. An element with several classes counts once, by the first kind in
+    GROUP_LEVEL among its classes, so personal data stays apart even when PersonalData is an extra class."""
+    def kind(e: dict) -> str:
+        ks = [(level or {}).get(c, c) for c in element_types(e)]
+        return next((k for k in GROUP_LEVEL if k in ks), ks[0])
+    return ",".join(sorted({kind(e) for e in answer["elements"]}))
 
 
 def profile_contexts(answer: dict) -> set[str]:
     return {f"{c['class']}={c['existing']}" for c in answer["contexts"] if c["existing"] != "new"}
 
 
-def group_profiles(cfg: Config) -> list[dict]:
+def group_profiles(cfg: Config, vocab: Vocab | None = None) -> list[dict]:
     g = cfg["group"]
+    level = group_classes(vocab or Vocab())
+    shape = lambda a: shape_of(a, level)
     profiles = [p for p in read_jsonl(Path(cfg.path("output_dir")) / "profiles.jsonl") if top_risk(p["answer"])]
     min_support = int(g.get("min_support", 1))
     spec_min = int(g.get("specific_min_support", min_support))
@@ -269,7 +298,7 @@ def group_profiles(cfg: Config) -> list[dict]:
 
     general = defaultdict(list)
     for p in profiles:
-        general[(top_risk(p["answer"]), shape_of(p["answer"]))].append(p["incident_id"])
+        general[(top_risk(p["answer"]), shape(p["answer"]))].append(p["incident_id"])
     rows = []
     for (risk, classes), ids in sorted(general.items()):
         key = "m" + hashlib.sha256(f"{risk}|{classes}".encode()).hexdigest()[:10]
@@ -283,7 +312,7 @@ def group_profiles(cfg: Config) -> list[dict]:
     for p in profiles:
         for ctx in profile_contexts(p["answer"]):
             if ctx.split("=", 1)[0] in spec_classes:
-                specific[(shape_of(p["answer"]), ctx)].append(p)
+                specific[(shape(p["answer"]), ctx)].append(p)
     for (classes, ctx), members in sorted(specific.items()):
         ids = sorted(p["incident_id"] for p in members)
         risks = defaultdict(int)
@@ -305,14 +334,25 @@ def group_profiles(cfg: Config) -> list[dict]:
                      "shared_context": ctx, "parent_hash": parent["motif_hash"] if parent else "",
                      "number_of_incidents": len(ids), "sent_to_llm": status, "incidents": " ".join(ids)})
     assign_ids(cfg, rows)
-    rejected, accepted = accepted_mod.rejected_motifs(cfg), accepted_mod.accepted_keys(cfg)
-    for r in rows:              
-        if r["sent_to_llm"] != "yes":
+    # review state from the vote log: accepted -> not again; rejected with the same incidents -> not again;
+    # new incidents make the earlier rejections void, so the group is proposed again
+    V = accepted_mod
+    q, theta = V.policy(cfg)
+    log = V.read_votes(cfg)
+    timelines = V.motif_timelines(cfg, log)
+    items = V.by_item(log)
+    for r in rows:
+        x = timelines.get(r["motif_id"])
+        if r["sent_to_llm"] != "yes" or x is None:
             continue
-        if r["motif_id"] in accepted:         
+        if x.active:
             r["sent_to_llm"] = "no (already accepted)"
-        elif accepted_mod.hidden_as_rejected(rejected, r["motif_id"], r["incidents"].split()):
-            r["sent_to_llm"] = "no (rejected before; no new incidents)"
+            continue
+        st = V.status_of(items.get((V.MOTIF, r["motif_id"]), []), x.version, r["incidents"].split(), q, theta)
+        if st.status == V.REJECTED:
+            rep = V.replacement(st)
+            r["sent_to_llm"] = ("no (deprecated" + (f", replaced by {rep})" if rep else ")") if x.ever_active
+                                else "no (rejected before; no new incidents)")
     write_csv(Path(cfg.path("output_dir")) / "groups.csv", GROUP_COLS, rows)
     return rows
 
@@ -360,7 +400,8 @@ def profiles_block(profiles: list[dict]) -> str:
         a = p["answer"]
         cls = {e["id"]: e["class"] for e in a["elements"]}
         out.append(f"- incident: {p['incident_id']}\n  title: {p['title']}\n  architecture: {structure_text(a, mark=False)}\n"
-                   f"  elements: " + "; ".join(f"{e['id']} {e['class']} ({e['label']})" for e in a["elements"]) + "\n"
+                   f"  elements: " + "; ".join(f"{e['id']} {class_text(e, chain=True)} ({e['label']})"
+                                               for e in a["elements"]) + "\n"
                    f"  contexts: " + ("; ".join(f"{c['class']}={c['existing'] if c['existing'] != 'new' else c['value']}"
                                                for c in a["contexts"]) or "none") + "\n"
                    f"  failure point: {cls.get(a['failure_point'], 'not stated')}\n"
@@ -371,8 +412,9 @@ def profiles_block(profiles: list[dict]) -> str:
 
 def plan_motifs(cfg: Config, vocab: Vocab, limit: int | None = None, done: dict | None = None):
     done = done if done is not None else {}
-    for m in accepted_mod.load(cfg, vocab, {}):      
-        done.setdefault(m["motif_key"], m)           
+    for m in accepted_mod.load(cfg, vocab, {}):      # accepted motifs are the reference for specific ones
+        if not m["deprecated"]:
+            done.setdefault(m["motif_key"], m)
     profiles = {p["incident_id"]: p for p in read_jsonl(Path(cfg.path("output_dir")) / "profiles.jsonl")}
     groups = read_csv(Path(cfg.path("output_dir")) / "groups.csv") if (Path(cfg.path("output_dir")) / "groups.csv").exists() else []
     risks = load_risks(cfg)
@@ -409,12 +451,14 @@ def run_motifs(cfg: Config, provider: Provider, vocab: Vocab, limit: int | None 
     scfg = stage_cfg(cfg, "abstract")
     cache, psha, out = Cache(cfg.path("cache_dir")), prompt_sha(cfg), Path(cfg.path("output_dir"))
     rows, logs, stats, done = [], [], defaultdict(int), {}
+    invalid = out / "invalid_motifs.jsonl"
+    invalid.unlink(missing_ok=True)
     for g, members, parent, system, user, schema in plan_motifs(cfg, vocab, limit, done):
         extra = level_check(g, parent)
         data, entry, lrow = call(scfg, provider, cache, system, user, schema,
                                  lambda d: check_structure(d, vocab, "manifests_at") +
                                  ([] if d["manifests_at"] else ["manifests_at is empty"]) + extra(d),
-                                 g["motif_id"], log)
+                                 g["motif_id"], log, invalid)
         logs.append(lrow)
         stats["cached" if lrow["cached"] else "called"] += lrow["status"] == "ok"
         if data is None:

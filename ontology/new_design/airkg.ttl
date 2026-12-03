@@ -819,7 +819,9 @@
                              :customer_question ,
                              :generate_answer ,
                              :gpt-4o ,
+                             :retrieve_records ,
                              :retrieved_records .
+                             
 
 
 ###  http://example.org/airkg#question_answering
