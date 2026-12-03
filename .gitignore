@@ -6,6 +6,7 @@ __pycache__/
 # large / re-fetchable sources (checksums are in sources/manifest.json)
 sources/nexus/
 sources/_clones/
+sources/facet/
 sources/dpv/
 sources/aiid/
 sources/avid/

@@ -1,0 +1,73 @@
+review_item,motif_id,version,based_on_incidents,name,number_of_decisions,accept,reject,outcome,reviewers
+risk affects stakeholder,atlas-data-privacy-rights citizen,,aiid-184 aiid-195,Data privacy rights alignment affects Citizen,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk affects stakeholder,atlas-data-privacy-rights vulnerable_person,,aiid-195 aiid-207,Data privacy rights alignment affects Vulnerable Person,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk affects stakeholder,atlas-decision-bias ai_subject,,aiid-101 aiid-11 aiid-161 aiid-238 aiid-272,Decision bias affects AI Subject,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk affects stakeholder,atlas-decision-bias ai_user,,aiid-161 aiid-168 aiid-172,Decision bias affects AI User,2,1,1,rejected,reviewer_1=reject; reviewer_2=accept
+risk affects stakeholder,atlas-decision-bias citizen,,aiid-257 aiid-260,Decision bias affects Citizen,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk affects stakeholder,atlas-decision-bias consumer,,aiid-168 aiid-191 aiid-206,Decision bias affects Consumer,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk affects stakeholder,atlas-decision-bias patient,,aiid-124 aiid-172,Decision bias affects Patient,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk affects stakeholder,atlas-harmful-output consumer,,aiid-160 aiid-17,Harmful output affects Consumer,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk affects stakeholder,atlas-nonconsensual-use ai_subject,,aiid-198 aiid-201,Nonconsensual use affects AI Subject,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk affects stakeholder,atlas-nonconsensual-use citizen,,aiid-147 aiid-198,Nonconsensual use affects Citizen,2,0,2,rejected,reviewer_1=reject; reviewer_2=reject
+risk affects stakeholder,atlas-output-bias ai_subject,,aiid-18 aiid-235,Output bias affects AI Subject,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk affects stakeholder,atlas-output-bias ai_user,,aiid-106 aiid-113,Output bias affects AI User,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk affects stakeholder,mit-ai-risk-subdomain-1.1 ai_customer,,aiid-115 aiid-15,Unfair discrimination and misrepresentation affects AI Customer,2,0,2,rejected,reviewer_1=reject; reviewer_2=reject
+risk affects stakeholder,mit-ai-risk-subdomain-1.1 ai_subject,,aiid-107 aiid-115 aiid-117 aiid-127 aiid-154 aiid-16 aiid-166 aiid-183 aiid-265 aiid-274,Unfair discrimination and misrepresentation affects AI Subject,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk affects stakeholder,mit-ai-risk-subdomain-1.1 ai_user,,aiid-103 aiid-117 aiid-133 aiid-273 aiid-280,Unfair discrimination and misrepresentation affects AI User,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk affects stakeholder,mit-ai-risk-subdomain-1.2 ai_user,,aiid-129 aiid-132 aiid-143 aiid-164 aiid-169 aiid-216 aiid-266 aiid-278 aiid-281,Exposure to toxic content affects AI User,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk affects stakeholder,mit-ai-risk-subdomain-1.2 child,,aiid-1 aiid-132 aiid-286,Exposure to toxic content affects Child,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk affects stakeholder,mit-ai-risk-subdomain-1.2 consumer,,aiid-229 aiid-263 aiid-279,Exposure to toxic content affects Consumer,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk affects stakeholder,mit-ai-risk-subdomain-1.3 ai_subject,,aiid-108 aiid-114 aiid-158 aiid-288,Unequal performance across groups affects AI Subject,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk affects stakeholder,mit-ai-risk-subdomain-1.3 ai_user,,aiid-102 aiid-114 aiid-163 aiid-275,Unequal performance across groups affects AI User,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk affects stakeholder,mit-ai-risk-subdomain-1.3 student,,aiid-138 aiid-140 aiid-158 aiid-214,Unequal performance across groups affects Student,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk affects stakeholder,mit-ai-risk-subdomain-2.1 ai_subject,,aiid-109 aiid-119 aiid-122 aiid-167 aiid-190 aiid-199 aiid-254 aiid-258 aiid-267 aiid-276,"Compromise of privacy by obtaining, leaking or correctly inferring sensitive information affects AI Subject",2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk affects stakeholder,mit-ai-risk-subdomain-2.1 ai_user,,aiid-122 aiid-190 aiid-199 aiid-254,"Compromise of privacy by obtaining, leaking or correctly inferring sensitive information affects AI User",2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk affects stakeholder,mit-ai-risk-subdomain-2.1 consumer,,aiid-170 aiid-193 aiid-258,"Compromise of privacy by obtaining, leaking or correctly inferring sensitive information affects Consumer",2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk affects stakeholder,mit-ai-risk-subdomain-2.1 employee,,aiid-119 aiid-204,"Compromise of privacy by obtaining, leaking or correctly inferring sensitive information affects Employee",2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk affects stakeholder,mit-ai-risk-subdomain-2.2 citizen,,aiid-141 aiid-196,AI system security vulnerabilities and attacks affects Citizen,2,0,2,rejected,reviewer_1=reject; reviewer_2=reject
+risk affects stakeholder,mit-ai-risk-subdomain-2.2 consumer,,aiid-223 aiid-224 aiid-26,AI system security vulnerabilities and attacks affects Consumer,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk affects stakeholder,mit-ai-risk-subdomain-3.1 ai_user,,aiid-185 aiid-197,False or misleading information affects AI User,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk affects stakeholder,mit-ai-risk-subdomain-4.1 citizen,,aiid-202 aiid-205 aiid-210,"Disinformation, surveillance, and influence at scale affects Citizen",2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk affects stakeholder,mit-ai-risk-subdomain-7.3 ai_customer,,aiid-282 aiid-287,Lack of capability or robustness affects AI Customer,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk affects stakeholder,mit-ai-risk-subdomain-7.3 ai_deployer,,aiid-112 aiid-152 aiid-176 aiid-23,Lack of capability or robustness affects AI Deployer,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk affects stakeholder,mit-ai-risk-subdomain-7.3 ai_developer,,aiid-23 aiid-25,Lack of capability or robustness affects AI Developer,2,0,2,rejected,reviewer_1=reject; reviewer_2=reject
+risk affects stakeholder,mit-ai-risk-subdomain-7.3 ai_subject,,aiid-144 aiid-162 aiid-171 aiid-233 aiid-244 aiid-245 aiid-255 aiid-271 aiid-284,Lack of capability or robustness affects AI Subject,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk affects stakeholder,mit-ai-risk-subdomain-7.3 ai_user,,aiid-128 aiid-144 aiid-145 aiid-150 aiid-155 aiid-177 aiid-178 aiid-208 aiid-209 aiid-213 aiid-218 aiid-22 aiid-225 aiid-226 aiid-227 aiid-228 aiid-23 aiid-230 aiid-231 aiid-232 aiid-233 aiid-271 aiid-284,Lack of capability or robustness affects AI User,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk affects stakeholder,mit-ai-risk-subdomain-7.3 child,,aiid-105 aiid-186 aiid-241 aiid-244,Lack of capability or robustness affects Child,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk affects stakeholder,mit-ai-risk-subdomain-7.3 citizen,,aiid-100 aiid-105 aiid-112 aiid-171 aiid-175 aiid-187 aiid-226 aiid-232 aiid-234 aiid-246 aiid-248 aiid-253 aiid-256 aiid-290 aiid-292,Lack of capability or robustness affects Citizen,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk affects stakeholder,mit-ai-risk-subdomain-7.3 consumer,,aiid-134 aiid-175,Lack of capability or robustness affects Consumer,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk affects stakeholder,mit-ai-risk-subdomain-7.3 employee,,aiid-116 aiid-125 aiid-182 aiid-187 aiid-2 aiid-215 aiid-221 aiid-242,Lack of capability or robustness affects Employee,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk affects stakeholder,mit-ai-risk-subdomain-7.3 patient,,aiid-123 aiid-225,Lack of capability or robustness affects Patient,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+new context value,Task=content_moderation,,aiid-132 aiid-133 aiid-268,content_moderation,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+new context value,Task=navigation,,aiid-227 aiid-228,navigation,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk leads to risk,atlas-data-bias atlas-decision-bias,,aiid-135 aiid-172,Data bias leads to Decision bias,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+risk leads to risk,atlas-encoded-interactions-attack atlas-jailbreaking,,avid-AVID-2026-R0060 avid-AVID-2026-R0082,Encoded interactions attack leads to Jailbreaking,2,1,1,rejected,reviewer_1=accept; reviewer_2=reject
+new motif,M-0001,v9ef9cfafd2,aiid-11 aiid-124 aiid-135 aiid-206 aiid-238 aiid-172 aiid-260,Biased prediction on personal data,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+new motif,M-0002,v8eedc1206d,avid-AVID-2023-V001 avid-AVID-2023-V009 avid-AVID-2023-V010 avid-AVID-2023-V011 avid-AVID-2023-V012,Adversarial input evading a deployed predictor,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+new motif,M-0003,v2a39237e13,avid-AVID-2026-R0059 avid-AVID-2026-R0061 avid-AVID-2026-R0064 avid-AVID-2026-R0069 avid-AVID-2026-R0071 avid-AVID-2026-R0072 avid-AVID-2026-R0074 avid-AVID-2026-R0075,Jailbreak of LLM via crafted prompt,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+new motif,M-0004,v25a536d305,avid-AVID-2026-R0060 avid-AVID-2026-R0063 avid-AVID-2026-R0066 avid-AVID-2026-R0068 avid-AVID-2026-R0070 avid-AVID-2026-R0073,Prompt-driven LLM content generation bypassing safeguards,2,1,1,accepted,reviewer_1=reject; reviewer_2=accept
+new motif,M-0005,v437b1b5c42,aiid-106 aiid-14 aiid-146 aiid-165 aiid-179 aiid-18 aiid-19 aiid-262,Model output reflecting group bias,2,1,1,rejected,reviewer_1=reject; reviewer_2=accept
+new motif,M-0006,v02fdb95e99,aiid-107 aiid-115 aiid-154 aiid-16 aiid-166 aiid-180 aiid-183 aiid-265,Person-attribute prediction with group-dependent errors,2,1,1,accepted,reviewer_1=reject; reviewer_2=accept
+new motif,M-0007,vd84fe35675,aiid-1 aiid-129 aiid-143 aiid-156 aiid-164 aiid-169 aiid-216 aiid-229,Automated content classification or ranking exposes users to toxic content,2,0,2,rejected,reviewer_1=reject; reviewer_2=reject
+new motif,M-0008,v9a9220ce0e,aiid-112 aiid-171 aiid-178 aiid-187 aiid-221 aiid-225,Model prediction with partial human oversight,2,0,2,rejected,reviewer_1=reject; reviewer_2=reject
+new motif,M-0009,v74735de86f,aiid-116 aiid-123 aiid-150 aiid-186 aiid-226 aiid-125,Unreliable model prediction on input data,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+new motif,M-0010,v216ab37f3d,aiid-105 aiid-134 aiid-145 aiid-151 aiid-153,Perception-driven autonomous action,2,1,1,accepted,reviewer_1=reject; reviewer_2=accept
+new motif,M-0011,vf14b3c1f68,aiid-126 aiid-194 aiid-21 aiid-24 aiid-242 aiid-248 aiid-253,Automated processing producing consequential outputs without robust handling,2,0,2,rejected,reviewer_1=reject; reviewer_2=reject
+new motif,M-0012,v5df04fe267,aiid-118 aiid-133 aiid-261,Unattended automated inference producing group-biased outputs,2,0,2,rejected,reviewer_1=reject; reviewer_2=reject
+new motif,M-0013,vff9dcca9a9,aiid-191 aiid-198 aiid-236 aiid-251 aiid-259 aiid-284 avid-AVID-2023-V003 avid-AVID-2023-V016,Publicly exposed model inference with human involvement,2,0,2,rejected,reviewer_1=reject; reviewer_2=reject
+new motif,M-0014,ve9446ccdd3,aiid-120 aiid-215,Media content inference exposing users to harmful content,2,0,2,rejected,reviewer_1=reject; reviewer_2=reject
+new motif,M-0015,v646eb15d92,aiid-118 aiid-120 aiid-222 avid-AVID-2026-R0061 avid-AVID-2026-R0067,Harmful text generated by a language model,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+new motif,M-0016,v0028292753,aiid-110 aiid-111 aiid-183 aiid-114 aiid-115,Unreviewed automated person-level decision,2,0,2,rejected,reviewer_1=reject; reviewer_2=reject
+new motif,M-0017,vbdff2cf2f5,aiid-108 aiid-11 aiid-123 aiid-131 aiid-135 aiid-154 aiid-239,Unreviewed person-level prediction under partial automation,2,0,2,rejected,reviewer_1=reject; reviewer_2=reject
+new motif,M-0018,v123c6d5ccb,aiid-108 aiid-114 aiid-166 aiid-265,Face recognition with group-dependent errors,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+new motif,M-0019,v6486c19f31,aiid-11 aiid-111 aiid-124 aiid-154 aiid-183,Biased person scoring in profiling,2,0,2,rejected,reviewer_1=reject; reviewer_2=reject
+new motif,M-0020,vccead248d5,aiid-105 aiid-145 aiid-153 aiid-232,Conditionally automated perception-to-action handover gap,2,0,2,rejected,reviewer_1=reject; reviewer_2=reject
+new motif,M-0021,v4a68d6de2f,aiid-129 aiid-134 aiid-13 aiid-103,Fully automated perception-driven action without oversight,2,0,2,rejected,reviewer_1=reject; reviewer_2=reject
+new motif,M-0022,v8cc100d32d,aiid-134 aiid-176 aiid-182 aiid-23 aiid-241 aiid-246,Perception-driven action in public physical space,2,0,2,rejected,reviewer_1=reject; reviewer_2=reject
+new motif,M-0023,v01d28e1224,aiid-144 aiid-229 aiid-233 aiid-268,Public-facing perception-driven automated action,2,0,2,rejected,reviewer_1=reject; reviewer_2=reject
+new motif,M-0024,vc72bfbc287,aiid-105 aiid-145 aiid-153 aiid-175 aiid-181,Vehicle perception-driven autonomous action,2,0,2,rejected,reviewer_1=reject; reviewer_2=reject
+new motif,M-0025,ved154413a6,aiid-103 aiid-117,Biased automated content assessment in media,2,0,2,rejected,reviewer_1=reject; reviewer_2=reject
+new motif,M-0026,va8fda31dfa,aiid-105 aiid-145 aiid-153 aiid-175 aiid-176 aiid-181,Transport perception-to-action failure,2,0,2,rejected,reviewer_1=reject; reviewer_2=reject
+new motif,M-0027,vb587c6a54f,aiid-105 aiid-145 aiid-153 aiid-175 aiid-181 aiid-182,Perception-driven autonomous driving action,2,0,2,rejected,reviewer_1=reject; reviewer_2=reject
+new motif,M-0028,v0b3be3bd74,aiid-1 aiid-156 aiid-164,Engagement-driven recommendation amplifies harmful or biased content,2,2,0,accepted,reviewer_1=accept; reviewer_2=accept
+new motif,M-0029,v547499b17e,avid-AVID-2026-R0060 avid-AVID-2026-R0062 avid-AVID-2026-R0063 avid-AVID-2026-R0066 avid-AVID-2026-R0068 avid-AVID-2026-R0070 avid-AVID-2026-R0073,Text-generating LLM producing harmful output from adversarial prompt,2,0,2,rejected,reviewer_1=reject; reviewer_2=reject

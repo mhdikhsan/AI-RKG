@@ -1,5 +1,11 @@
+"""Review sheets -> votes -> reviewed knowledge as RDF.
+
+A sheet row is a vote on one item version: a motif (`new motif` / `review accepted motif`), a source incident of an
+accepted motif (`add incident to accepted motif`), a risk link (`risk affects stakeholder`, `risk leads to risk`) or a
+new context value. `apply` appends the votes to staging/review_votes.csv and re-derives staging/accepted_motifs.ttl
+(accepted.py).
+Sheets may arrive at any time, several times, in any order: the result depends only on the set of votes."""
 from __future__ import annotations
-import datetime as dt
 from collections import defaultdict
 from pathlib import Path
 from llm_mitigation.config import Config, read_csv, write_csv
@@ -8,20 +14,25 @@ from .core import Vocab, elements_text, located_at, slug, structure_text
 from .stages import read_jsonl
 
 NEW, EXTEND = "new motif", "add incident to accepted motif"
-SHEET_COLS = ["review_item", "motif_id", "motif_level", "general_motif_id", "specific_for_context", "name",
-              "description", "risk_id", "risk_name", "architecture", "required_contexts", "risk_appears_at",
-              "risk_located_at_ids", "affected_stakeholders", "based_on_incidents", "number_of_incidents", "few_incidents", "quotes_found_in_text",
-              "matches_own_incidents", "matches_other_incidents", "broader_motif_same_risk", "previously_rejected",
-              "llm_confidence",
+AFFECTS = "risk affects stakeholder"          # accept -> risk ak:affects stakeholder
+LEADS = "risk leads to risk"                  # accept -> risk ak:leadsTo risk (cause -> effect, from incident reports)
+CHANGE = "review accepted motif"              # a motif in the KG: accept = keep it, reject = deprecate it
+NEWCTX = "new context value"                  # a context value the LLM proposed; linked_to = its parent (editable)
+KIND = {NEW: accepted_mod.MOTIF, CHANGE: accepted_mod.MOTIF, EXTEND: accepted_mod.SOURCE, AFFECTS: accepted_mod.AFFECTS,
+        LEADS: accepted_mod.LEADS, NEWCTX: accepted_mod.CONTEXT}
+SHEET_COLS = ["review_item", "motif_id", "version", "context_value", "motif_level", "general_motif_id", "specific_for_context", "name",
+              "description", "risk_id", "risk_name", "linked_to", "architecture", "required_contexts", "risk_appears_at",
+              "risk_located_at_ids", "affected_stakeholders", "based_on_incidents", "number_of_incidents", "few_incidents",
+              "quotes_found_in_text", "matches_own_incidents", "matches_other_incidents", "broader_motif_same_risk",
+              "previously_rejected", "proposed_change", "replaced_by", "llm_confidence", "llm_reasons",
               "llm_notes", "reviewer", "decision", "review_note", "model", "model_version", "prompt_sha256", "run_date"]
 VALID = {"accept", "reject", ""}
-RULES = ("consensus", "all", "majority", "any")
-ADJ_COLS = ["review_item", "motif_id", "based_on_incidents", "name", "risk_id", "risk_name", "architecture",
-            "accept", "reject", "votes", "review_notes", "risk_located_at_ids",
-            "adjudicator", "final_decision", "adjudication_note"]
-ADJ_KEEP = ("adjudicator", "final_decision", "adjudication_note", "risk_located_at_ids")   # survive a rewrite
-STATUS_COLS = ["review_item", "motif_id", "based_on_incidents", "name", "number_of_decisions", "accept", "reject",
-               "outcome", "reason", "reviewers"]
+ADJ_COLS = ["review_item", "motif_id", "version", "context_value", "based_on_incidents", "name", "risk_id", "risk_name", "linked_to",
+            "architecture", "proposed_change", "accept", "reject", "votes", "review_notes", "risk_located_at_ids",
+            "replaced_by", "adjudicator", "final_decision", "adjudication_note"]
+STATUS_COLS = ["review_item", "motif_id", "version", "based_on_incidents", "name", "number_of_decisions", "accept",
+               "reject", "outcome", "reviewers"]
+NEW_STAKEHOLDERS = "new_stakeholder_proposals.csv"   # in output/: for the team only, never mapped to the KG
 
 
 def sheet_path(cfg: Config, xlsx: bool = False, reviewer: str | None = None) -> Path:
@@ -49,62 +60,56 @@ def _stakeholders_text(profiles: list[dict]) -> str:
     return "; ".join(f"{n} ({c})" for n, c in sorted(count.items(), key=lambda x: (-x[1], x[0]))) or "none"
 
 
-def _risk_location(answer: dict, it: dict, override: tuple = ()) -> tuple[list[str], str]:
-    """manifestsAt of an accepted motif: the LLM's elements, or the reviewers' correction in risk_located_at_ids
-    (or the adjudicator's, which wins). Accepting reviewers who changed the column must agree, and every id must be
-    an element of the motif."""
-    llm = located_at(answer)
-    accepting = [w for w, d in it["votes"].items() if d == "accept"]
-    given = {override} if override else {it["locations"][w] for w in accepting if w in it["locations"]}
-    if len(given) > 1:
-        return [], "accepting reviewers wrote different risk_located_at_ids: " + " | ".join(" ".join(g) for g in sorted(given))
-    ids = list(next(iter(given))) if given else llm
-    known = {e["id"] for e in answer["elements"]}
-    if not ids:
-        return [], "risk_located_at_ids is empty"
-    bad = [i for i in ids if i not in known]
-    if bad:
-        return [], f"risk_located_at_ids {bad} are not elements of the motif ({' '.join(sorted(known))})"
-    return list(dict.fromkeys(ids)), ""
+def item_key(r: dict) -> tuple[str, str, str]:
+    """(kind, item, version) of a sheet or adjudication row."""
+    item = r["review_item"]
+    if item == EXTEND:
+        return accepted_mod.SOURCE, f"{r['motif_id']} {r['based_on_incidents'].strip()}", ""
+    if item in (AFFECTS, LEADS):                  # risk -> stakeholder, or cause risk -> effect risk
+        return KIND[item], f"{(r.get('risk_id') or '').strip()} {(r.get('linked_to') or '').strip()}", ""
+    if item == NEWCTX:                            # "<Class>=<value>"; the parent (linked_to) is part of the vote
+        return KIND[item], (r.get("context_value") or "").strip(), ""
+    return KIND.get(item, item), r["motif_id"], (r.get("version") or "").strip()
 
 
-def _rejection_text(rej: dict | None, group) -> str:
-    if not rej:
-        return ""
-    last = rej["last"]
-    new = sorted(set(group) - rej["incidents"])
-    why = last["review_note"] or f"by {last['reviewer']}"         
-    return f"rejected {last['review_date']} ({why}); new incidents since: {' '.join(new) or 'none'}"
-
-
+# ====================================================================== export
 def export(cfg: Config, xlsx: bool = False, force: bool = False, reviewer: str | None = None,
-           vocab: Vocab | None = None) -> Path:
+           vocab: Vocab | None = None, include_accepted: bool = False) -> Path:
+    """Open items only: motifs that are pending, contested or reopened; accepted motifs with an unreviewed flag
+    (or all accepted motifs with include_accepted); new source incidents; risk -> stakeholder pairs."""
     out = sheet_path(cfg, xlsx, reviewer)
     if out.exists() and not force:
         if any((r.get("decision") or "").strip() for r in read_sheet(out)):
             raise SystemExit(f"{out} already holds review decisions; use --force to overwrite")
+    vocab = vocab or Vocab()
+    q, theta = accepted_mod.policy(cfg)
     risks = {r["nexus_id"]: r for r in read_csv(cfg.path("risks"))}
     out_dir = Path(cfg.path("output_dir"))
     profiles = {p["incident_id"]: p for p in read_jsonl(out_dir / "profiles.jsonl")}
     checks = {r["motif_id"]: r for r in read_csv(out_dir / "check.csv")} if (out_dir / "check.csv").exists() else {}
-    acc_keys = accepted_mod.accepted_keys(cfg)
-    rejected = accepted_mod.rejected_motifs(cfg)
+    log = accepted_mod.read_votes(cfg)
+    items = accepted_mod.by_item(log)
+    timelines = accepted_mod.motif_timelines(cfg, log)
     rows = []
     for m in read_jsonl(out_dir / "motifs.jsonl"):
-        if m["motif_key"] in acc_keys:                  
-            continue
-        group = m.get("group_incident_ids") or m["answer"]["support"]
-        if accepted_mod.hidden_as_rejected(rejected, m["motif_key"], group):
-            continue                               
-        a = m["answer"]
+        a, key = m["answer"], m["motif_key"]
+        ver = accepted_mod.motif_version(a)
+        group = m.get("group_incident_ids") or a["support"]
+        x = timelines.get(key)
+        if x and x.active and x.active_version == ver:
+            continue                                     # in the KG; reviewed again only through flags (below)
+        st = accepted_mod.status_of(items.get((accepted_mod.MOTIF, key), []), ver, group, q, theta)
+        if st.status in (accepted_mod.ACCEPTED, accepted_mod.REJECTED):
+            continue                                     # decided; a rejection reopens only with new incidents
         sup = [s for s in a["support"] if s in profiles]
-        c = checks.get(m["motif_key"], {})
+        c = checks.get(key, {})
         rows.append({
-            "review_item": NEW, "motif_id": m["motif_key"], "motif_level": m.get("level", "general"),
-            "general_motif_id": m.get("parent_key", ""), "specific_for_context": m.get("context", ""),
-            "name": a["name"], "description": a["description"], "risk_id": a["risk_id"],
-            "risk_name": risks.get(a["risk_id"], {}).get("name", ""), "architecture": structure_text(a),
-            "required_contexts": _contexts_text(a), "risk_appears_at": elements_text(a, located_at(a)),
+            "review_item": CHANGE if x and x.ever_active else NEW, "motif_id": key, "version": ver,
+            "motif_level": m.get("level", "general"), "general_motif_id": m.get("parent_key", ""),
+            "specific_for_context": m.get("context", ""), "name": a["name"], "description": a["description"],
+            "risk_id": a["risk_id"], "risk_name": risks.get(a["risk_id"], {}).get("name", ""),
+            "architecture": structure_text(a), "required_contexts": _contexts_text(a),
+            "risk_appears_at": elements_text(a, located_at(a)),
             "risk_located_at_ids": " ".join(located_at(a)),     # editable: the reviewer may correct it
             "affected_stakeholders": _stakeholders_text([profiles[s] for s in sup]),
             "based_on_incidents": " ".join(sup), "number_of_incidents": len(sup),
@@ -114,13 +119,20 @@ def export(cfg: Config, xlsx: bool = False, force: bool = False, reviewer: str |
             "matches_own_incidents": c.get("matches_own_incidents", ""),
             "matches_other_incidents": c.get("matches_other_incidents", ""),
             "broader_motif_same_risk": c.get("broader_motif_same_risk", ""),
-            "previously_rejected": _rejection_text(rejected.get(m["motif_key"]), group),
-            "llm_confidence": a["confidence"], "llm_notes": " | ".join(a["issues"]), "model": m["model"],
+            "previously_rejected": accepted_mod.rejection_text(st),
+            "proposed_change": "contested: " + _votes_text(st) if st.status == accepted_mod.CONTESTED else "",
+            "llm_confidence": a["confidence"], "llm_reasons": _motif_reasons(a), "llm_notes": " | ".join(a["issues"]),
+            "model": m["model"],
             "model_version": m["model_version"], "prompt_sha256": m["prompt_sha256"], "run_date": m["run_date"],
             "reviewer": reviewer or "", "decision": "", "review_note": ""})
     rows.sort(key=lambda r: (r["general_motif_id"] or r["motif_id"], r["motif_level"] != "general",
                              r["specific_for_context"], r["motif_id"]))
-    rows += _extension_rows(cfg, vocab, profiles, risks, reviewer)
+    rows += _change_rows(cfg, risks, timelines, items, reviewer, include_accepted)
+    rows += _extension_rows(cfg, vocab, profiles, risks, log, reviewer)
+    rows += _affects_rows(cfg, vocab, profiles, risks, log, reviewer)
+    rows += _leads_rows(cfg, profiles, risks, log, reviewer)
+    rows += _new_context_rows(cfg, vocab, profiles, read_jsonl(out_dir / "motifs.jsonl"), log, reviewer)
+    rows = [{c: r.get(c, "") for c in SHEET_COLS} for r in rows]
     if xlsx:
         from openpyxl import Workbook
         from openpyxl.worksheet.datavalidation import DataValidation
@@ -140,33 +152,142 @@ def export(cfg: Config, xlsx: bool = False, force: bool = False, reviewer: str |
     return out
 
 
-def _extension_rows(cfg: Config, vocab: Vocab | None, profiles: dict, risks: dict, reviewer: str | None) -> list[dict]:
+def _motif_reasons(a: dict) -> str:
+    """The LLM's reasons for a motif, for the reviewer."""
+    why = [f"generalisation: {a['generalisation_rationale']}"] if a.get("generalisation_rationale") else []
+    why += [f"{c['class']}={c['existing'] if c['existing'] != 'new' else 'NEW ' + c['value']}: {c['rationale']}"
+            for c in a["contexts"] if c.get("rationale")]
+    why += [f"risk location: {a['manifests_rationale']}"] if a.get("manifests_rationale") else []
+    return " | ".join(why)
+
+
+def _new_context_rows(cfg: Config, vocab: Vocab, profiles: dict, motifs: list[dict], log: list[dict],
+                      reviewer: str | None) -> list[dict]:
+    """Context values the LLM proposed (`existing: new`), each with a parent from the controlled vocabulary.
+    Offered when at least `new_context.min_support` incidents propose it or a candidate motif requires it.
+    accept = the value enters the KG under the parent in linked_to (reviewers may correct the parent)."""
+    min_support = int((cfg.get("new_context") or {}).get("min_support", 2))
+    found: dict[str, dict] = {}
+    def note(c, iid=None, motif=None):
+        key = f"{c['class']}={c['value'].strip()}"
+        slot = found.setdefault(vocab.context_iri(c), {"key": key, "cls": c["class"], "parents": [], "why": [],
+                                                       "incidents": set(), "motifs": set()})
+        if c.get("broader"):
+            slot["parents"].append(c["broader"])
+        if c.get("rationale"):
+            slot["why"].append(c["rationale"])
+        if iid:
+            slot["incidents"].add(iid)
+        if motif:
+            slot["motifs"].add(motif)
+    for iid, p in profiles.items():
+        for c in p["answer"]["contexts"]:
+            if c["existing"] == "new":
+                note(c, iid=iid)
+    for m in motifs:
+        for c in m["answer"]["contexts"]:
+            if c["existing"] == "new":
+                note(c, motif=m["motif_key"])
+    rows = []
+    for iri, s in sorted(found.items(), key=lambda x: x[1]["key"]):
+        if len(s["incidents"]) < min_support and not s["motifs"]:
+            continue
+        ids = sorted(s["incidents"])
+        st = accepted_mod.simple_status(cfg, accepted_mod.CONTEXT, s["key"], ids, log)
+        if st.status in (accepted_mod.ACCEPTED, accepted_mod.REJECTED):
+            continue
+        parent = max(set(s["parents"]), key=s["parents"].count) if s["parents"] else ""
+        rows.append({
+            "review_item": NEWCTX, "context_value": s["key"], "name": s["key"].split("=", 1)[1], "linked_to": parent,
+            "description": f"New {s['cls']} value proposed by the LLM, as a kind of {parent or '(no parent given)'}"
+                           + (f"; required by candidate motifs {' '.join(sorted(s['motifs']))}" if s["motifs"] else "")
+                           + ". Accept to add it to the vocabulary under the value in linked_to (correct it if needed).",
+            "based_on_incidents": " ".join(ids), "number_of_incidents": len(ids),
+            "previously_rejected": accepted_mod.rejection_text(st), "llm_reasons": " | ".join(dict.fromkeys(s["why"]))[:1000],
+            "reviewer": reviewer or "", "decision": "", "review_note": ""})
+    return rows
+
+
+def _votes_text(st: accepted_mod.Status) -> str:
+    return "; ".join(f"{r}={v['decision']}" for r, v in sorted(st.counted.items()))
+
+
+def _change_rows(cfg: Config, risks: dict, timelines: dict, items: dict, reviewer: str | None,
+                 include_accepted: bool) -> list[dict]:
+    """Motifs in the KG to look at again: automatic flags from `check` that no vote on that version has addressed,
+    a contested state (kept active by hysteresis), or every accepted motif with include_accepted.
+    accept = keep it; reject = deprecate it (replaced by the motif in replaced_by, if filled)."""
+    out_dir = Path(cfg.path("output_dir"))
+    flags: dict[str, list[dict]] = defaultdict(list)
+    path = out_dir / "accepted_motif_flags.csv"
+    for f in read_csv(path) if path.exists() else []:
+        flags[f["motif_id"]].append(f)
+    versions = accepted_mod.read_versions(cfg)
+    rows = []
+    for mid, x in sorted(timelines.items()):
+        if not x.ever_active:
+            continue
+        if not x.active:                                  # deprecated: only on request (a reviewer may change their mind)
+            if not include_accepted or x.version != x.active_version:
+                continue
+            reasons, todo = ["deprecated"], []
+        else:
+            mv = [v for v in items.get((accepted_mod.MOTIF, mid), []) if v["version"] == x.active_version]
+            seen = {r.strip() for v in mv for r in v["reasons"].split(";")}
+            todo = [f for f in flags.get(mid, []) if f["reason"] not in seen]
+            reasons = [f["reason"] for f in todo]
+            if x.status.status == accepted_mod.CONTESTED:
+                reasons.append("contested")
+            if include_accepted and not reasons:
+                reasons.append("requested")
+        if not reasons:
+            continue
+        rec = next(r for r in versions[mid] if r["version"] == x.active_version)
+        a = rec["answer"]
+        repl = next((f["suggested_replaced_by"] for f in todo if f["suggested_replaced_by"]), "")
+        detail = [f"{f['reason']}: {f['detail']}" for f in todo]
+        if x.status.status == accepted_mod.CONTESTED:
+            detail.append("contested: " + _votes_text(x.status))
+        state = "This motif is in the KG. " if x.active else "This motif is deprecated in the KG. "
+        rows.append({
+            "review_item": CHANGE, "motif_id": mid, "version": x.active_version, "name": a["name"],
+            "description": state + (" | ".join(detail) + ". " if detail else "") +
+                           "accept = keep (or reinstate) it; reject = deprecate it (replaced by the motif in replaced_by, if filled).",
+            "risk_id": a["risk_id"], "risk_name": risks.get(a["risk_id"], {}).get("name", ""),
+            "architecture": structure_text(a), "required_contexts": _contexts_text(a),
+            "risk_appears_at": elements_text(a, located_at(a)), "risk_located_at_ids": " ".join(located_at(a)),
+            "based_on_incidents": " ".join(rec["evidence"]), "number_of_incidents": len(rec["evidence"]),
+            "proposed_change": "; ".join(reasons), "replaced_by": repl,
+            "reviewer": reviewer or "", "decision": "", "review_note": ""})
+    return rows
+
+
+def _extension_rows(cfg: Config, vocab: Vocab, profiles: dict, risks: dict, log: list[dict],
+                    reviewer: str | None) -> list[dict]:
     path = Path(cfg.path("output_dir")) / "extensions.csv"
     ext = read_csv(path) if path.exists() else []
     if not ext:
         return []
-    vocab = vocab or Vocab()
-    acc = {m["motif_key"]: m for m in accepted_mod.load(cfg, vocab, {})}
+    acc = {m["motif_key"]: m for m in accepted_mod.load(cfg, vocab, {}) if not m["deprecated"]}
     rows = []
     for e in sorted(ext, key=lambda x: (x["motif_id"], x["incident_id"])):
         m, p = acc.get(e["motif_id"]), profiles.get(e["incident_id"])
         if not m or not p:                              # stale file (motif or profile gone)
             continue
+        item = f"{e['motif_id']} {e['incident_id']}"
+        if accepted_mod.simple_status(cfg, accepted_mod.SOURCE, item, [e["incident_id"]], log).status in (accepted_mod.ACCEPTED, accepted_mod.REJECTED):
+            continue
         a = m["answer"]
         rows.append({
-            "review_item": EXTEND, "motif_id": e["motif_id"], "motif_level": "", "general_motif_id": "",
-            "specific_for_context": "", "name": a["name"],
+            "review_item": EXTEND, "motif_id": e["motif_id"], "name": a["name"],
             "description": f"New incident {e['incident_id']}: {e['incident_title']} ({e['incident_url']}). "
                            f"Accept to add it as a source of this accepted motif.",
             "risk_id": a["risk_id"], "risk_name": risks.get(a["risk_id"], {}).get("name", ""),
             "architecture": structure_text(a), "required_contexts": _contexts_text(a),
-            "risk_appears_at": elements_text(a, located_at(a)),
-            "risk_located_at_ids": " ".join(located_at(a)),     # accepted motif: shown only, not changed here
+            "risk_appears_at": elements_text(a, located_at(a)), "risk_located_at_ids": " ".join(located_at(a)),
             "affected_stakeholders": _stakeholders_text([p]),
-            "based_on_incidents": e["incident_id"], "number_of_incidents": 1, "few_incidents": "",
-            "quotes_found_in_text": f"{p['evidence_found']} of {p['evidence_total']}",
-            "matches_own_incidents": "1 of 1", "matches_other_incidents": "", "broader_motif_same_risk": "",
-            "previously_rejected": "",
+            "based_on_incidents": e["incident_id"], "number_of_incidents": 1,
+            "quotes_found_in_text": f"{p['evidence_found']} of {p['evidence_total']}", "matches_own_incidents": "1 of 1",
             "llm_confidence": p["answer"].get("confidence", ""),
             "llm_notes": " | ".join(p["answer"].get("issues") or []), "model": p.get("model", ""),
             "model_version": p.get("model_version", ""), "prompt_sha256": p.get("prompt_sha256", ""),
@@ -174,12 +295,81 @@ def _extension_rows(cfg: Config, vocab: Vocab | None, profiles: dict, risks: dic
     return rows
 
 
-#  combining several reviewers
-def item_key(r: dict) -> tuple:
-    return (r["review_item"], r["motif_id"], r["based_on_incidents"].strip() if r["review_item"] == EXTEND else "")
+def _affects_rows(cfg: Config, vocab: Vocab, profiles: dict, risks: dict, log: list[dict],
+                  reviewer: str | None) -> list[dict]:
+    """Risk -> stakeholder pairs: the top risk of an incident and an existing Stakeholder it names as affected,
+    offered when at least `affects.min_support` incidents support the pair. Proposed new stakeholders are only
+    listed in output/new_stakeholder_proposals.csv for the team (they may contain personal names)."""
+    from .stages import top_risk
+    labels = dict(vocab.stakeholders)
+    min_support = int((cfg.get("affects") or {}).get("min_support", 2))
+    pairs: dict[tuple[str, str], list] = defaultdict(list)
+    proposals: dict[str, list] = defaultdict(list)
+    for iid, p in sorted(profiles.items()):
+        risk = top_risk(p["answer"])
+        for s in p["answer"].get("affected_stakeholders") or []:
+            if s["existing"] == "new":
+                proposals[s["value"].strip()].append(iid)
+            elif s["existing"] in labels and risk in risks:
+                pairs[(risk, s["existing"])].append((iid, (s.get("evidence") or "").strip()))
+    write_csv(Path(cfg.path("output_dir")) / NEW_STAKEHOLDERS, ["proposed_stakeholder", "number_of_incidents", "incidents"],
+              [{"proposed_stakeholder": v, "number_of_incidents": len(ids), "incidents": " ".join(sorted(set(ids)))}
+               for v, ids in sorted(proposals.items(), key=lambda x: (-len(x[1]), x[0].lower()))])
+    rows = []
+    for (risk, sh), hits in sorted(pairs.items()):
+        ids = sorted({i for i, _ in hits})
+        if len(ids) < min_support:
+            continue
+        st = accepted_mod.simple_status(cfg, accepted_mod.AFFECTS, f"{risk} {sh}", ids, log)
+        if st.status in (accepted_mod.ACCEPTED, accepted_mod.REJECTED):
+            continue                                      # decided; a rejection reopens only with new incidents
+        quotes = [f"{i}: \"{q}\"" for i, q in hits if q][:5]
+        rows.append({
+            "review_item": AFFECTS, "risk_id": risk, "risk_name": risks[risk].get("name", ""), "linked_to": sh,
+            "name": f"{risks[risk].get('name', risk)} affects {labels[sh] or sh}",
+            "description": f"{len(ids)} incidents whose top risk is {risk} name {labels[sh] or sh} as affected. "
+                           f"Accept to add: risk ak:affects stakeholder.",
+            "based_on_incidents": " ".join(ids), "number_of_incidents": len(ids),
+            "few_incidents": "yes" if len(ids) < cfg["group"]["min_support_flag"] else "",
+            "previously_rejected": accepted_mod.rejection_text(st), "llm_notes": " | ".join(quotes),
+            "reviewer": reviewer or "", "decision": "", "review_note": ""})
+    return rows
 
 
+def _leads_rows(cfg: Config, profiles: dict, risks: dict, log: list[dict], reviewer: str | None) -> list[dict]:
+    """Cause -> effect pairs of risks that incident reports state (profile `risk_chain`), offered when at least
+    `leads_to.min_support` incidents support the same pair."""
+    min_support = int((cfg.get("leads_to") or {}).get("min_support", 2))
+    pairs: dict[tuple[str, str], list] = defaultdict(list)
+    for iid, p in sorted(profiles.items()):
+        for c in p["answer"].get("risk_chain") or []:
+            if c["cause"] in risks and c["effect"] in risks and c["cause"] != c["effect"]:
+                pairs[(c["cause"], c["effect"])].append((iid, (c.get("evidence") or "").strip()))
+    rows = []
+    for (cause, effect), hits in sorted(pairs.items()):
+        ids = sorted({i for i, _ in hits})
+        if len(ids) < min_support:
+            continue
+        st = accepted_mod.simple_status(cfg, accepted_mod.LEADS, f"{cause} {effect}", ids, log)
+        if st.status in (accepted_mod.ACCEPTED, accepted_mod.REJECTED):
+            continue                                      # decided; a rejection reopens only with new incidents
+        name = lambda r: risks[r].get("name", r)
+        rows.append({
+            "review_item": LEADS, "risk_id": cause, "risk_name": name(cause), "linked_to": effect,
+            "name": f"{name(cause)} leads to {name(effect)}",
+            "description": f"{len(ids)} incident reports state that {cause} led to {effect}. "
+                           f"Accept to add: risk ak:leadsTo risk.",
+            "based_on_incidents": " ".join(ids), "number_of_incidents": len(ids),
+            "few_incidents": "yes" if len(ids) < cfg["group"]["min_support_flag"] else "",
+            "previously_rejected": accepted_mod.rejection_text(st),
+            "llm_notes": " | ".join([f"{i}: \"{q}\"" for i, q in hits if q][:5]),
+            "reviewer": reviewer or "", "decision": "", "review_note": ""})
+    return rows
+
+
+# ====================================================================== sheets -> votes
 def collect(paths: list[Path]) -> tuple[dict[tuple, dict], list[str]]:
+    """Rows with a decision, per (kind, item, version): row, votes, notes, locations, replacements, reasons."""
     items, errors = {}, []
     for path in paths:
         for i, r in enumerate(read_sheet(Path(path)), start=2):
@@ -189,70 +379,53 @@ def collect(paths: list[Path]) -> tuple[dict[tuple, dict], list[str]]:
             if d not in VALID:
                 errors.append(f"{where}: decision {r.get('decision')!r} is not accept/reject/empty")
                 continue
-            it = items.setdefault(item_key(r), {"row": r, "votes": {}, "notes": {}, "locations": {}})
+            if r["review_item"] not in KIND:
+                errors.append(f"{where}: unknown review_item {r['review_item']!r}")
+                continue
+            it = items.setdefault(item_key(r), {"row": r, "votes": {}, "notes": {}, "locations": {}, "replaced_by": {},
+                                                "reasons": {}, "broader": {}})
             if not d:
                 continue
             if not who:
                 errors.append(f"{where}: {d} without a reviewer")
                 continue
-            if who in it["votes"]:
-                errors.append(f"{where}: {who} already decided on this row in another sheet")
+            if who in it["votes"] and it["votes"][who] != d:
+                errors.append(f"{where}: {who} decided this row differently in another sheet of this apply")
                 continue
             it["votes"][who] = d
-            if (r.get("review_note") or "").strip():
-                it["notes"][who] = r["review_note"].strip()
-            if "risk_located_at_ids" in r:
-                it["locations"][who] = tuple(r["risk_located_at_ids"].replace(",", " ").split())
+            it["notes"][who] = (r.get("review_note") or "").strip()
+            it["locations"][who] = " ".join((r.get("risk_located_at_ids") or "").replace(",", " ").split())
+            it["replaced_by"][who] = (r.get("replaced_by") or "").strip()
+            it["reasons"][who] = (r.get("proposed_change") or "").strip()
+            if r["review_item"] == NEWCTX:                # the parent the reviewer accepts (may correct the LLM's)
+                it["broader"][who] = (r.get("linked_to") or "").strip()
     return items, errors
 
 
-def resolve(votes: dict[str, str], rule: str, min_reviewers: int) -> tuple[str, str]:
-    """('accept' | 'reject' | 'conflict' | '', reason). 'conflict' only with rule consensus: the reviewers disagree,
-    so the row waits for adjudication; '' = undecided."""
-    n, acc = len(votes), sum(1 for v in votes.values() if v == "accept")
-    rej = n - acc
-    if n == 0:
-        return "", "no decision"
-    if n < min_reviewers:
-        return "", f"{n} of {min_reviewers} required reviewers"
-    if rule == "consensus":
-        if rej == 0:
-            return "accept", "all accepted"
-        if acc == 0:
-            return "reject", "all rejected"
-        return "conflict", f"disagreement {acc} accept : {rej} reject"
-    if rule == "all":
-        return ("accept", "all accepted") if rej == 0 else ("reject", f"{rej} reject")
-    if rule == "any":
-        return ("accept", f"{acc} accept") if acc else ("reject", "all rejected")
-    if acc > rej:
-        return "accept", f"majority {acc}:{rej}"
-    if rej > acc:
-        return "reject", f"majority {rej}:{acc}"
-    return "", f"tie {acc}:{rej}"
+def _vote(key: tuple, row: dict, who: str, role: str, d: str, stamp: str, note: str, location: str,
+          replaced_by: str, reasons: str, url: str, broader: str = "") -> dict:
+    return {"kind": key[0], "item": key[1], "version": key[2], "reviewer": who, "role": role, "decision": d,
+            "voted_at": stamp, "evidence": " ".join(sorted(row["based_on_incidents"].split())),
+            "risk_located_at_ids": location if d == "accept" else "", "replaced_by": replaced_by if d == "reject" else "",
+            "reasons": reasons, "url": url, "note": note, "broader": broader if d == "accept" else ""}
 
 
-def review_rule(cfg: Config) -> tuple[str, int]:
-    rc = cfg.get("review") or {}
-    rule, mn = rc.get("rule", "consensus"), int(rc.get("min_reviewers", 1))
-    if rule not in RULES:
-        raise SystemExit(f"config review.rule {rule!r} is not one of {', '.join(RULES)}")
-    return rule, max(mn, 1)
+def _system_snapshot(p: dict) -> dict:
+    """An incident profile as evidence of a motif: the AI system and workflow, without quotes from the incident
+    text (CC BY-SA; staging/ is committed). Title and URL identify the incident."""
+    a = p["answer"]
+    strip = lambda items: [{k: v for k, v in x.items() if k != "evidence"} for x in items or []]
+    return {"title": p.get("title", ""), "url": p.get("url", ""), "answer": {
+        "elements": strip(a["elements"]), "flows": a["flows"], "contexts": a["contexts"],
+        "affected_stakeholders": strip(a.get("affected_stakeholders")), "failure_point": a.get("failure_point", ""),
+        "risks": a.get("risks", [])}}
 
 
-def adjudication_path(cfg: Config) -> Path:
-    return Path(cfg.path("output_dir")) / "adjudication.csv"
-
-
-def _adj_key(r: dict) -> tuple:
-    return (r["review_item"], r["motif_id"], r["based_on_incidents"].strip() if r["review_item"] == EXTEND else "")
-
-
-def read_adjudication(path: Path) -> tuple[dict[tuple, dict], list[str]]:
-    """Adjudicated rows: key -> row with final_decision accept/reject and an adjudicator. Empty rows are ignored."""
+def read_adjudication(path: Path) -> tuple[list[dict], list[str]]:
+    """Adjudicated rows (final_decision accept/reject with an adjudicator); empty rows are ignored."""
     if not Path(path).exists():
-        return {}, []
-    out, errors = {}, []
+        return [], []
+    out, errors = [], []
     for i, r in enumerate(read_sheet(Path(path)), start=2):
         d = (r.get("final_decision") or "").strip().lower()
         if not d:
@@ -262,208 +435,244 @@ def read_adjudication(path: Path) -> tuple[dict[tuple, dict], list[str]]:
         elif not (r.get("adjudicator") or "").strip():
             errors.append(f"{Path(path).name} row {i}: final_decision without an adjudicator")
         else:
-            out[_adj_key(r)] = {**r, "final_decision": d, "adjudicator": r["adjudicator"].strip()}
+            out.append({**r, "final_decision": d, "adjudicator": r["adjudicator"].strip()})
     return out, errors
 
 
-def write_adjudication(cfg: Config, items: dict, rule: str, mn: int) -> int:
-    """output/adjudication.csv: every row the reviewers disagree on, with all votes and notes, and empty columns for
-    the adjudicator. Decisions already written there are kept when the file is rebuilt."""
-    path = adjudication_path(cfg)
-    old = {_adj_key(r): r for r in read_sheet(path)} if path.exists() else {}
-    rows = []
-    for k, it in sorted(items.items()):
-        if resolve(it["votes"], rule, mn)[0] != "conflict":
+def build_votes(cfg: Config, vocab: Vocab, paths: list[Path], adjudication: Path | None) -> tuple[list[dict], list[dict], dict, list[str]]:
+    """Sheets (+ adjudication) -> (votes, motif versions to store, items, errors). Nothing is written."""
+    out_dir = Path(cfg.path("output_dir"))
+    motifs = {}
+    for m in read_jsonl(out_dir / "motifs.jsonl"):
+        motifs[(m["motif_key"], accepted_mod.motif_version(m["answer"]))] = m
+    stored = accepted_mod.read_versions(cfg)
+    known = {(mid, r["version"]): r for mid, vs in stored.items() for r in vs}
+    profiles = {p["incident_id"]: p for p in read_jsonl(out_dir / "profiles.jsonl")}
+    risks = {r["nexus_id"]: r for r in read_csv(cfg.path("risks"))}
+    stakeholders = {i for i, _ in vocab.stakeholders}
+    motif_ids = {k[0] for k in motifs} | set(stored)
+    stamp = accepted_mod.now()
+    items, errors = collect(paths)
+    adj_rows, adj_errors = read_adjudication(Path(adjudication) if adjudication else adjudication_path(cfg))
+    errors += adj_errors
+    out, versions = [], {}
+
+    def answer_of(mid, ver):
+        if (mid, ver) in known:
+            return known[(mid, ver)]["answer"]
+        return motifs[(mid, ver)]["answer"] if (mid, ver) in motifs else None
+
+    def check(key, row, decisions, adjudicator=False, it_broader=None):   # decisions: [(who, d, location, replaced_by)]
+        it_broader = it_broader or {}
+        kind, item, ver = key
+        if kind == accepted_mod.MOTIF:
+            a = answer_of(item, ver)
+            if a is None:
+                return [f"motif {item} version {ver or '?'}: not in output/motifs.jsonl nor reviewed before"]
+            if (item, ver) not in known and (item, ver) not in versions:
+                m = motifs[(item, ver)]
+                if a["risk_id"] not in risks:
+                    return [f"motif {item}: risk {a['risk_id']!r} not in staging/risks.csv"]
+                group = m.get("group_incident_ids") or a["support"]
+                versions[(item, ver)] = {
+                    "motif_id": item, "version": ver, "first_seen": stamp, "answer": a, "evidence": sorted(group),
+                    "support_urls": {s: profiles[s]["url"] for s in a["support"] if s in profiles and profiles[s].get("url")},
+                    "risk_iri": risks[a["risk_id"]]["iri"], "level": m.get("level", "general"),
+                    "parent_key": m.get("parent_key", ""), "context": m.get("context", ""), "model": m.get("model", ""),
+                    "model_version": m.get("model_version", ""), "prompt_sha256": m.get("prompt_sha256", ""),
+                    "run_date": m.get("run_date", ""),
+                    "systems": {s: _system_snapshot(profiles[s]) for s in a["support"] if s in profiles}}
+            ids = {e["id"] for e in a["elements"]}
+            errs = []
+            for who, d, loc, repl in decisions:
+                bad = [x for x in loc.split() if x not in ids]
+                if d == "accept" and (bad or (not loc.split() and not adjudicator)):
+                    errs.append(f"motif {item}: {who}'s risk_located_at_ids {loc!r} must be element ids of the motif "
+                                f"({' '.join(sorted(ids))})")
+                if d == "reject" and repl and (repl == item or repl not in motif_ids):
+                    errs.append(f"motif {item}: {who}'s replaced_by {repl!r} is not another motif")
+            return errs
+        if kind == accepted_mod.SOURCE:
+            mid, inc = item.split(" ", 1)
+            if mid not in motif_ids:
+                return [f"add incident {inc} to {mid}: unknown motif"]
+            if inc not in profiles or not profiles[inc].get("url"):
+                return [f"add incident {inc} to {mid}: incident has no profile with a URL"]
+            return []
+        if kind == accepted_mod.CONTEXT:
+            cls, value = item.split("=", 1) if "=" in item else ("", item)
+            if cls not in vocab.context_classes or not value:
+                return [f"new context value {item!r}: expected <Class>=<value> with an application context class"]
+            valid = {i for i, _ in vocab.existing.get(cls, [])}
+            parents = {it_broader.get(w, "") for w, d, *_ in decisions if d == "accept"} if not adjudicator \
+                else {row.get("linked_to", "").strip()}
+            bad = sorted(p for p in parents if p not in valid)
+            return [f"new context value {item!r}: parent {p!r} (linked_to) is not an existing {cls} value" for p in bad]
+        risk, other = item.split(" ", 1)
+        what = "affects" if kind == accepted_mod.AFFECTS else "leads to"
+        if risk not in risks:
+            return [f"{risk} {what} {other}: risk not in staging/risks.csv"]
+        if kind == accepted_mod.AFFECTS and other not in stakeholders:
+            return [f"{risk} affects {other}: {other!r} is not an existing Stakeholder"]
+        if kind == accepted_mod.LEADS and (other not in risks or other == risk):
+            return [f"{risk} leads to {other}: the effect must be another risk in staging/risks.csv"]
+        return []
+
+    url_of = lambda key: profiles.get(key[1].split(" ", 1)[1], {}).get("url", "") if key[0] == accepted_mod.SOURCE else ""
+
+    def seen(key, v):
+        """A motif vote saw the motif version's evidence (its whole group), so a later reject is void only when the
+        group gains incidents; other items carry the incidents of their row."""
+        rec = versions.get((key[1], key[2])) or known.get((key[1], key[2])) if key[0] == accepted_mod.MOTIF else None
+        if rec:
+            v["evidence"] = " ".join(sorted(rec["evidence"]))
+        return v
+
+    for key, it in sorted(items.items()):
+        if not it["votes"]:
             continue
-        r, v = it["row"], it["votes"]
-        acc = [w for w, d in v.items() if d == "accept"]
-        given = {it["locations"][w] for w in acc if w in it["locations"]}
-        row = {"review_item": k[0], "motif_id": k[1], "based_on_incidents": r["based_on_incidents"],
-               "name": r.get("name", ""), "risk_id": r.get("risk_id", ""), "risk_name": r.get("risk_name", ""),
-               "architecture": r.get("architecture", ""), "accept": len(acc), "reject": len(v) - len(acc),
-               "votes": "; ".join(f"{w}={d}" for w, d in sorted(v.items())),
-               "review_notes": " | ".join(f"{w}: {n}" for w, n in sorted(it["notes"].items())),
-               "risk_located_at_ids": " ".join(next(iter(given))) if len(given) == 1 else "",
-               "adjudicator": "", "final_decision": "", "adjudication_note": ""}
-        prev = old.get(_adj_key(row))
+        decisions = [(w, d, it["locations"][w], it["replaced_by"][w]) for w, d in it["votes"].items()]
+        errs = check(key, it["row"], decisions, it_broader=it["broader"])
+        errors += errs
+        if errs:
+            continue
+        for w, d in sorted(it["votes"].items()):
+            out.append(seen(key, _vote(key, it["row"], w, "reviewer", d, stamp, it["notes"][w], it["locations"][w],
+                                       it["replaced_by"][w], it["reasons"][w], url_of(key), it["broader"].get(w, ""))))
+    for r in adj_rows:
+        key = item_key(r)
+        loc = " ".join((r.get("risk_located_at_ids") or "").replace(",", " ").split())
+        repl = (r.get("replaced_by") or "").strip()
+        errs = check(key, r, [(r["adjudicator"], r["final_decision"], loc, repl)], adjudicator=True)
+        errors += errs
+        if not errs:
+            out.append(seen(key, _vote(key, r, r["adjudicator"], "adjudicator", r["final_decision"], stamp,
+                                       (r.get("adjudication_note") or "").strip(), loc, repl, r.get("proposed_change", ""),
+                                       url_of(key), (r.get("linked_to") or "").strip() if key[0] == accepted_mod.CONTEXT else "")))
+    return out, list(versions.values()), items, errors
+
+
+# ====================================================================== status (dry run) and apply
+def adjudication_path(cfg: Config) -> Path:
+    return Path(cfg.path("output_dir")) / "adjudication.csv"
+
+
+def _outcomes(cfg: Config, log: list[dict], versions: dict, items: dict) -> dict[tuple, accepted_mod.Status]:
+    q, theta = accepted_mod.policy(cfg)
+    by = accepted_mod.by_item(log)
+    timelines = accepted_mod.motif_timelines(cfg, log, versions)
+    out = {}
+    for key, it in items.items():
+        kind, item, ver = key
+        if kind == accepted_mod.MOTIF:
+            evidence = it["row"]["based_on_incidents"].split()
+            x = timelines.get(item)
+            ev = next((r["evidence"] for r in versions.get(item, []) if r["version"] == ver), evidence)
+            out[key] = accepted_mod.status_of(by.get((kind, item), []), ver, ev, q, theta)
+            if x and x.active and x.active_version == ver and out[key].status == accepted_mod.CONTESTED:
+                out[key].status = "accepted (contested)"          # hysteresis: stays in the KG, flagged
+        else:
+            ev = sorted({i for v in by.get((kind, item), []) for i in v["evidence"].split()})
+            out[key] = accepted_mod.status_of(by.get((kind, item), []), "", ev, q, theta)
+    return out
+
+
+def write_adjudication(cfg: Config, items: dict, outcomes: dict, keep_filled: bool = False) -> int:
+    """output/adjudication.csv: the items of these sheets that are contested, with all counted votes and notes.
+    keep_filled (review-status): rows whose decision is filled but not applied yet stay in the file."""
+    path = adjudication_path(cfg)
+    keep = ("adjudicator", "final_decision", "adjudication_note", "risk_located_at_ids", "replaced_by")
+    old = {item_key(r): r for r in read_sheet(path)} if path.exists() else {}      # filled decisions survive a rewrite
+    rows = []
+    for key, it in sorted(items.items()):
+        st = outcomes.get(key)
+        filled = keep_filled and (old.get(key, {}).get("final_decision") or "").strip()
+        if not st or ("contested" not in st.status and not filled):
+            continue
+        r, v = it["row"], st.counted
+        acc = [w for w, x in v.items() if x["decision"] == "accept"]
+        rows.append({"review_item": r["review_item"], "motif_id": r.get("motif_id", ""), "version": key[2],
+                     "context_value": r.get("context_value", ""),
+                     "based_on_incidents": r["based_on_incidents"], "name": r.get("name", ""),
+                     "risk_id": r.get("risk_id", ""), "risk_name": r.get("risk_name", ""),
+                     "linked_to": r.get("linked_to", ""), "architecture": r.get("architecture", ""),
+                     "proposed_change": r.get("proposed_change", ""), "accept": len(acc), "reject": len(v) - len(acc),
+                     "votes": "; ".join(f"{w}={x['decision']}" for w, x in sorted(v.items())),
+                     "review_notes": " | ".join(f"{w}: {x['note']}" for w, x in sorted(v.items()) if x["note"]),
+                     "risk_located_at_ids": "", "replaced_by": "", "adjudicator": "", "final_decision": "",
+                     "adjudication_note": ""})
+        prev = old.get(key)
         if prev:
-            row.update({c: prev.get(c, "") for c in ADJ_KEEP if (prev.get(c) or "").strip()})
-        rows.append(row)
+            rows[-1].update({c: prev.get(c, "") for c in keep if (prev.get(c) or "").strip()})
     if rows or path.exists():
         write_csv(path, ADJ_COLS, rows)
     return len(rows)
 
 
-def fleiss_kappa(items: dict) -> tuple[float | None, int, int]:
-    """Agreement on accept/reject among the reviewers (Fleiss' kappa), over the rows decided by the largest number of
-    reviewers. Returns (kappa or None, rows used, reviewers per row)."""
-    rows = [it["votes"] for it in items.values() if len(it["votes"]) >= 2]
-    if not rows:
-        return None, 0, 0
-    n = max(len(v) for v in rows)
-    rows = [v for v in rows if len(v) == n]
-    counts = [(sum(1 for d in v.values() if d == "accept"), sum(1 for d in v.values() if d == "reject")) for v in rows]
-    p_i = [(a * a + r * r - n) / (n * (n - 1)) for a, r in counts]
-    p_bar = sum(p_i) / len(p_i)
-    p_acc = sum(a for a, _ in counts) / (len(counts) * n)
-    p_e = p_acc ** 2 + (1 - p_acc) ** 2
-    return (None if p_e == 1 else round((p_bar - p_e) / (1 - p_e), 3)), len(rows), n
+def _merged_versions(cfg: Config, new: list[dict]) -> dict:
+    cur = accepted_mod.read_versions(cfg)
+    for r in new:
+        if not any(x["version"] == r["version"] for x in cur[r["motif_id"]]):
+            cur[r["motif_id"]].append(r)
+    return cur
 
 
-def status(cfg: Config, paths: list[Path]) -> dict:
-    items, errors = collect(paths)
-    rule, mn = review_rule(cfg)
-    adjudicated, adj_errors = read_adjudication(adjudication_path(cfg))
+def status(cfg: Config, paths: list[Path], vocab: Vocab | None = None) -> dict:
+    """Dry run: the outcome of each row if these sheets were applied now. Writes review_status.csv and
+    adjudication.csv (output/), never staging/."""
+    vocab = vocab or Vocab()
+    new, versions, items, errors = build_votes(cfg, vocab, paths, None)
+    log = accepted_mod.read_votes(cfg) + new
+    outcomes = _outcomes(cfg, log, _merged_versions(cfg, versions), items)
     rows = []
-    for k, it in sorted(items.items()):
-        out, why = resolve(it["votes"], rule, mn)
-        if out == "conflict" and k in adjudicated:
-            a = adjudicated[k]
-            out, why = a["final_decision"], f"{why}; adjudicated by {a['adjudicator']}"
-        v = it["votes"]
-        rows.append({"review_item": k[0], "motif_id": k[1], "based_on_incidents": it["row"]["based_on_incidents"],
-                     "name": it["row"].get("name", ""), "number_of_decisions": len(v),
-                     "accept": sum(1 for d in v.values() if d == "accept"),
-                     "reject": sum(1 for d in v.values() if d == "reject"), "outcome": out or "undecided",
-                     "reason": why, "reviewers": "; ".join(f"{w}={d}" for w, d in sorted(v.items()))})
+    for key, it in sorted(items.items()):
+        st = outcomes.get(key, accepted_mod.Status())
+        v = st.counted
+        rows.append({"review_item": it["row"]["review_item"], "motif_id": key[1], "version": key[2],
+                     "based_on_incidents": it["row"]["based_on_incidents"], "name": it["row"].get("name", ""),
+                     "number_of_decisions": len(v), "accept": sum(1 for x in v.values() if x["decision"] == "accept"),
+                     "reject": sum(1 for x in v.values() if x["decision"] == "reject"), "outcome": st.status,
+                     "reviewers": "; ".join(f"{w}={x['decision']}" for w, x in sorted(v.items()))})
     path = Path(cfg.path("output_dir")) / "review_status.csv"
     write_csv(path, STATUS_COLS, rows)
-    conflicts = write_adjudication(cfg, items, rule, mn) if rule == "consensus" else 0
-    kappa, k_rows, k_raters = fleiss_kappa(items)
-    no_note = sum(1 for it in items.values() for w, d in it["votes"].items() if d == "reject" and w not in it["notes"])
-    return {"file": str(path), "rule": rule, "min_reviewers": mn, "rows": len(rows),
-            "accept": sum(r["outcome"] == "accept" for r in rows), "reject": sum(r["outcome"] == "reject" for r in rows),
-            "conflict_waiting_for_adjudication": sum(r["outcome"] == "conflict" for r in rows),
-            "undecided": sum(r["outcome"] == "undecided" for r in rows),
-            "disagreements": sum(1 for r in rows if r["accept"] and r["reject"]),
+    conflicts = write_adjudication(cfg, items, outcomes, keep_filled=True)
+    kappa, k_rows, k_raters = accepted_mod.fleiss_kappa([{w: x["decision"] for w, x in st.counted.items()} for st in outcomes.values()])
+    q, theta = accepted_mod.policy(cfg)
+    no_note = sum(1 for st in outcomes.values() for x in st.counted.values() if x["decision"] == "reject" and not x["note"])
+    count = lambda s: sum(1 for r in rows if r["outcome"] == s)
+    return {"file": str(path), "min_reviewers": q, "threshold": str(theta), "rows": len(rows),
+            "accept": count(accepted_mod.ACCEPTED), "reject": count(accepted_mod.REJECTED), "contested": count(accepted_mod.CONTESTED),
+            "accepted_but_contested": count("accepted (contested)"), "pending": count(accepted_mod.PENDING),
             "adjudication_file": str(adjudication_path(cfg)) if conflicts else "",
             "fleiss_kappa": kappa, "kappa_rows": k_rows, "kappa_reviewers_per_row": k_raters,
-            "rejects_without_note": no_note, "sheet_errors": errors + adj_errors}
+            "rejects_without_note": no_note, "sheet_errors": errors}
 
 
-#  apply
 def apply(cfg: Config, review: Path | list[Path], vocab: Vocab | None = None, adjudication: Path | None = None) -> dict:
-    """Decisions -> staging. With rule consensus, rows the reviewers disagree on are applied only once the
-    adjudication file (default output/adjudication.csv) has a final_decision for them; until then they are neither
-    accepted nor excluded, and the file lists them."""
+    """Append the votes of the sheets (and of the adjudication file) to staging/review_votes.csv, store the reviewed
+    motif versions, and re-derive every accepted_* table. Errors in any sheet: nothing is written."""
     paths = [Path(p) for p in (review if isinstance(review, (list, tuple)) else [review])]
     vocab = vocab or Vocab()
-    base, ns = vocab.base, vocab.ns
-    risks = {r["nexus_id"]: r for r in read_csv(cfg.path("risks"))}
-    out_dir = Path(cfg.path("output_dir"))
-    motifs = {m["motif_key"]: m for m in read_jsonl(out_dir / "motifs.jsonl")}
-    profiles = {p["incident_id"]: p for p in read_jsonl(out_dir / "profiles.jsonl")}
-    old = accepted_mod.read_tables(cfg)
-    acc_keys = {r["identifier"] for r in old["motifs"]}
-    rule, mn = review_rule(cfg)
-    items, errors = collect(paths)
-    adj_file = Path(adjudication) if adjudication else adjudication_path(cfg)
-    adjudicated, adj_errors = read_adjudication(adj_file)
-    errors += adj_errors
-    decided, edited, by_adjudication = defaultdict(int), 0, 0
-    new_motifs, extends, kept, excluded, rejected_motifs = [], [], [], [], []
-    for k, it in sorted(items.items()):
-        outcome, _ = resolve(it["votes"], rule, mn)
-        adj = adjudicated.get(k) if outcome == "conflict" else None
-        if adj:                                              # the adjudicator's final decision replaces the votes
-            outcome, by_adjudication = adj["final_decision"], by_adjudication + 1
-        decided[outcome or "undecided"] += 1
-        item, key, inc = k
-        side = lambda d: sorted(w for w, x in it["votes"].items() if x == d)
-        names = lambda d: "; ".join(side(d) + ([f"adjudicated by {adj['adjudicator']}"] if adj else []))
-        if outcome == "reject" and item == EXTEND and inc in profiles and profiles[inc].get("url"):
-            excluded.append((key, inc, names("reject")))
-        if outcome == "reject" and item == NEW and key not in acc_keys:
-            rejected_motifs.append((key, it, adj))
-        if outcome != "accept":
-            continue
-        who = names("accept")
-        if item == NEW:
-            if key in acc_keys:
-                kept.append(key)                         
-            elif key not in motifs:
-                errors.append(f"motif {key}: unknown motif_id (not in output/motifs.jsonl)")
-            elif motifs[key]["answer"]["risk_id"] not in risks:
-                errors.append(f"motif {key}: risk {motifs[key]['answer']['risk_id']!r} not in staging/risks.csv")
-            else:
-                override = tuple((adj or {}).get("risk_located_at_ids", "").replace(",", " ").split())
-                ids, problem = _risk_location(motifs[key]["answer"], it, override)
-                if problem:
-                    errors.append(f"motif {key}: {problem}")
-                else:
-                    edited += ids != located_at(motifs[key]["answer"])
-                    new_motifs.append((motifs[key], who, ids))
-        elif item == EXTEND:
-            if key not in acc_keys and key not in {m["motif_key"] for m, *_ in new_motifs}:
-                errors.append(f"extend {key} {inc}: motif is not accepted")
-            elif inc not in profiles or not profiles[inc].get("url"):
-                errors.append(f"extend {key} {inc}: incident has no profile with a URL")
-            else:
-                extends.append((key, inc, who))
-        else:
-            errors.append(f"{key}: unknown review_item {item!r}")
+    before = accepted_mod.motif_timelines(cfg)
+    new, versions, items, errors = build_votes(cfg, vocab, paths, adjudication)
     if errors:
         raise SystemExit("apply: review sheets have errors, nothing written:\n  " + "\n  ".join(errors))
-
-    t = {k: [] for k in accepted_mod.TABLES}
-    for m, who, located in sorted(new_motifs, key=lambda x: x[0]["motif_key"]):
-        a, key = m["answer"], m["motif_key"]
-        motif_iri, arch = f"{base}motif/{key}", f"{base}motif/{key}/architecture"
-        el = lambda eid: f"{base}motif/{key}/{eid}"
-        for eid in located:                                   # manifestsAt, as accepted (possibly corrected)
-            t["manifests"].append({"motif_iri": motif_iri, "element_iri": el(eid)})
-        t["motifs"].append({"motif_iri": motif_iri, "identifier": key, "name": a["name"], "description": a["description"],
-                            "risk_iri": risks[a["risk_id"]]["iri"],
-                            "architecture_iri": arch, "architecture_name": f"{a['name']}: architecture",
-                            "architecture_description": f"{structure_text(a, mark=False)}. The risk is located at "
-                                                        f"{elements_text(a, located)}.",
-                            "model": m["model"], "model_version": m["model_version"], "prompt_sha256": m["prompt_sha256"],
-                            "run_date": m["run_date"], "reviewer": who, "accepted_at": accepted_mod.now()})
-        for e in a["elements"]:
-            t["elements"].append({"architecture_iri": arch, "element_iri": el(e["id"]), "class_iri": ns + e["class"],
-                                  "label": e.get("label", "")})
-        for f in a["flows"]:
-            t["flows"].append({"subject_iri": el(f["from"]), "predicate_iri": ns + f["relation"], "object_iri": el(f["to"])})
-        for c in a["contexts"]:
-            iri = vocab.context_iri(c)
-            t["contexts"].append({"motif_iri": motif_iri, "context_iri": iri})
-            if c["existing"] == "new":
-                t["new_contexts"].append({"context_iri": iri, "class_iri": ns + c["class"], "name": c["value"],
-                                          "description": f"{c['class']} value proposed by llm-motif (motif {key}); "
-                                                         f"reviewed with the motif."})
-        for s in a["support"]:
-            if s in profiles and profiles[s].get("url"):
-                t["sources"].append({"motif_iri": motif_iri, "source_url": profiles[s]["url"]})
-    today = dt.date.today().isoformat()
-    for key, inc, who in extends:
-        t["sources"].append({"motif_iri": f"{base}motif/{key}", "source_url": profiles[inc]["url"], "reviewer": who,
-                             "review_date": today})
-    for key, inc, who in excluded:
-        t["excluded_sources"].append({"motif_iri": f"{base}motif/{key}", "source_url": profiles[inc]["url"],
-                                      "reviewer": who, "review_date": today})
-    for key, it, adj in rejected_motifs:
-        m, row = motifs.get(key), it["row"]
-        group = (m.get("group_incident_ids") or m["answer"]["support"]) if m else row["based_on_incidents"].split()
-        rejecters = sorted(w for w, d in it["votes"].items() if d == "reject")
-        notes = [f"{w}: {it['notes'][w]}" for w in rejecters if w in it["notes"]]
-        if adj:
-            notes.append(f"adjudicator {adj['adjudicator']}: {adj.get('adjudication_note') or 'rejected'}")
-        t["excluded_motifs"].append({
-            "motif_id": key, "name": m["answer"]["name"] if m else row.get("name", ""),
-            "risk_id": m["answer"]["risk_id"] if m else row.get("risk_id", ""), "incidents": " ".join(sorted(group)),
-            "reviewer": "; ".join(rejecters + ([f"adjudicated by {adj['adjudicator']}"] if adj else [])),
-            "review_date": today, "review_note": "; ".join(notes)})
-    merged, added = accepted_mod.merge(old, t)
-    accepted_mod.write_tables(cfg, merged)
-    waiting = write_adjudication(cfg, items, rule, mn) if rule == "consensus" else 0
-    waiting -= by_adjudication
-    return {"sheets": len(paths), "rule": rule, "min_reviewers": mn, "rows": len(items),
-            "accepted": decided["accept"], "rejected": decided["reject"], "undecided": decided["undecided"],
-            "decided_by_adjudication": by_adjudication,
-            "conflicts_waiting_for_adjudication": max(waiting, 0),
-            "new_motifs": added["motifs"], "kept_already_accepted": len(kept), "new_sources": added["sources"],
-            "rejected_sources_recorded": added["excluded_sources"],
-            "rejected_motifs_recorded": added["excluded_motifs"],
-            "risk_locations_corrected_by_reviewer": edited,
-            "accepted_motifs_total": len(merged["motifs"]), "elements_added": added["elements"],
-            "flows_added": added["flows"], "new_context_values": added["new_contexts"]}
+    accepted_mod.store_versions(cfg, versions)
+    added = accepted_mod.append_votes(cfg, new)
+    derived = accepted_mod.derive(cfg, vocab)
+    log = accepted_mod.read_votes(cfg)
+    after = accepted_mod.motif_timelines(cfg, log)
+    outcomes = _outcomes(cfg, log, accepted_mod.read_versions(cfg), items)
+    waiting = write_adjudication(cfg, items, outcomes)
+    count = lambda s: sum(1 for st in outcomes.values() if st.status == s)
+    q, theta = accepted_mod.policy(cfg)
+    return {"sheets": len(paths), "min_reviewers": q, "threshold": str(theta), "votes_added": added,
+            "rows_decided": sum(1 for it in items.values() if it["votes"]),
+            "accepted": count(accepted_mod.ACCEPTED), "rejected": count(accepted_mod.REJECTED), "contested": count(accepted_mod.CONTESTED),
+            "accepted_but_contested": count("accepted (contested)"), "pending": count(accepted_mod.PENDING),
+            "decided_by_adjudication": sum(1 for st in outcomes.values() if st.adjudicator),
+            "adjudication_waiting": waiting,
+            "newly_accepted": sorted(m for m, x in after.items() if x.active and not (before.get(m) and before[m].active)),
+            "newly_deprecated": sorted(m for m, x in after.items() if not x.active and x.ever_active
+                                       and before.get(m) and before[m].active),
+            **derived}

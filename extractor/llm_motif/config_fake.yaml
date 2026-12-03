@@ -1,0 +1,67 @@
+# Mechanics test with the deterministic fake model: no API calls, own output, cache and accepted folders.
+# Nothing is written to ../../staging; delete output_fake/, cache_fake/ and staging_fake/ after a test.
+
+provider: fake           
+model: claude-sonnet-5-5       
+max_tokens: 16000              
+server_side_fallback: true     
+retries_on_invalid: 1          
+temperature: null              
+effort:
+  profile: medium              
+  abstract: high              
+
+scope:
+  sources: [aiid, avid]
+  aiid_require_gmf: true
+  avid_record_classes: ["ATLAS Case Study", "Third-party Report", "LLM Evaluation"]
+
+shortlist:
+  k_risks: 8                     
+  catalogues: [owasp, ibm, mit]
+  always_include_aiid_mit: true
+
+profile:
+  max_elements: 8
+  max_flows: 12
+  max_contexts: 6
+  max_stakeholders: 4            # affected_stakeholders per incident (recorded for review; not in the KG yet)
+  max_risks: 3
+  evidence_max_chars: 200
+
+group:
+  min_support: 2
+  min_support_flag: 3
+  specific_min_support: 3
+  specific_context_classes: [Domain, Task, DeploymentEnvironment, AutonomyLevel, RegulatoryContext]
+  max_profiles_per_call: 8
+
+affects:
+  min_support: 2             # risk -> stakeholder pairs (ak:affects) offered for review from this many incidents
+leads_to:
+  min_support: 2
+
+review:
+  min_reviewers: 1           # quorum q
+  threshold: 2/3             # θ
+
+paths:
+  incidents: ../../staging/incidents.csv
+  risks: ../../staging/risks.csv
+  prompt_profile: prompts/extract_profile.md
+  prompt_abstract: prompts/abstract_motif.md
+  schema_profile: schema/profile.schema.json
+  schema_motif: schema/motif.schema.json
+  output_dir: output_fake
+  cache_dir: cache_fake
+  accepted_dir: staging_fake
+
+pricing:
+  claude-opus-5-5:   {input: 4.00, output: 20.00}
+  claude-sonnet-5-5: {input: 2.00, output: 10.00}
+  claude-haiku-5-5:  {input: 0.10, output: 0.50}  
+
+estimate:
+  chars_per_token: 3.5
+  answer_tokens_per_call: {profile: 900, abstract: 1200}
+  thinking_tokens_per_call: {low: 300, medium: 1500, high: 3500, xhigh: 7000, max: 12000}

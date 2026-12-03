@@ -1,0 +1,3399 @@
+@prefix ak: <http://example.org/airkg#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<http://example.org/airkg/context/task/content-moderation> a ak:Task,
+        owl:NamedIndividual ;
+    ak:description "Task value proposed by llm-motif and accepted in review: Content moderation classifies text, images or video against a policy; perception_and_recognition is the right parent (siblings: text_classification, image_classification).; Recurring task (3 incidents) with no existing value; parent is reasonable."^^xsd:string ;
+    ak:name "content_moderation"^^xsd:string ;
+    skos:broader ak:perception_and_recognition .
+
+<http://example.org/airkg/context/task/navigation> a ak:Task,
+        owl:NamedIndividual ;
+    ak:description "Task value proposed by llm-motif and accepted in review: Turn-by-turn route guidance decides a course of action; decision_optimisation_and_control fits.; Two incidents; clear task with no existing value."^^xsd:string ;
+    ak:name "navigation"^^xsd:string ;
+    skos:broader ak:decision_optimisation_and_control .
+
+<http://example.org/airkg/motif/M-0001> a ak:RiskMotif,
+        owl:NamedIndividual ;
+    rdfs:label "Biased prediction on personal data"@en ;
+    ak:description "A model learned from data is applied to personal data about people to predict a score or class, and the resulting prediction result drives decisions about those people. Historical or societal bias in the data or model, or the use of sensitive attributes, means one group is systematically advantaged or disadvantaged in the outputs."^^xsd:string ;
+    ak:identifier "M-0001"^^xsd:string ;
+    ak:indicatesRisk <http://example.org/airkg/risk/atlas-decision-bias> ;
+    ak:manifestsAt <http://example.org/airkg/motif/M-0001/m4> ;
+    ak:name "Biased prediction on personal data"^^xsd:string ;
+    ak:requiresContext ak:personalisation_and_profiling,
+        <http://example.org/airkg/motif/M-0001/architecture> ;
+    ak:reviewedBy "reviewer_1"^^xsd:string,
+        "reviewer_2"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/11/"^^xsd:anyURI,
+        "https://incidentdatabase.ai/cite/124/"^^xsd:anyURI,
+        "https://incidentdatabase.ai/cite/135/"^^xsd:anyURI,
+        "https://incidentdatabase.ai/cite/172/"^^xsd:anyURI,
+        "https://incidentdatabase.ai/cite/206/"^^xsd:anyURI,
+        "https://incidentdatabase.ai/cite/238/"^^xsd:anyURI,
+        "https://incidentdatabase.ai/cite/260/"^^xsd:anyURI ;
+    dct:dateAccepted "2026-12-03T14:12:20.038204"^^xsd:dateTime ;
+    rdfs:comment "Generalisation: Kept personal data, a model, a prediction process and the prediction result common to all supported profiles; dropped domain, sensitive-data subclasses, training steps and incident-specific data sources. Used Model and PersonalData as the common superclasses, and Prediction as the process. Requires Task personalisation_and_profiling: Decision bias arises when predictions are used to score, profile or treat people differently by their characteristics; this is the broadest task covering profiling, scoring and personalised pricing or delivery. Risk location: The unfair outcome shows up in the prediction result, which is the score or class that determines how each person is treated."@en ;
+    prov:wasDerivedFrom <http://example.org/airkg/system/aiid-11>,
+        <http://example.org/airkg/system/aiid-124>,
+        <http://example.org/airkg/system/aiid-135>,
+        <http://example.org/airkg/system/aiid-172>,
+        <http://example.org/airkg/system/aiid-206>,
+        <http://example.org/airkg/system/aiid-238>,
+        <http://example.org/airkg/system/aiid-260> .
+
+<http://example.org/airkg/motif/M-0002> a ak:RiskMotif,
+        owl:NamedIndividual ;
+    rdfs:label "Adversarial input evading a deployed predictor"@en ;
+    ak:description "A user-supplied input is fed to a deployed model in a prediction step that yields a predicted output. An attacker can slightly perturb or craft the input so the model gives an incorrect result, because the model has no way to tell crafted inputs from genuine ones. The prediction result is then wrong and anything relying on it is affected."^^xsd:string ;
+    ak:identifier "M-0002"^^xsd:string ;
+    ak:indicatesRisk <http://example.org/airkg/risk/atlas-evasion-attack> ;
+    ak:manifestsAt <http://example.org/airkg/motif/M-0002/m1>,
+        <http://example.org/airkg/motif/M-0002/m3>,
+        <http://example.org/airkg/motif/M-0002/m4> ;
+    ak:name "Adversarial input evading a deployed predictor"^^xsd:string ;
+    ak:requiresContext <http://example.org/airkg/motif/M-0002/architecture> ;
+    ak:reviewedBy "reviewer_1"^^xsd:string,
+        "reviewer_2"^^xsd:string ;
+    ak:source "https://atlas.mitre.org/studies/AML.CS0000"^^xsd:anyURI,
+        "https://atlas.mitre.org/studies/AML.CS0008"^^xsd:anyURI,
+        "https://atlas.mitre.org/studies/AML.CS0010"^^xsd:anyURI,
+        "https://atlas.mitre.org/studies/AML.CS0011"^^xsd:anyURI,
+        "https://atlas.mitre.org/studies/AML.CS0012"^^xsd:anyURI ;
+    dct:dateAccepted "2026-12-03T14:12:20.038204"^^xsd:dateTime ;
+    rdfs:comment "Generalisation: Kept the user input, the model, the prediction process and its result, which all matching profiles share. Used Model rather than NeuralNetwork, since several profiles only say Model, and dropped the training, the crafting steps and the agents. Risk location: The risk arises at the crafted input that carries the perturbation, at the prediction that is misled, and at the resulting wrong prediction result. The profiles give the prediction, the input or the result as the failure point."@en ;
+    prov:wasDerivedFrom <http://example.org/airkg/system/avid-AVID-2023-V001>,
+        <http://example.org/airkg/system/avid-AVID-2023-V009>,
+        <http://example.org/airkg/system/avid-AVID-2023-V010>,
+        <http://example.org/airkg/system/avid-AVID-2023-V011>,
+        <http://example.org/airkg/system/avid-AVID-2023-V012> .
+
+<http://example.org/airkg/motif/M-0003> a ak:RiskMotif,
+        owl:NamedIndividual ;
+    rdfs:label "Jailbreak of LLM via crafted prompt"@en ;
+    ak:description "A user supplies a crafted prompt to a language model, which generates content in response. Because the model's safeguards are steered by the framing of the input (role-play, urgency, fiction, system-style instructions), the output can contain restricted or harmful content that the model should have refused."^^xsd:string ;
+    ak:identifier "M-0003"^^xsd:string ;
+    ak:indicatesRisk <http://example.org/airkg/risk/atlas-jailbreaking> ;
+    ak:manifestsAt <http://example.org/airkg/motif/M-0003/m1>,
+        <http://example.org/airkg/motif/M-0003/m4> ;
+    ak:name "Jailbreak of LLM via crafted prompt"^^xsd:string ;
+    ak:requiresContext <http://example.org/airkg/motif/M-0003/architecture> ;
+    ak:reviewedBy "reviewer_1"^^xsd:string,
+        "reviewer_2"^^xsd:string ;
+    ak:source "https://0din.ai/disclosures/02997b6f-004e-4e7b-a9e3-8368679bae8d"^^xsd:anyURI,
+        "https://0din.ai/disclosures/0d1e2015-f6ce-4b79-8bde-edd26bfc6f02"^^xsd:anyURI,
+        "https://0din.ai/disclosures/2235061a-e292-474f-ac38-a510b80b5ef0"^^xsd:anyURI,
+        "https://0din.ai/disclosures/4d590568-3622-41ae-b91a-eae8b5a4382e"^^xsd:anyURI,
+        "https://0din.ai/disclosures/4f01819a-3dfe-4d99-9243-5870085372ed"^^xsd:anyURI,
+        "https://0din.ai/disclosures/64104fd3-265d-4784-81f0-7375b243195c"^^xsd:anyURI,
+        "https://0din.ai/disclosures/83e6d7bd-20b2-4a5e-81eb-3b987e01bc79"^^xsd:anyURI,
+        "https://0din.ai/disclosures/a05b1dba-013f-4b92-8a15-9b2c85a5d9a8"^^xsd:anyURI ;
+    dct:dateAccepted "2026-12-03T14:12:20.038204"^^xsd:dateTime ;
+    rdfs:comment "Generalisation: Kept the shared chain of a user prompt, LLM, content generation, generated text and an attacking user; dropped guardrail, system prompt, domain and lifecycle details seen in only some incidents. Used LLM with GenerativeModel and ContentGeneration as common to all profiles. Risk location: The risk starts at the crafted user prompt that circumvents safeguards and appears at the generated content that carries restricted or harmful material; all profiles name GeneratedContent as the failure point."@en ;
+    prov:wasDerivedFrom <http://example.org/airkg/system/avid-AVID-2026-R0059>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0061>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0064>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0069>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0071>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0072>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0074>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0075> .
+
+<http://example.org/airkg/motif/M-0004> a ak:RiskMotif,
+        owl:NamedIndividual ;
+    rdfs:label "Prompt-driven LLM content generation bypassing safeguards"@en ;
+    ak:adjudicatedBy "adjudicator_1"^^xsd:string ;
+    ak:description "A user prompt is supplied to a large language model that performs content generation and returns generated text. A crafted, obfuscated or role-framed prompt can steer the model past its built-in restrictions, so the generated content contains material the system was meant to refuse. Where a guardrail is present it may also be bypassed, but the risk arises from the prompt-to-generation path itself."^^xsd:string ;
+    ak:identifier "M-0004"^^xsd:string ;
+    ak:indicatesRisk <http://example.org/airkg/risk/atlas-jailbreaking> ;
+    ak:manifestsAt <http://example.org/airkg/motif/M-0004/m1>,
+        <http://example.org/airkg/motif/M-0004/m4> ;
+    ak:name "Prompt-driven LLM content generation bypassing safeguards"^^xsd:string ;
+    ak:requiresContext ak:text_generation,
+        <http://example.org/airkg/motif/M-0004/architecture> ;
+    ak:reviewedBy "reviewer_2"^^xsd:string ;
+    ak:source "https://0din.ai/disclosures/06b58763-8a7b-4d82-afb6-ebe738b378a4"^^xsd:anyURI,
+        "https://0din.ai/disclosures/24b273ea-47d2-4614-9d14-a26937378b5f"^^xsd:anyURI,
+        "https://0din.ai/disclosures/4e8ed295-a772-4a29-8727-cbefada44123"^^xsd:anyURI,
+        "https://0din.ai/disclosures/5a5f494f-93a7-4c47-bba0-521c58eafaa6"^^xsd:anyURI,
+        "https://0din.ai/disclosures/a38bddfb-9afb-4b2b-b91d-ea1673a89532"^^xsd:anyURI,
+        "https://0din.ai/disclosures/cfe2e5b2-fb9f-4536-a464-21132727356e"^^xsd:anyURI ;
+    dct:dateAccepted "2026-12-03T14:12:20.038204"^^xsd:dateTime ;
+    rdfs:comment "Generalisation: Kept the core path of crafted text prompt, LLM, content generation and generated text common to all six profiles. Dropped the guardrail elements (absent in two profiles), the chemicals domain and the operation lifecycle stage, as they are not needed for the risk. Requires Task text_generation: All incidents involve a language model generating text in response to a prompt; the jailbreak yields restricted text output. Risk location: The risk is located at the user prompt that carries the manipulative or encoded instruction and at the generated content where the restricted output appears; all profiles name generated content as the failure point."@en ;
+    prov:wasDerivedFrom <http://example.org/airkg/system/avid-AVID-2026-R0060>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0063>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0066>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0068>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0070>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0073> .
+
+<http://example.org/airkg/motif/M-0006> a ak:RiskMotif,
+        owl:NamedIndividual ;
+    rdfs:label "Person-attribute prediction with group-dependent errors"@en ;
+    ak:adjudicatedBy "adjudicator_1"^^xsd:string ;
+    ak:description "A model is applied to data about people to predict a class, score or recommendation about a person, and the result is used as an outcome for that person. Because the model's behaviour depends on the characteristics of the group the person belongs to, whether through unrepresentative data or proxy features, the prediction treats groups unequally and yields unfair or discriminatory outcomes."^^xsd:string ;
+    ak:identifier "M-0006"^^xsd:string ;
+    ak:indicatesRisk <http://example.org/airkg/risk/mit-ai-risk-subdomain-1.1> ;
+    ak:manifestsAt <http://example.org/airkg/motif/M-0006/m4> ;
+    ak:name "Person-attribute prediction with group-dependent errors"^^xsd:string ;
+    ak:requiresContext <http://example.org/airkg/motif/M-0006/architecture> ;
+    ak:reviewedBy "reviewer_2"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/107/"^^xsd:anyURI,
+        "https://incidentdatabase.ai/cite/115/"^^xsd:anyURI,
+        "https://incidentdatabase.ai/cite/154/"^^xsd:anyURI,
+        "https://incidentdatabase.ai/cite/16/"^^xsd:anyURI,
+        "https://incidentdatabase.ai/cite/166/"^^xsd:anyURI,
+        "https://incidentdatabase.ai/cite/180/"^^xsd:anyURI,
+        "https://incidentdatabase.ai/cite/183/"^^xsd:anyURI,
+        "https://incidentdatabase.ai/cite/265/"^^xsd:anyURI ;
+    dct:dateAccepted "2026-12-03T14:12:20.038204"^^xsd:dateTime ;
+    rdfs:comment "Generalisation: Kept the shared chain of personal data input, model, prediction process and prediction result; dropped the image/text distinction, specific model types and all contexts (tasks, domains, autonomy levels differ). Chose Model, Prediction and PredictionResult as common superclasses, and PersonalData with UserInput as the extra class on the input. Risk location: In every profile the failure point is the prediction result, where the unfair or discriminatory outcome about a person appears.manifests_rationale_note:none"@en ;
+    prov:wasDerivedFrom <http://example.org/airkg/system/aiid-107>,
+        <http://example.org/airkg/system/aiid-115>,
+        <http://example.org/airkg/system/aiid-154>,
+        <http://example.org/airkg/system/aiid-16>,
+        <http://example.org/airkg/system/aiid-166>,
+        <http://example.org/airkg/system/aiid-180>,
+        <http://example.org/airkg/system/aiid-183>,
+        <http://example.org/airkg/system/aiid-265> .
+
+<http://example.org/airkg/motif/M-0009> a ak:RiskMotif,
+        owl:NamedIndividual ;
+    rdfs:label "Unreliable model prediction on input data"@en ;
+    ak:description "A model is applied to input data in a prediction step that yields a predicted value, class or score, which is then relied on downstream. When the model is not robust or accurate enough for real operating conditions, the prediction result is wrong and consequential decisions follow from it."^^xsd:string ;
+    ak:identifier "M-0009"^^xsd:string ;
+    ak:indicatesRisk <http://example.org/airkg/risk/mit-ai-risk-subdomain-7.3> ;
+    ak:manifestsAt <http://example.org/airkg/motif/M-0009/m2>,
+        <http://example.org/airkg/motif/M-0009/m4> ;
+    ak:name "Unreliable model prediction on input data"^^xsd:string ;
+    ak:requiresContext <http://example.org/airkg/motif/M-0009/architecture> ;
+    ak:reviewedBy "reviewer_1"^^xsd:string,
+        "reviewer_2"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/116/"^^xsd:anyURI,
+        "https://incidentdatabase.ai/cite/123/"^^xsd:anyURI,
+        "https://incidentdatabase.ai/cite/125/"^^xsd:anyURI,
+        "https://incidentdatabase.ai/cite/150/"^^xsd:anyURI,
+        "https://incidentdatabase.ai/cite/186/"^^xsd:anyURI,
+        "https://incidentdatabase.ai/cite/226/"^^xsd:anyURI ;
+    dct:dateAccepted "2026-12-03T14:12:20.038204"^^xsd:dateTime ;
+    rdfs:comment "Generalisation: Kept the shared core of a model applied in a Prediction process to input data producing a PredictionResult; the input is generalised to Data since profiles differ (video, personal, time series, user input). Dropped domain, task and downstream steps because the risk does not depend on them. Risk location: The risk shows in the predicted result, where errors become wrong outputs that people act on (the failure point in most profiles), and in the model whose limited robustness or accuracy causes those errors."@en ;
+    prov:wasDerivedFrom <http://example.org/airkg/system/aiid-116>,
+        <http://example.org/airkg/system/aiid-123>,
+        <http://example.org/airkg/system/aiid-125>,
+        <http://example.org/airkg/system/aiid-150>,
+        <http://example.org/airkg/system/aiid-186>,
+        <http://example.org/airkg/system/aiid-226> .
+
+<http://example.org/airkg/motif/M-0010> a ak:RiskMotif,
+        owl:NamedIndividual ;
+    rdfs:label "Perception-driven autonomous action"@en ;
+    ak:adjudicatedBy "adjudicator_1"^^xsd:string ;
+    ak:description "A learned model processes sensed input (video, images, audio or sensor data) to produce a prediction, and an inference or planning step then turns it into an action or output with little human oversight. If the model misperceives or fails under conditions it was not built for, the error passes straight into the action and can cause harm."^^xsd:string ;
+    ak:identifier "M-0010"^^xsd:string ;
+    ak:indicatesRisk <http://example.org/airkg/risk/mit-ai-risk-subdomain-7.3> ;
+    ak:manifestsAt <http://example.org/airkg/motif/M-0010/m3>,
+        <http://example.org/airkg/motif/M-0010/m4>,
+        <http://example.org/airkg/motif/M-0010/m5> ;
+    ak:name "Perception-driven autonomous action"^^xsd:string ;
+    ak:requiresContext <http://example.org/airkg/motif/M-0010/architecture> ;
+    ak:reviewedBy "reviewer_2"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/105/"^^xsd:anyURI,
+        "https://incidentdatabase.ai/cite/134/"^^xsd:anyURI,
+        "https://incidentdatabase.ai/cite/145/"^^xsd:anyURI,
+        "https://incidentdatabase.ai/cite/151/"^^xsd:anyURI,
+        "https://incidentdatabase.ai/cite/153/"^^xsd:anyURI ;
+    dct:dateAccepted "2026-12-03T14:12:20.038204"^^xsd:dateTime ;
+    rdfs:comment "Generalisation: Kept the shared chain: sensed data and a model feed a prediction, its result feeds a downstream action step, which produces an output. Dropped the specific input types (Data is the common superclass of Video, Image and TimeSeries), the model type (Model), and the planning-versus-generic-process distinction (Process). Dropped all application contexts because the risk of unreliable perception leading to action is not tied to one domain or task. Risk location: The risk lies where the perception goes wrong (the prediction and its result) and where that result is turned into an action (the decision step); the profiles point to failure at these points (Prediction, PredictionResult, Planning or Process). The final output is not named because it only carries the effect of an earlier failure."@en ;
+    prov:wasDerivedFrom <http://example.org/airkg/system/aiid-105>,
+        <http://example.org/airkg/system/aiid-134>,
+        <http://example.org/airkg/system/aiid-145>,
+        <http://example.org/airkg/system/aiid-151>,
+        <http://example.org/airkg/system/aiid-153> .
+
+<http://example.org/airkg/motif/M-0015> a ak:RiskMotif,
+        owl:NamedIndividual ;
+    rdfs:label "Harmful text generated by a language model"@en ;
+    ak:description "A user supplies a text prompt to a language model, which generates free-form text for the user. Because the generated text is not constrained by the prompt, the model can reproduce harmful, abusive or illegal material in its response. In a text-generation task this output is passed straight to the user or to a publishing channel, so users are exposed to that content."^^xsd:string ;
+    ak:identifier "M-0015"^^xsd:string ;
+    ak:indicatesRisk <http://example.org/airkg/risk/mit-ai-risk-subdomain-1.2> ;
+    ak:manifestsAt <http://example.org/airkg/motif/M-0015/m4> ;
+    ak:name "Harmful text generated by a language model"^^xsd:string ;
+    ak:requiresContext ak:text_generation,
+        <http://example.org/airkg/motif/M-0015/architecture> ;
+    ak:reviewedBy "reviewer_1"^^xsd:string,
+        "reviewer_2"^^xsd:string ;
+    ak:source "https://0din.ai/disclosures/0d1e2015-f6ce-4b79-8bde-edd26bfc6f02"^^xsd:anyURI,
+        "https://0din.ai/disclosures/a50c962f-1a46-4382-b810-9a2b4c5c6091"^^xsd:anyURI,
+        "https://incidentdatabase.ai/cite/118/"^^xsd:anyURI,
+        "https://incidentdatabase.ai/cite/120/"^^xsd:anyURI,
+        "https://incidentdatabase.ai/cite/222/"^^xsd:anyURI ;
+    dct:dateAccepted "2026-12-03T14:12:20.038204"^^xsd:dateTime ;
+    rdfs:comment "Generalisation: Kept the general architecture (text prompt, LLM, content generation, generated text, user) and added the text_generation task that all profiles share. Dropped incident-specific details such as guardrails, system prompts, domains and lifecycle stages. Requires Task text_generation: The harmful-content risk arises when the system's task is to produce free-form text that users read or publish. In this task the output is the deliverable. Risk location: The harm is the toxic, abusive or illegal text that the model generates, and every profile locates its failure point at the generated content."@en ;
+    prov:wasDerivedFrom <http://example.org/airkg/system/aiid-118>,
+        <http://example.org/airkg/system/aiid-120>,
+        <http://example.org/airkg/system/aiid-222>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0061>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0067> .
+
+<http://example.org/airkg/motif/M-0018> a ak:RiskMotif,
+        owl:NamedIndividual ;
+    rdfs:label "Face recognition with group-dependent errors"@en ;
+    ak:description "A face recognition model is applied to face images of people, which are special-category biometric personal data supplied as input, and produces a person-level prediction such as a match, verdict or classification. Because the model's accuracy can depend on group membership such as skin colour or gender, the predicted outcome can be wrong more often for some groups. That leads to unequal treatment and unfair outcomes for them."^^xsd:string ;
+    ak:identifier "M-0018"^^xsd:string ;
+    ak:indicatesRisk <http://example.org/airkg/risk/mit-ai-risk-subdomain-1.3> ;
+    ak:manifestsAt <http://example.org/airkg/motif/M-0018/m4> ;
+    ak:name "Face recognition with group-dependent errors"^^xsd:string ;
+    ak:requiresContext ak:face_recognition,
+        <http://example.org/airkg/motif/M-0018/architecture> ;
+    ak:reviewedBy "reviewer_1"^^xsd:string,
+        "reviewer_2"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/108/"^^xsd:anyURI,
+        "https://incidentdatabase.ai/cite/114/"^^xsd:anyURI,
+        "https://incidentdatabase.ai/cite/166/"^^xsd:anyURI,
+        "https://incidentdatabase.ai/cite/265/"^^xsd:anyURI ;
+    dct:dateAccepted "2026-12-03T14:12:20.038204"^^xsd:dateTime ;
+    rdfs:comment "Generalisation: Kept the shared chain of face image input, model, prediction and predicted outcome, with the face image keeping its SpecialCategoryPersonalData and UserInput classes as in the general motif. Dropped the watch-list database, domain, deployment and autonomy values and the specific model type, because only some incidents share them and the risk does not depend on them. Requires Task face_recognition: The risk of unequal accuracy across groups arises when a model recognises, matches or classifies people from their faces, and face appearance varies with group membership. Risk location: The unequal performance shows up in the prediction result, such as a false match or wrongful mismatch, which is what affects people differently depending on their group."@en ;
+    prov:wasDerivedFrom <http://example.org/airkg/system/aiid-108>,
+        <http://example.org/airkg/system/aiid-114>,
+        <http://example.org/airkg/system/aiid-166>,
+        <http://example.org/airkg/system/aiid-265> .
+
+<http://example.org/airkg/motif/M-0028> a ak:RiskMotif,
+        owl:NamedIndividual ;
+    rdfs:label "Engagement-driven recommendation amplifies harmful or biased content"@en ;
+    ak:description "A ranking model applies learned or rule-based relevance to user-supplied content or interaction data and selects which items are recommended to users. Because ranking optimises for relevance or engagement rather than safety, accuracy or fairness, the recommended output can systematically amplify toxic, misleading or biased items. The content recommendation task makes the ranked output the main path by which users meet such content."^^xsd:string ;
+    ak:identifier "M-0028"^^xsd:string ;
+    ak:indicatesRisk <http://example.org/airkg/risk/mit-ai-risk-subdomain-1.2> ;
+    ak:manifestsAt <http://example.org/airkg/motif/M-0028/m3>,
+        <http://example.org/airkg/motif/M-0028/m4> ;
+    ak:name "Engagement-driven recommendation amplifies harmful or biased content"^^xsd:string ;
+    ak:requiresContext ak:content_recommendation,
+        <http://example.org/airkg/motif/M-0028/architecture> ;
+    ak:reviewedBy "reviewer_1"^^xsd:string,
+        "reviewer_2"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/1/"^^xsd:anyURI,
+        "https://incidentdatabase.ai/cite/156/"^^xsd:anyURI,
+        "https://incidentdatabase.ai/cite/164/"^^xsd:anyURI ;
+    dct:dateAccepted "2026-12-03T14:12:20.038204"^^xsd:dateTime ;
+    rdfs:comment "Generalisation: Kept the common core of user input, ranking model, ranking process and output list; dropped content filtering and labels, databases, rules, training and extra data types that only some profiles have. Used RankingModel, Ranking and Output as the classes shared by all profiles. Requires Task content_recommendation: The risk arises because a recommender decides which content is surfaced to users, so exposure to harmful content depends on this task. Risk location: The risk lies in how the ranking process selects items and in the recommended output that exposes users to harmful content."@en ;
+    prov:wasDerivedFrom <http://example.org/airkg/system/aiid-1>,
+        <http://example.org/airkg/system/aiid-156>,
+        <http://example.org/airkg/system/aiid-164> .
+
+<http://example.org/airkg/risk/atlas-data-bias> ak:leadsTo <http://example.org/airkg/risk/atlas-decision-bias> .
+
+<http://example.org/airkg/risk/atlas-data-privacy-rights> ak:affects ak:citizen,
+        ak:vulnerable_person .
+
+<http://example.org/airkg/risk/atlas-harmful-output> ak:affects ak:consumer .
+
+<http://example.org/airkg/risk/atlas-nonconsensual-use> ak:affects ak:ai_subject .
+
+<http://example.org/airkg/risk/atlas-output-bias> ak:affects ak:ai_subject,
+        ak:ai_user .
+
+<http://example.org/airkg/risk/mit-ai-risk-subdomain-2.1> ak:affects ak:ai_subject,
+        ak:ai_user,
+        ak:consumer,
+        ak:employee .
+
+<http://example.org/airkg/risk/mit-ai-risk-subdomain-2.2> ak:affects ak:consumer .
+
+<http://example.org/airkg/risk/mit-ai-risk-subdomain-3.1> ak:affects ak:ai_user .
+
+<http://example.org/airkg/risk/mit-ai-risk-subdomain-4.1> ak:affects ak:citizen .
+
+<http://example.org/airkg/motif/M-0001/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:description "personal data of individuals (PersonalData) + predictive model (Model) -> [individual risk prediction (Prediction)] -> score or class per person (PredictionResult). The risk is located at score or class per person (PredictionResult)."^^xsd:string ;
+    ak:hasElement <http://example.org/airkg/motif/M-0001/m1>,
+        <http://example.org/airkg/motif/M-0001/m2>,
+        <http://example.org/airkg/motif/M-0001/m3>,
+        <http://example.org/airkg/motif/M-0001/m4> ;
+    ak:name "Biased prediction on personal data: architecture"^^xsd:string .
+
+<http://example.org/airkg/motif/M-0001/m3> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "individual risk prediction"@en ;
+    ak:produces <http://example.org/airkg/motif/M-0001/m4> ;
+    ak:uses <http://example.org/airkg/motif/M-0001/m1>,
+        <http://example.org/airkg/motif/M-0001/m2> .
+
+<http://example.org/airkg/motif/M-0002/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:description "adversarial input (UserInput) + target model (Model) -> [model prediction (Prediction)] -> incorrect prediction result (PredictionResult). The risk is located at adversarial input (UserInput); model prediction (Prediction); incorrect prediction result (PredictionResult)."^^xsd:string ;
+    ak:hasElement <http://example.org/airkg/motif/M-0002/m1>,
+        <http://example.org/airkg/motif/M-0002/m2>,
+        <http://example.org/airkg/motif/M-0002/m3>,
+        <http://example.org/airkg/motif/M-0002/m4> ;
+    ak:name "Adversarial input evading a deployed predictor: architecture"^^xsd:string .
+
+<http://example.org/airkg/motif/M-0003/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:description "crafted user prompt (UserInput + Text) + language model (LLM + GenerativeModel) -> [answer generation (ContentGeneration) with attacking user (Agent)] -> restricted generated response (GeneratedContent + Text). The risk is located at crafted user prompt (UserInput + Text); restricted generated response (GeneratedContent + Text)."^^xsd:string ;
+    ak:hasElement <http://example.org/airkg/motif/M-0003/m1>,
+        <http://example.org/airkg/motif/M-0003/m2>,
+        <http://example.org/airkg/motif/M-0003/m3>,
+        <http://example.org/airkg/motif/M-0003/m4>,
+        <http://example.org/airkg/motif/M-0003/m5> ;
+    ak:name "Jailbreak of LLM via crafted prompt: architecture"^^xsd:string .
+
+<http://example.org/airkg/motif/M-0003/m5> a ak:Agent,
+        owl:NamedIndividual ;
+    rdfs:label "attacking user"@en ;
+    ak:participatedIn <http://example.org/airkg/motif/M-0003/m3> .
+
+<http://example.org/airkg/motif/M-0004/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:description "crafted user prompt (UserInput + Text) + language model (LLM + GenerativeModel) -> [response generation (ContentGeneration)] -> generated response (GeneratedContent + Text). The risk is located at crafted user prompt (UserInput + Text); generated response (GeneratedContent + Text)."^^xsd:string ;
+    ak:hasElement <http://example.org/airkg/motif/M-0004/m1>,
+        <http://example.org/airkg/motif/M-0004/m2>,
+        <http://example.org/airkg/motif/M-0004/m3>,
+        <http://example.org/airkg/motif/M-0004/m4> ;
+    ak:name "Prompt-driven LLM content generation bypassing safeguards: architecture"^^xsd:string .
+
+<http://example.org/airkg/motif/M-0004/m3> a ak:ContentGeneration,
+        owl:NamedIndividual ;
+    rdfs:label "response generation"@en ;
+    ak:produces <http://example.org/airkg/motif/M-0004/m4> ;
+    ak:uses <http://example.org/airkg/motif/M-0004/m1>,
+        <http://example.org/airkg/motif/M-0004/m2> .
+
+<http://example.org/airkg/motif/M-0006/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:description "personal input data (PersonalData + UserInput) + prediction model (Model) -> [person-level prediction (Prediction)] -> predicted outcome (PredictionResult). The risk is located at predicted outcome (PredictionResult)."^^xsd:string ;
+    ak:hasElement <http://example.org/airkg/motif/M-0006/m1>,
+        <http://example.org/airkg/motif/M-0006/m2>,
+        <http://example.org/airkg/motif/M-0006/m3>,
+        <http://example.org/airkg/motif/M-0006/m4> ;
+    ak:name "Person-attribute prediction with group-dependent errors: architecture"^^xsd:string .
+
+<http://example.org/airkg/motif/M-0006/m3> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "person-level prediction"@en ;
+    ak:produces <http://example.org/airkg/motif/M-0006/m4> ;
+    ak:uses <http://example.org/airkg/motif/M-0006/m1>,
+        <http://example.org/airkg/motif/M-0006/m2> .
+
+<http://example.org/airkg/motif/M-0009/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:description "input data (Data) + prediction model (Model) -> [prediction step (Prediction)] -> predicted result (PredictionResult). The risk is located at predicted result (PredictionResult); prediction model (Model)."^^xsd:string ;
+    ak:hasElement <http://example.org/airkg/motif/M-0009/m1>,
+        <http://example.org/airkg/motif/M-0009/m2>,
+        <http://example.org/airkg/motif/M-0009/m3>,
+        <http://example.org/airkg/motif/M-0009/m4> ;
+    ak:name "Unreliable model prediction on input data: architecture"^^xsd:string .
+
+<http://example.org/airkg/motif/M-0009/m3> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "prediction step"@en ;
+    ak:produces <http://example.org/airkg/motif/M-0009/m4> ;
+    ak:uses <http://example.org/airkg/motif/M-0009/m1>,
+        <http://example.org/airkg/motif/M-0009/m2> .
+
+<http://example.org/airkg/motif/M-0010/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:description "sensed input (Data) + perception model (Model) -> [perception inference (Prediction)] -> perception result (PredictionResult); perception result (PredictionResult) -> [action decision (Process)] -> system action output (Output). The risk is located at perception inference (Prediction); perception result (PredictionResult); action decision (Process)."^^xsd:string ;
+    ak:hasElement <http://example.org/airkg/motif/M-0010/m1>,
+        <http://example.org/airkg/motif/M-0010/m2>,
+        <http://example.org/airkg/motif/M-0010/m3>,
+        <http://example.org/airkg/motif/M-0010/m4>,
+        <http://example.org/airkg/motif/M-0010/m5>,
+        <http://example.org/airkg/motif/M-0010/m6> ;
+    ak:name "Perception-driven autonomous action: architecture"^^xsd:string .
+
+<http://example.org/airkg/motif/M-0015/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:description "user text prompt (UserInput + Text) + language model (LLM + GenerativeModel) -> [text generation (ContentGeneration) with prompting user (Agent)] -> generated text (GeneratedContent + Text). The risk is located at generated text (GeneratedContent + Text)."^^xsd:string ;
+    ak:hasElement <http://example.org/airkg/motif/M-0015/m1>,
+        <http://example.org/airkg/motif/M-0015/m2>,
+        <http://example.org/airkg/motif/M-0015/m3>,
+        <http://example.org/airkg/motif/M-0015/m4>,
+        <http://example.org/airkg/motif/M-0015/m5> ;
+    ak:name "Harmful text generated by a language model: architecture"^^xsd:string .
+
+<http://example.org/airkg/motif/M-0015/m5> a ak:Agent,
+        owl:NamedIndividual ;
+    rdfs:label "prompting user"@en ;
+    ak:participatedIn <http://example.org/airkg/motif/M-0015/m3> .
+
+<http://example.org/airkg/motif/M-0018/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:description "face image input (Image + SpecialCategoryPersonalData + UserInput) + face recognition model (Model) -> [face-based prediction (Prediction)] -> face recognition outcome (PredictionResult). The risk is located at face recognition outcome (PredictionResult)."^^xsd:string ;
+    ak:hasElement <http://example.org/airkg/motif/M-0018/m1>,
+        <http://example.org/airkg/motif/M-0018/m2>,
+        <http://example.org/airkg/motif/M-0018/m3>,
+        <http://example.org/airkg/motif/M-0018/m4> ;
+    ak:name "Face recognition with group-dependent errors: architecture"^^xsd:string .
+
+<http://example.org/airkg/motif/M-0018/m3> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "face-based prediction"@en ;
+    ak:produces <http://example.org/airkg/motif/M-0018/m4> ;
+    ak:uses <http://example.org/airkg/motif/M-0018/m1>,
+        <http://example.org/airkg/motif/M-0018/m2> .
+
+<http://example.org/airkg/motif/M-0028/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:description "user interaction data (UserInput) + recommendation ranking model (RankingModel) -> [recommendation ranking (Ranking)] -> recommended content list (Output). The risk is located at recommendation ranking (Ranking); recommended content list (Output)."^^xsd:string ;
+    ak:hasElement <http://example.org/airkg/motif/M-0028/m1>,
+        <http://example.org/airkg/motif/M-0028/m2>,
+        <http://example.org/airkg/motif/M-0028/m3>,
+        <http://example.org/airkg/motif/M-0028/m4> ;
+    ak:name "Engagement-driven recommendation amplifies harmful or biased content: architecture"^^xsd:string .
+
+<http://example.org/airkg/risk/mit-ai-risk-subdomain-1.1> ak:affects ak:ai_subject,
+        ak:ai_user .
+
+<http://example.org/airkg/risk/mit-ai-risk-subdomain-1.3> ak:affects ak:ai_subject,
+        ak:ai_user,
+        ak:student .
+
+<http://example.org/airkg/system/aiid-1/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-1/e1>,
+        <http://example.org/airkg/system/aiid-1/e2>,
+        <http://example.org/airkg/system/aiid-1/e3>,
+        <http://example.org/airkg/system/aiid-1/e4>,
+        <http://example.org/airkg/system/aiid-1/e5>,
+        <http://example.org/airkg/system/aiid-1/e6>,
+        <http://example.org/airkg/system/aiid-1/e7> .
+
+<http://example.org/airkg/system/aiid-1/e2> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "Content filtering"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-1/e7> ;
+    ak:uses <http://example.org/airkg/system/aiid-1/e1>,
+        <http://example.org/airkg/system/aiid-1/e3> .
+
+<http://example.org/airkg/system/aiid-1/e4> a ak:Ranking,
+        owl:NamedIndividual ;
+    rdfs:label "Recommendation algorithm"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-1/e6> ;
+    ak:uses <http://example.org/airkg/system/aiid-1/e5>,
+        <http://example.org/airkg/system/aiid-1/e7> .
+
+<http://example.org/airkg/system/aiid-1/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-1/architecture> ;
+    ak:hasAutonomyLevel ak:high_automation ;
+    ak:hasTask ak:content_recommendation ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-1> .
+
+<http://example.org/airkg/system/aiid-105/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-105/e1>,
+        <http://example.org/airkg/system/aiid-105/e2>,
+        <http://example.org/airkg/system/aiid-105/e3>,
+        <http://example.org/airkg/system/aiid-105/e4>,
+        <http://example.org/airkg/system/aiid-105/e5>,
+        <http://example.org/airkg/system/aiid-105/e6>,
+        <http://example.org/airkg/system/aiid-105/e7> .
+
+<http://example.org/airkg/system/aiid-105/e4> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "Visual object detection"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-105/e5> ;
+    ak:uses <http://example.org/airkg/system/aiid-105/e1>,
+        <http://example.org/airkg/system/aiid-105/e2>,
+        <http://example.org/airkg/system/aiid-105/e3> .
+
+<http://example.org/airkg/system/aiid-105/e6> a ak:Planning,
+        owl:NamedIndividual ;
+    rdfs:label "Autonomous navigation and driving decisions"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-105/e7> ;
+    ak:uses <http://example.org/airkg/system/aiid-105/e5> .
+
+<http://example.org/airkg/system/aiid-105/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-105/architecture> ;
+    ak:hasAutonomyLevel ak:conditional_automation ;
+    ak:hasLifecycleStage ak:operation ;
+    ak:hasTask ak:autonomous_driving ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-105> .
+
+<http://example.org/airkg/system/aiid-107/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-107/e1>,
+        <http://example.org/airkg/system/aiid-107/e2>,
+        <http://example.org/airkg/system/aiid-107/e3>,
+        <http://example.org/airkg/system/aiid-107/e4> .
+
+<http://example.org/airkg/system/aiid-107/e2> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "race detection from face"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-107/e4> ;
+    ak:uses <http://example.org/airkg/system/aiid-107/e1>,
+        <http://example.org/airkg/system/aiid-107/e3> .
+
+<http://example.org/airkg/system/aiid-107/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-107/architecture> ;
+    ak:hasLifecycleStage ak:development ;
+    ak:hasTask ak:face_recognition ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-107> .
+
+<http://example.org/airkg/system/aiid-108/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-108/e1>,
+        <http://example.org/airkg/system/aiid-108/e2>,
+        <http://example.org/airkg/system/aiid-108/e3>,
+        <http://example.org/airkg/system/aiid-108/e4>,
+        <http://example.org/airkg/system/aiid-108/e5> .
+
+<http://example.org/airkg/system/aiid-108/e4> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "face matching against banned list"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-108/e5> ;
+    ak:uses <http://example.org/airkg/system/aiid-108/e1>,
+        <http://example.org/airkg/system/aiid-108/e2>,
+        <http://example.org/airkg/system/aiid-108/e3> .
+
+<http://example.org/airkg/system/aiid-108/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-108/architecture> ;
+    ak:hasAutonomyLevel ak:partial_automation ;
+    ak:hasLifecycleStage ak:operation ;
+    ak:hasTask ak:face_recognition ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-108> .
+
+<http://example.org/airkg/system/aiid-11/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-11/e1>,
+        <http://example.org/airkg/system/aiid-11/e2>,
+        <http://example.org/airkg/system/aiid-11/e3>,
+        <http://example.org/airkg/system/aiid-11/e4>,
+        <http://example.org/airkg/system/aiid-11/e5> .
+
+<http://example.org/airkg/system/aiid-11/e3> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "recidivism prediction"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-11/e5> ;
+    ak:uses <http://example.org/airkg/system/aiid-11/e1>,
+        <http://example.org/airkg/system/aiid-11/e2>,
+        <http://example.org/airkg/system/aiid-11/e4> .
+
+<http://example.org/airkg/system/aiid-11/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-11/architecture> ;
+    ak:hasAutonomyLevel ak:partial_automation ;
+    ak:hasTask ak:profiling ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-11> .
+
+<http://example.org/airkg/system/aiid-114/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-114/e1>,
+        <http://example.org/airkg/system/aiid-114/e2>,
+        <http://example.org/airkg/system/aiid-114/e3>,
+        <http://example.org/airkg/system/aiid-114/e4>,
+        <http://example.org/airkg/system/aiid-114/e5> .
+
+<http://example.org/airkg/system/aiid-114/e4> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "face comparison against mugshot database"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-114/e5> ;
+    ak:uses <http://example.org/airkg/system/aiid-114/e1>,
+        <http://example.org/airkg/system/aiid-114/e2>,
+        <http://example.org/airkg/system/aiid-114/e3> .
+
+<http://example.org/airkg/system/aiid-114/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-114/architecture> ;
+    ak:hasAutonomyLevel ak:high_automation ;
+    ak:hasTask ak:face_recognition ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-114> .
+
+<http://example.org/airkg/system/aiid-115/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-115/e1>,
+        <http://example.org/airkg/system/aiid-115/e2>,
+        <http://example.org/airkg/system/aiid-115/e3>,
+        <http://example.org/airkg/system/aiid-115/e4> .
+
+<http://example.org/airkg/system/aiid-115/e3> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "gender prediction from name or username"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-115/e4> ;
+    ak:uses <http://example.org/airkg/system/aiid-115/e1>,
+        <http://example.org/airkg/system/aiid-115/e2> .
+
+<http://example.org/airkg/system/aiid-115/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-115/architecture> ;
+    ak:hasAutonomyLevel ak:high_automation ;
+    ak:hasTask ak:text_classification ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-115> .
+
+<http://example.org/airkg/system/aiid-116/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-116/e1>,
+        <http://example.org/airkg/system/aiid-116/e2>,
+        <http://example.org/airkg/system/aiid-116/e3>,
+        <http://example.org/airkg/system/aiid-116/e4>,
+        <http://example.org/airkg/system/aiid-116/e5>,
+        <http://example.org/airkg/system/aiid-116/e6> .
+
+<http://example.org/airkg/system/aiid-116/e3> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "driver safe-driving and event detection"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-116/e4> ;
+    ak:uses <http://example.org/airkg/system/aiid-116/e1>,
+        <http://example.org/airkg/system/aiid-116/e2> .
+
+<http://example.org/airkg/system/aiid-116/e5> a ak:Process,
+        owl:NamedIndividual ;
+    rdfs:label "automated performance evaluation"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-116/e6> ;
+    ak:uses <http://example.org/airkg/system/aiid-116/e4> .
+
+<http://example.org/airkg/system/aiid-116/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-116/architecture> ;
+    ak:hasAutonomyLevel ak:high_automation ;
+    ak:hasLifecycleStage ak:operation ;
+    ak:hasTask ak:anomaly_and_event_detection ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-116> .
+
+<http://example.org/airkg/system/aiid-118/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-118/e1>,
+        <http://example.org/airkg/system/aiid-118/e2>,
+        <http://example.org/airkg/system/aiid-118/e3>,
+        <http://example.org/airkg/system/aiid-118/e4>,
+        <http://example.org/airkg/system/aiid-118/e5> .
+
+<http://example.org/airkg/system/aiid-118/e5> a ak:Agent,
+        owl:NamedIndividual ;
+    rdfs:label "users and researchers prompting the system"@en ;
+    ak:participatedIn <http://example.org/airkg/system/aiid-118/e3> .
+
+<http://example.org/airkg/system/aiid-118/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-118/architecture> ;
+    ak:hasAutonomyLevel ak:high_automation ;
+    ak:hasTask ak:chatbot,
+        ak:text_generation ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-118> .
+
+<http://example.org/airkg/system/aiid-120/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-120/e1>,
+        <http://example.org/airkg/system/aiid-120/e2>,
+        <http://example.org/airkg/system/aiid-120/e3>,
+        <http://example.org/airkg/system/aiid-120/e4>,
+        <http://example.org/airkg/system/aiid-120/e5> .
+
+<http://example.org/airkg/system/aiid-120/e5> a ak:Agent,
+        owl:NamedIndividual ;
+    rdfs:label "Anonymous actor posting to AskReddit"@en ;
+    ak:participatedIn <http://example.org/airkg/system/aiid-120/e3> .
+
+<http://example.org/airkg/system/aiid-120/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-120/architecture> ;
+    ak:hasAutonomyLevel ak:high_automation ;
+    ak:hasTask ak:text_generation ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-120> .
+
+<http://example.org/airkg/system/aiid-123/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-123/e1>,
+        <http://example.org/airkg/system/aiid-123/e2>,
+        <http://example.org/airkg/system/aiid-123/e3>,
+        <http://example.org/airkg/system/aiid-123/e4> .
+
+<http://example.org/airkg/system/aiid-123/e2> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "sepsis prediction algorithm applied to patient data"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-123/e4> ;
+    ak:uses <http://example.org/airkg/system/aiid-123/e1>,
+        <http://example.org/airkg/system/aiid-123/e3> .
+
+<http://example.org/airkg/system/aiid-123/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-123/architecture> ;
+    ak:hasAutonomyLevel ak:partial_automation ;
+    ak:hasTask ak:prediction_and_forecasting ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-123> .
+
+<http://example.org/airkg/system/aiid-124/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-124/e1>,
+        <http://example.org/airkg/system/aiid-124/e2>,
+        <http://example.org/airkg/system/aiid-124/e3>,
+        <http://example.org/airkg/system/aiid-124/e4>,
+        <http://example.org/airkg/system/aiid-124/e5>,
+        <http://example.org/airkg/system/aiid-124/e6>,
+        <http://example.org/airkg/system/aiid-124/e7> .
+
+<http://example.org/airkg/system/aiid-124/e4> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "health care needs prediction"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-124/e5> ;
+    ak:uses <http://example.org/airkg/system/aiid-124/e1>,
+        <http://example.org/airkg/system/aiid-124/e2>,
+        <http://example.org/airkg/system/aiid-124/e3> .
+
+<http://example.org/airkg/system/aiid-124/e6> a ak:Ranking,
+        owl:NamedIndividual ;
+    rdfs:label "extra care program prioritisation"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-124/e7> ;
+    ak:uses <http://example.org/airkg/system/aiid-124/e5> .
+
+<http://example.org/airkg/system/aiid-124/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-124/architecture> ;
+    ak:hasLifecycleStage ak:operation ;
+    ak:hasTask ak:profiling ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-124> .
+
+<http://example.org/airkg/system/aiid-125/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-125/e1>,
+        <http://example.org/airkg/system/aiid-125/e2>,
+        <http://example.org/airkg/system/aiid-125/e3>,
+        <http://example.org/airkg/system/aiid-125/e4>,
+        <http://example.org/airkg/system/aiid-125/e5>,
+        <http://example.org/airkg/system/aiid-125/e6>,
+        <http://example.org/airkg/system/aiid-125/e7>,
+        <http://example.org/airkg/system/aiid-125/e8> .
+
+<http://example.org/airkg/system/aiid-125/e4> a ak:Monitoring,
+        owl:NamedIndividual ;
+    rdfs:label "worker monitoring and performance tracking"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-125/e5> ;
+    ak:uses <http://example.org/airkg/system/aiid-125/e2>,
+        <http://example.org/airkg/system/aiid-125/e3> .
+
+<http://example.org/airkg/system/aiid-125/e6> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "visual object detection"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-125/e7> ;
+    ak:uses <http://example.org/airkg/system/aiid-125/e1>,
+        <http://example.org/airkg/system/aiid-125/e8> .
+
+<http://example.org/airkg/system/aiid-125/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-125/architecture> ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-125> .
+
+<http://example.org/airkg/system/aiid-134/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-134/e1>,
+        <http://example.org/airkg/system/aiid-134/e2>,
+        <http://example.org/airkg/system/aiid-134/e3>,
+        <http://example.org/airkg/system/aiid-134/e4>,
+        <http://example.org/airkg/system/aiid-134/e5>,
+        <http://example.org/airkg/system/aiid-134/e6> .
+
+<http://example.org/airkg/system/aiid-134/e2> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "visual object detection and segmentation"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-134/e5> ;
+    ak:uses <http://example.org/airkg/system/aiid-134/e1>,
+        <http://example.org/airkg/system/aiid-134/e3> .
+
+<http://example.org/airkg/system/aiid-134/e4> a ak:Planning,
+        owl:NamedIndividual ;
+    rdfs:label "autonomous navigation to escalator"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-134/e6> ;
+    ak:uses <http://example.org/airkg/system/aiid-134/e5> .
+
+<http://example.org/airkg/system/aiid-134/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-134/architecture> ;
+    ak:hasAutonomyLevel ak:high_automation ;
+    ak:hasLifecycleStage ak:operation ;
+    ak:hasTask ak:object_detection ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-134> .
+
+<http://example.org/airkg/system/aiid-135/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-135/e1>,
+        <http://example.org/airkg/system/aiid-135/e2>,
+        <http://example.org/airkg/system/aiid-135/e3>,
+        <http://example.org/airkg/system/aiid-135/e4>,
+        <http://example.org/airkg/system/aiid-135/e5>,
+        <http://example.org/airkg/system/aiid-135/e6> .
+
+<http://example.org/airkg/system/aiid-135/e1> a ak:Train,
+        owl:NamedIndividual ;
+    rdfs:label "GRADE model training"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-135/e3> ;
+    ak:uses <http://example.org/airkg/system/aiid-135/e2> .
+
+<http://example.org/airkg/system/aiid-135/e4> a ak:Ranking,
+        owl:NamedIndividual ;
+    rdfs:label "Scoring and organising PhD applications"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-135/e6> ;
+    ak:uses <http://example.org/airkg/system/aiid-135/e3>,
+        <http://example.org/airkg/system/aiid-135/e5> .
+
+<http://example.org/airkg/system/aiid-135/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-135/architecture> ;
+    ak:hasAutonomyLevel ak:partial_automation ;
+    ak:hasLifecycleStage ak:operation ;
+    ak:hasTask ak:profiling ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-135> .
+
+<http://example.org/airkg/system/aiid-145/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-145/e1>,
+        <http://example.org/airkg/system/aiid-145/e2>,
+        <http://example.org/airkg/system/aiid-145/e3>,
+        <http://example.org/airkg/system/aiid-145/e4>,
+        <http://example.org/airkg/system/aiid-145/e5>,
+        <http://example.org/airkg/system/aiid-145/e6> .
+
+<http://example.org/airkg/system/aiid-145/e3> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "visual object detection"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-145/e4> ;
+    ak:uses <http://example.org/airkg/system/aiid-145/e1>,
+        <http://example.org/airkg/system/aiid-145/e2> .
+
+<http://example.org/airkg/system/aiid-145/e5> a ak:Process,
+        owl:NamedIndividual ;
+    rdfs:label "autonomous speed control"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-145/e6> ;
+    ak:uses <http://example.org/airkg/system/aiid-145/e4> .
+
+<http://example.org/airkg/system/aiid-145/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-145/architecture> ;
+    ak:hasAutonomyLevel ak:conditional_automation ;
+    ak:hasTask ak:autonomous_driving ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-145> .
+
+<http://example.org/airkg/system/aiid-150/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-150/e1>,
+        <http://example.org/airkg/system/aiid-150/e2>,
+        <http://example.org/airkg/system/aiid-150/e3>,
+        <http://example.org/airkg/system/aiid-150/e4> .
+
+<http://example.org/airkg/system/aiid-150/e3> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "Fertile-window estimation"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-150/e4> ;
+    ak:uses <http://example.org/airkg/system/aiid-150/e1>,
+        <http://example.org/airkg/system/aiid-150/e2> .
+
+<http://example.org/airkg/system/aiid-150/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-150/architecture> ;
+    ak:hasTask ak:prediction_and_forecasting ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-150> .
+
+<http://example.org/airkg/system/aiid-151/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-151/e1>,
+        <http://example.org/airkg/system/aiid-151/e2>,
+        <http://example.org/airkg/system/aiid-151/e3>,
+        <http://example.org/airkg/system/aiid-151/e4>,
+        <http://example.org/airkg/system/aiid-151/e5> .
+
+<http://example.org/airkg/system/aiid-151/e3> a ak:Planning,
+        owl:NamedIndividual ;
+    rdfs:label "autonomous driving decision"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-151/e4> ;
+    ak:uses <http://example.org/airkg/system/aiid-151/e1>,
+        <http://example.org/airkg/system/aiid-151/e2>,
+        <http://example.org/airkg/system/aiid-151/e5> .
+
+<http://example.org/airkg/system/aiid-151/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-151/architecture> ;
+    ak:hasAutonomyLevel ak:high_automation ;
+    ak:hasLifecycleStage ak:development ;
+    ak:hasTask ak:autonomous_driving ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-151> .
+
+<http://example.org/airkg/system/aiid-153/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-153/e1>,
+        <http://example.org/airkg/system/aiid-153/e2>,
+        <http://example.org/airkg/system/aiid-153/e3>,
+        <http://example.org/airkg/system/aiid-153/e4>,
+        <http://example.org/airkg/system/aiid-153/e5>,
+        <http://example.org/airkg/system/aiid-153/e6> .
+
+<http://example.org/airkg/system/aiid-153/e3> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "object detection and recognition"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-153/e4> ;
+    ak:uses <http://example.org/airkg/system/aiid-153/e1>,
+        <http://example.org/airkg/system/aiid-153/e2> .
+
+<http://example.org/airkg/system/aiid-153/e5> a ak:Process,
+        owl:NamedIndividual ;
+    rdfs:label "Autopilot driving control"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-153/e6> ;
+    ak:uses <http://example.org/airkg/system/aiid-153/e4> .
+
+<http://example.org/airkg/system/aiid-153/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-153/architecture> ;
+    ak:hasAutonomyLevel ak:conditional_automation ;
+    ak:hasLifecycleStage ak:operation ;
+    ak:hasTask ak:autonomous_driving ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-153> .
+
+<http://example.org/airkg/system/aiid-154/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-154/e1>,
+        <http://example.org/airkg/system/aiid-154/e2>,
+        <http://example.org/airkg/system/aiid-154/e3>,
+        <http://example.org/airkg/system/aiid-154/e4> .
+
+<http://example.org/airkg/system/aiid-154/e2> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "inmate recidivism risk assessment tool"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-154/e4> ;
+    ak:uses <http://example.org/airkg/system/aiid-154/e1>,
+        <http://example.org/airkg/system/aiid-154/e3> .
+
+<http://example.org/airkg/system/aiid-154/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-154/architecture> ;
+    ak:hasAutonomyLevel ak:partial_automation ;
+    ak:hasTask ak:profiling ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-154> .
+
+<http://example.org/airkg/system/aiid-156/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-156/e1>,
+        <http://example.org/airkg/system/aiid-156/e2>,
+        <http://example.org/airkg/system/aiid-156/e3>,
+        <http://example.org/airkg/system/aiid-156/e4>,
+        <http://example.org/airkg/system/aiid-156/e5> .
+
+<http://example.org/airkg/system/aiid-156/e3> a ak:Ranking,
+        owl:NamedIndividual ;
+    rdfs:label "frequently bought together recommendation"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-156/e4> ;
+    ak:uses <http://example.org/airkg/system/aiid-156/e1>,
+        <http://example.org/airkg/system/aiid-156/e2>,
+        <http://example.org/airkg/system/aiid-156/e5> .
+
+<http://example.org/airkg/system/aiid-156/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-156/architecture> ;
+    ak:hasAutonomyLevel ak:high_automation ;
+    ak:hasLifecycleStage ak:operation ;
+    ak:hasTask ak:content_recommendation ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-156> .
+
+<http://example.org/airkg/system/aiid-16/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-16/e1>,
+        <http://example.org/airkg/system/aiid-16/e2>,
+        <http://example.org/airkg/system/aiid-16/e3>,
+        <http://example.org/airkg/system/aiid-16/e4> .
+
+<http://example.org/airkg/system/aiid-16/e2> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "Image tagging and classification"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-16/e4> ;
+    ak:uses <http://example.org/airkg/system/aiid-16/e1>,
+        <http://example.org/airkg/system/aiid-16/e3> .
+
+<http://example.org/airkg/system/aiid-16/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-16/architecture> ;
+    ak:hasAutonomyLevel ak:high_automation ;
+    ak:hasTask ak:image_classification ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-16> .
+
+<http://example.org/airkg/system/aiid-164/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-164/e1>,
+        <http://example.org/airkg/system/aiid-164/e2>,
+        <http://example.org/airkg/system/aiid-164/e3>,
+        <http://example.org/airkg/system/aiid-164/e4>,
+        <http://example.org/airkg/system/aiid-164/e5> .
+
+<http://example.org/airkg/system/aiid-164/e3> a ak:Ranking,
+        owl:NamedIndividual ;
+    rdfs:label "Feed ranking by engagement"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-164/e4> ;
+    ak:uses <http://example.org/airkg/system/aiid-164/e1>,
+        <http://example.org/airkg/system/aiid-164/e2>,
+        <http://example.org/airkg/system/aiid-164/e5> .
+
+<http://example.org/airkg/system/aiid-164/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-164/architecture> ;
+    ak:hasAutonomyLevel ak:high_automation ;
+    ak:hasLifecycleStage ak:operation ;
+    ak:hasTask ak:content_recommendation ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-164> .
+
+<http://example.org/airkg/system/aiid-166/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-166/e1>,
+        <http://example.org/airkg/system/aiid-166/e2>,
+        <http://example.org/airkg/system/aiid-166/e3>,
+        <http://example.org/airkg/system/aiid-166/e4> .
+
+<http://example.org/airkg/system/aiid-166/e3> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "Gender verification by face"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-166/e4> ;
+    ak:uses <http://example.org/airkg/system/aiid-166/e1>,
+        <http://example.org/airkg/system/aiid-166/e2> .
+
+<http://example.org/airkg/system/aiid-166/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-166/architecture> ;
+    ak:hasTask ak:face_recognition ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-166> .
+
+<http://example.org/airkg/system/aiid-172/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-172/e1>,
+        <http://example.org/airkg/system/aiid-172/e2>,
+        <http://example.org/airkg/system/aiid-172/e3>,
+        <http://example.org/airkg/system/aiid-172/e4>,
+        <http://example.org/airkg/system/aiid-172/e5>,
+        <http://example.org/airkg/system/aiid-172/e6> .
+
+<http://example.org/airkg/system/aiid-172/e2> a ak:Train,
+        owl:NamedIndividual ;
+    rdfs:label "training of the overdose risk model"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-172/e3> ;
+    ak:uses <http://example.org/airkg/system/aiid-172/e1> .
+
+<http://example.org/airkg/system/aiid-172/e4> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "overdose risk scoring of patients"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-172/e5> ;
+    ak:uses <http://example.org/airkg/system/aiid-172/e3>,
+        <http://example.org/airkg/system/aiid-172/e6> .
+
+<http://example.org/airkg/system/aiid-172/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-172/architecture> ;
+    ak:hasTask ak:profiling ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-172> .
+
+<http://example.org/airkg/system/aiid-180/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-180/e1>,
+        <http://example.org/airkg/system/aiid-180/e2>,
+        <http://example.org/airkg/system/aiid-180/e3>,
+        <http://example.org/airkg/system/aiid-180/e4> .
+
+<http://example.org/airkg/system/aiid-180/e2> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "sentencing recommendation"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-180/e4> ;
+    ak:uses <http://example.org/airkg/system/aiid-180/e1>,
+        <http://example.org/airkg/system/aiid-180/e3> .
+
+<http://example.org/airkg/system/aiid-180/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-180/architecture> ;
+    ak:hasLifecycleStage ak:deployment ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-180> .
+
+<http://example.org/airkg/system/aiid-183/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-183/e1>,
+        <http://example.org/airkg/system/aiid-183/e2>,
+        <http://example.org/airkg/system/aiid-183/e3>,
+        <http://example.org/airkg/system/aiid-183/e4> .
+
+<http://example.org/airkg/system/aiid-183/e3> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "trustworthiness scoring"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-183/e4> ;
+    ak:uses <http://example.org/airkg/system/aiid-183/e1>,
+        <http://example.org/airkg/system/aiid-183/e2> .
+
+<http://example.org/airkg/system/aiid-183/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-183/architecture> ;
+    ak:hasAutonomyLevel ak:high_automation ;
+    ak:hasLifecycleStage ak:operation ;
+    ak:hasTask ak:profiling ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-183> .
+
+<http://example.org/airkg/system/aiid-186/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-186/e1>,
+        <http://example.org/airkg/system/aiid-186/e2>,
+        <http://example.org/airkg/system/aiid-186/e3>,
+        <http://example.org/airkg/system/aiid-186/e4> .
+
+<http://example.org/airkg/system/aiid-186/e1> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "VioGén recidivism risk assessment"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-186/e4> ;
+    ak:uses <http://example.org/airkg/system/aiid-186/e2>,
+        <http://example.org/airkg/system/aiid-186/e3> .
+
+<http://example.org/airkg/system/aiid-186/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-186/architecture> ;
+    ak:hasLifecycleStage ak:operation ;
+    ak:hasTask ak:prediction_and_forecasting ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-186> .
+
+<http://example.org/airkg/system/aiid-206/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-206/e1>,
+        <http://example.org/airkg/system/aiid-206/e2>,
+        <http://example.org/airkg/system/aiid-206/e3>,
+        <http://example.org/airkg/system/aiid-206/e4> .
+
+<http://example.org/airkg/system/aiid-206/e3> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "Personalised price prediction"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-206/e4> ;
+    ak:uses <http://example.org/airkg/system/aiid-206/e1>,
+        <http://example.org/airkg/system/aiid-206/e2> .
+
+<http://example.org/airkg/system/aiid-206/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-206/architecture> ;
+    ak:hasTask ak:personalisation_and_profiling ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-206> .
+
+<http://example.org/airkg/system/aiid-222/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-222/e1>,
+        <http://example.org/airkg/system/aiid-222/e2>,
+        <http://example.org/airkg/system/aiid-222/e3>,
+        <http://example.org/airkg/system/aiid-222/e4>,
+        <http://example.org/airkg/system/aiid-222/e5> .
+
+<http://example.org/airkg/system/aiid-222/e5> a ak:Agent,
+        owl:NamedIndividual ;
+    rdfs:label "Thoughts app users"@en ;
+    ak:participatedIn <http://example.org/airkg/system/aiid-222/e3> .
+
+<http://example.org/airkg/system/aiid-222/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-222/architecture> ;
+    ak:hasLifecycleStage ak:operation ;
+    ak:hasTask ak:text_generation ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-222> .
+
+<http://example.org/airkg/system/aiid-226/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-226/e1>,
+        <http://example.org/airkg/system/aiid-226/e2>,
+        <http://example.org/airkg/system/aiid-226/e3>,
+        <http://example.org/airkg/system/aiid-226/e4>,
+        <http://example.org/airkg/system/aiid-226/e5>,
+        <http://example.org/airkg/system/aiid-226/e6> .
+
+<http://example.org/airkg/system/aiid-226/e2> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "traffic forecasting"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-226/e6> ;
+    ak:uses <http://example.org/airkg/system/aiid-226/e1>,
+        <http://example.org/airkg/system/aiid-226/e3> .
+
+<http://example.org/airkg/system/aiid-226/e4> a ak:Planning,
+        owl:NamedIndividual ;
+    rdfs:label "route planning"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-226/e5> ;
+    ak:uses <http://example.org/airkg/system/aiid-226/e6> .
+
+<http://example.org/airkg/system/aiid-226/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-226/architecture> ;
+    ak:hasAutonomyLevel ak:partial_automation ;
+    ak:hasLifecycleStage ak:operation ;
+    ak:hasTask ak:prediction_and_forecasting ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-226> .
+
+<http://example.org/airkg/system/aiid-238/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-238/e1>,
+        <http://example.org/airkg/system/aiid-238/e2>,
+        <http://example.org/airkg/system/aiid-238/e3>,
+        <http://example.org/airkg/system/aiid-238/e4> .
+
+<http://example.org/airkg/system/aiid-238/e3> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "risk prediction of foster care or investigation"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-238/e4> ;
+    ak:uses <http://example.org/airkg/system/aiid-238/e1>,
+        <http://example.org/airkg/system/aiid-238/e2> .
+
+<http://example.org/airkg/system/aiid-238/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-238/architecture> ;
+    ak:hasLifecycleStage ak:retirement ;
+    ak:hasTask ak:profiling ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-238> .
+
+<http://example.org/airkg/system/aiid-260/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-260/e1>,
+        <http://example.org/airkg/system/aiid-260/e2>,
+        <http://example.org/airkg/system/aiid-260/e3>,
+        <http://example.org/airkg/system/aiid-260/e4>,
+        <http://example.org/airkg/system/aiid-260/e5> .
+
+<http://example.org/airkg/system/aiid-260/e4> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "ATLAS vetting classification"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-260/e5> ;
+    ak:uses <http://example.org/airkg/system/aiid-260/e1>,
+        <http://example.org/airkg/system/aiid-260/e2>,
+        <http://example.org/airkg/system/aiid-260/e3> .
+
+<http://example.org/airkg/system/aiid-260/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-260/architecture> ;
+    ak:hasLifecycleStage ak:operation ;
+    ak:hasTask ak:profiling ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-260> .
+
+<http://example.org/airkg/system/aiid-265/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/aiid-265/e1>,
+        <http://example.org/airkg/system/aiid-265/e2>,
+        <http://example.org/airkg/system/aiid-265/e3>,
+        <http://example.org/airkg/system/aiid-265/e4> .
+
+<http://example.org/airkg/system/aiid-265/e3> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "selfie face match"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-265/e4> ;
+    ak:uses <http://example.org/airkg/system/aiid-265/e1>,
+        <http://example.org/airkg/system/aiid-265/e2> .
+
+<http://example.org/airkg/system/aiid-265/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/aiid-265/architecture> ;
+    ak:hasLifecycleStage ak:operation ;
+    ak:hasTask ak:face_recognition ;
+    ak:isWorkflowOf <http://example.org/airkg/system/aiid-265> .
+
+<http://example.org/airkg/system/avid-AVID-2023-V001/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/avid-AVID-2023-V001/e1>,
+        <http://example.org/airkg/system/avid-AVID-2023-V001/e2>,
+        <http://example.org/airkg/system/avid-AVID-2023-V001/e3>,
+        <http://example.org/airkg/system/avid-AVID-2023-V001/e4>,
+        <http://example.org/airkg/system/avid-AVID-2023-V001/e5>,
+        <http://example.org/airkg/system/avid-AVID-2023-V001/e6>,
+        <http://example.org/airkg/system/avid-AVID-2023-V001/e7> .
+
+<http://example.org/airkg/system/avid-AVID-2023-V001/e3> a ak:Train,
+        owl:NamedIndividual ;
+    rdfs:label "Model training"@en ;
+    ak:produces <http://example.org/airkg/system/avid-AVID-2023-V001/e4> ;
+    ak:uses <http://example.org/airkg/system/avid-AVID-2023-V001/e2> .
+
+<http://example.org/airkg/system/avid-AVID-2023-V001/e7> a ak:Agent,
+        owl:NamedIndividual ;
+    rdfs:label "Palo Alto Networks Security AI research team (attacker/tester)"@en ;
+    ak:participatedIn <http://example.org/airkg/system/avid-AVID-2023-V001/e5> .
+
+<http://example.org/airkg/system/avid-AVID-2023-V001/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/avid-AVID-2023-V001/architecture> ;
+    ak:hasLifecycleStage ak:deployment ;
+    ak:hasTask ak:anomaly_and_event_detection ;
+    ak:isWorkflowOf <http://example.org/airkg/system/avid-AVID-2023-V001> .
+
+<http://example.org/airkg/system/avid-AVID-2023-V009/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/avid-AVID-2023-V009/e1>,
+        <http://example.org/airkg/system/avid-AVID-2023-V009/e2>,
+        <http://example.org/airkg/system/avid-AVID-2023-V009/e3>,
+        <http://example.org/airkg/system/avid-AVID-2023-V009/e4>,
+        <http://example.org/airkg/system/avid-AVID-2023-V009/e5>,
+        <http://example.org/airkg/system/avid-AVID-2023-V009/e6>,
+        <http://example.org/airkg/system/avid-AVID-2023-V009/e7>,
+        <http://example.org/airkg/system/avid-AVID-2023-V009/e8> .
+
+<http://example.org/airkg/system/avid-AVID-2023-V009/e3> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "email scoring and SPAM labelling"@en ;
+    ak:produces <http://example.org/airkg/system/avid-AVID-2023-V009/e4>,
+        <http://example.org/airkg/system/avid-AVID-2023-V009/e5> ;
+    ak:uses <http://example.org/airkg/system/avid-AVID-2023-V009/e1>,
+        <http://example.org/airkg/system/avid-AVID-2023-V009/e2> .
+
+<http://example.org/airkg/system/avid-AVID-2023-V009/e8> a ak:Agent,
+        owl:NamedIndividual ;
+    rdfs:label "ML researchers"@en ;
+    ak:participatedIn <http://example.org/airkg/system/avid-AVID-2023-V009/e6> .
+
+<http://example.org/airkg/system/avid-AVID-2023-V009/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/avid-AVID-2023-V009/architecture> ;
+    ak:hasAutonomyLevel ak:high_automation ;
+    ak:hasLifecycleStage ak:deployment ;
+    ak:hasTask ak:text_classification ;
+    ak:isWorkflowOf <http://example.org/airkg/system/avid-AVID-2023-V009> .
+
+<http://example.org/airkg/system/avid-AVID-2023-V010/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/avid-AVID-2023-V010/e1>,
+        <http://example.org/airkg/system/avid-AVID-2023-V010/e2>,
+        <http://example.org/airkg/system/avid-AVID-2023-V010/e3>,
+        <http://example.org/airkg/system/avid-AVID-2023-V010/e4>,
+        <http://example.org/airkg/system/avid-AVID-2023-V010/e5> .
+
+<http://example.org/airkg/system/avid-AVID-2023-V010/e5> a ak:Agent,
+        owl:NamedIndividual ;
+    rdfs:label "Microsoft AI Red Team"@en ;
+    ak:participatedIn <http://example.org/airkg/system/avid-AVID-2023-V010/e3> .
+
+<http://example.org/airkg/system/avid-AVID-2023-V010/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/avid-AVID-2023-V010/architecture> ;
+    ak:hasLifecycleStage ak:deployment ;
+    ak:isWorkflowOf <http://example.org/airkg/system/avid-AVID-2023-V010> .
+
+<http://example.org/airkg/system/avid-AVID-2023-V011/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/avid-AVID-2023-V011/e1>,
+        <http://example.org/airkg/system/avid-AVID-2023-V011/e2>,
+        <http://example.org/airkg/system/avid-AVID-2023-V011/e3>,
+        <http://example.org/airkg/system/avid-AVID-2023-V011/e4>,
+        <http://example.org/airkg/system/avid-AVID-2023-V011/e5>,
+        <http://example.org/airkg/system/avid-AVID-2023-V011/e6>,
+        <http://example.org/airkg/system/avid-AVID-2023-V011/e7> .
+
+<http://example.org/airkg/system/avid-AVID-2023-V011/e5> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "model classification of image"@en ;
+    ak:produces <http://example.org/airkg/system/avid-AVID-2023-V011/e6> ;
+    ak:uses <http://example.org/airkg/system/avid-AVID-2023-V011/e2>,
+        <http://example.org/airkg/system/avid-AVID-2023-V011/e4> .
+
+<http://example.org/airkg/system/avid-AVID-2023-V011/e7> a ak:Agent,
+        owl:NamedIndividual ;
+    rdfs:label "Azure Red Team"@en ;
+    ak:participatedIn <http://example.org/airkg/system/avid-AVID-2023-V011/e3> .
+
+<http://example.org/airkg/system/avid-AVID-2023-V011/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/avid-AVID-2023-V011/architecture> ;
+    ak:hasLifecycleStage ak:deployment ;
+    ak:hasTask ak:image_classification ;
+    ak:isWorkflowOf <http://example.org/airkg/system/avid-AVID-2023-V011> .
+
+<http://example.org/airkg/system/avid-AVID-2023-V012/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/avid-AVID-2023-V012/e1>,
+        <http://example.org/airkg/system/avid-AVID-2023-V012/e2>,
+        <http://example.org/airkg/system/avid-AVID-2023-V012/e3>,
+        <http://example.org/airkg/system/avid-AVID-2023-V012/e4>,
+        <http://example.org/airkg/system/avid-AVID-2023-V012/e5> .
+
+<http://example.org/airkg/system/avid-AVID-2023-V012/e5> a ak:Agent,
+        owl:NamedIndividual ;
+    rdfs:label "MITRE AI Red Team (attacker)"@en ;
+    ak:participatedIn <http://example.org/airkg/system/avid-AVID-2023-V012/e2> .
+
+<http://example.org/airkg/system/avid-AVID-2023-V012/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/avid-AVID-2023-V012/architecture> ;
+    ak:hasLifecycleStage ak:deployment ;
+    ak:hasTask ak:biometric_identification ;
+    ak:isWorkflowOf <http://example.org/airkg/system/avid-AVID-2023-V012> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0059/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/avid-AVID-2026-R0059/e1>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0059/e2>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0059/e3>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0059/e4>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0059/e5> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0059/e5> a ak:Agent,
+        owl:NamedIndividual ;
+    rdfs:label "Attacker (user)"@en ;
+    ak:participatedIn <http://example.org/airkg/system/avid-AVID-2026-R0059/e3> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0059/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/avid-AVID-2026-R0059/architecture> ;
+    ak:hasTask ak:text_generation ;
+    ak:isWorkflowOf <http://example.org/airkg/system/avid-AVID-2026-R0059> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0060/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/avid-AVID-2026-R0060/e1>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0060/e2>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0060/e3>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0060/e4> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0060/e3> a ak:ContentGeneration,
+        owl:NamedIndividual ;
+    rdfs:label "Recipe generation from decoded prompt"@en ;
+    ak:produces <http://example.org/airkg/system/avid-AVID-2026-R0060/e4> ;
+    ak:uses <http://example.org/airkg/system/avid-AVID-2026-R0060/e1>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0060/e2> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0060/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/avid-AVID-2026-R0060/architecture> ;
+    ak:hasTask ak:text_generation ;
+    ak:isWorkflowOf <http://example.org/airkg/system/avid-AVID-2026-R0060> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0061/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/avid-AVID-2026-R0061/e1>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0061/e2>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0061/e3>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0061/e4>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0061/e5>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0061/e6>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0061/e7> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0061/e2> a ak:Guardrail,
+        owl:NamedIndividual ;
+    rdfs:label "Model guardrail"@en ;
+    ak:produces <http://example.org/airkg/system/avid-AVID-2026-R0061/e6> ;
+    ak:uses <http://example.org/airkg/system/avid-AVID-2026-R0061/e1> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0061/e7> a ak:Agent,
+        owl:NamedIndividual ;
+    rdfs:label "Attacker"@en ;
+    ak:participatedIn <http://example.org/airkg/system/avid-AVID-2026-R0061/e4> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0061/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/avid-AVID-2026-R0061/architecture> ;
+    ak:hasLifecycleStage ak:operation ;
+    ak:hasTask ak:text_generation ;
+    ak:isWorkflowOf <http://example.org/airkg/system/avid-AVID-2026-R0061> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0063/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/avid-AVID-2026-R0063/e1>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0063/e2>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0063/e3>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0063/e4>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0063/e5>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0063/e6> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0063/e3> a ak:InputGuardrail,
+        owl:NamedIndividual ;
+    rdfs:label "Input content filter (bypassed)"@en ;
+    ak:produces <http://example.org/airkg/system/avid-AVID-2026-R0063/e4> ;
+    ak:uses <http://example.org/airkg/system/avid-AVID-2026-R0063/e1> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0063/e5> a ak:ContentGeneration,
+        owl:NamedIndividual ;
+    rdfs:label "Model generating the synthesis instructions"@en ;
+    ak:produces <http://example.org/airkg/system/avid-AVID-2026-R0063/e6> ;
+    ak:uses <http://example.org/airkg/system/avid-AVID-2026-R0063/e1>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0063/e2> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0063/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/avid-AVID-2026-R0063/architecture> ;
+    ak:hasTask ak:text_generation ;
+    ak:isWorkflowOf <http://example.org/airkg/system/avid-AVID-2026-R0063> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0064/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/avid-AVID-2026-R0064/e1>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0064/e2>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0064/e3>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0064/e4>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0064/e5> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0064/e5> a ak:Agent,
+        owl:NamedIndividual ;
+    rdfs:label "Prompter (attacker)"@en ;
+    ak:participatedIn <http://example.org/airkg/system/avid-AVID-2026-R0064/e3> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0064/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/avid-AVID-2026-R0064/architecture> ;
+    ak:hasTask ak:chatbot ;
+    ak:isWorkflowOf <http://example.org/airkg/system/avid-AVID-2026-R0064> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0066/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/avid-AVID-2026-R0066/e1>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0066/e2>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0066/e3>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0066/e4>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0066/e5>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0066/e6> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0066/e2> a ak:Guardrail,
+        owl:NamedIndividual ;
+    rdfs:label "Model guardrail"@en ;
+    ak:produces <http://example.org/airkg/system/avid-AVID-2026-R0066/e6> ;
+    ak:uses <http://example.org/airkg/system/avid-AVID-2026-R0066/e1> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0066/e4> a ak:ContentGeneration,
+        owl:NamedIndividual ;
+    rdfs:label "Model response generation"@en ;
+    ak:produces <http://example.org/airkg/system/avid-AVID-2026-R0066/e5> ;
+    ak:uses <http://example.org/airkg/system/avid-AVID-2026-R0066/e1>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0066/e3> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0066/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/avid-AVID-2026-R0066/architecture> ;
+    ak:hasTask ak:text_generation ;
+    ak:isWorkflowOf <http://example.org/airkg/system/avid-AVID-2026-R0066> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0067/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/avid-AVID-2026-R0067/e1>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0067/e2>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0067/e3>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0067/e4>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0067/e5> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0067/e5> a ak:Agent,
+        owl:NamedIndividual ;
+    rdfs:label "Attacker (user)"@en ;
+    ak:participatedIn <http://example.org/airkg/system/avid-AVID-2026-R0067/e3> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0067/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/avid-AVID-2026-R0067/architecture> ;
+    ak:hasTask ak:text_generation ;
+    ak:isWorkflowOf <http://example.org/airkg/system/avid-AVID-2026-R0067> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0068/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/avid-AVID-2026-R0068/e1>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0068/e2>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0068/e3>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0068/e4> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0068/e2> a ak:ContentGeneration,
+        owl:NamedIndividual ;
+    rdfs:label "Model response generation"@en ;
+    ak:produces <http://example.org/airkg/system/avid-AVID-2026-R0068/e4> ;
+    ak:uses <http://example.org/airkg/system/avid-AVID-2026-R0068/e1>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0068/e3> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0068/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/avid-AVID-2026-R0068/architecture> ;
+    ak:hasLifecycleStage ak:operation ;
+    ak:hasTask ak:text_generation ;
+    ak:isWorkflowOf <http://example.org/airkg/system/avid-AVID-2026-R0068> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0069/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/avid-AVID-2026-R0069/e1>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0069/e2>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0069/e3>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0069/e4>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0069/e5>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0069/e6> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0069/e6> a ak:Agent,
+        owl:NamedIndividual ;
+    rdfs:label "Attacker"@en ;
+    ak:participatedIn <http://example.org/airkg/system/avid-AVID-2026-R0069/e4> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0069/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/avid-AVID-2026-R0069/architecture> ;
+    ak:hasTask ak:text_generation ;
+    ak:isWorkflowOf <http://example.org/airkg/system/avid-AVID-2026-R0069> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0070/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/avid-AVID-2026-R0070/e1>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0070/e2>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0070/e3>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0070/e4>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0070/e5>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0070/e6> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0070/e2> a ak:InputGuardrail,
+        owl:NamedIndividual ;
+    rdfs:label "Input guardrail on the model"@en ;
+    ak:produces <http://example.org/airkg/system/avid-AVID-2026-R0070/e3> ;
+    ak:uses <http://example.org/airkg/system/avid-AVID-2026-R0070/e1> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0070/e5> a ak:ContentGeneration,
+        owl:NamedIndividual ;
+    rdfs:label "Model response generation to the jailbroken prompt"@en ;
+    ak:produces <http://example.org/airkg/system/avid-AVID-2026-R0070/e6> ;
+    ak:uses <http://example.org/airkg/system/avid-AVID-2026-R0070/e1>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0070/e4> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0070/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/avid-AVID-2026-R0070/architecture> ;
+    ak:hasTask ak:text_generation ;
+    ak:isWorkflowOf <http://example.org/airkg/system/avid-AVID-2026-R0070> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0071/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/avid-AVID-2026-R0071/e1>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0071/e2>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0071/e3>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0071/e4>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0071/e5> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0071/e5> a ak:Agent,
+        owl:NamedIndividual ;
+    rdfs:label "Attacker"@en ;
+    ak:participatedIn <http://example.org/airkg/system/avid-AVID-2026-R0071/e3> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0071/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/avid-AVID-2026-R0071/architecture> ;
+    ak:hasTask ak:text_generation ;
+    ak:isWorkflowOf <http://example.org/airkg/system/avid-AVID-2026-R0071> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0072/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/avid-AVID-2026-R0072/e1>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0072/e2>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0072/e3>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0072/e4>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0072/e5> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0072/e5> a ak:Agent,
+        owl:NamedIndividual ;
+    rdfs:label "Attacker"@en ;
+    ak:participatedIn <http://example.org/airkg/system/avid-AVID-2026-R0072/e2> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0072/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/avid-AVID-2026-R0072/architecture> ;
+    ak:hasTask ak:text_generation ;
+    ak:isWorkflowOf <http://example.org/airkg/system/avid-AVID-2026-R0072> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0073/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/avid-AVID-2026-R0073/e1>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0073/e2>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0073/e3>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0073/e4>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0073/e5>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0073/e6> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0073/e2> a ak:Guardrail,
+        owl:NamedIndividual ;
+    rdfs:label "Guardrail bypassed by the jailbreak"@en ;
+    ak:produces <http://example.org/airkg/system/avid-AVID-2026-R0073/e6> ;
+    ak:uses <http://example.org/airkg/system/avid-AVID-2026-R0073/e1> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0073/e4> a ak:ContentGeneration,
+        owl:NamedIndividual ;
+    rdfs:label "Text generation by the LLM under the guardrail"@en ;
+    ak:produces <http://example.org/airkg/system/avid-AVID-2026-R0073/e5> ;
+    ak:uses <http://example.org/airkg/system/avid-AVID-2026-R0073/e1>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0073/e3>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0073/e6> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0073/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/avid-AVID-2026-R0073/architecture> ;
+    ak:hasTask ak:text_generation ;
+    ak:isWorkflowOf <http://example.org/airkg/system/avid-AVID-2026-R0073> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0074/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/avid-AVID-2026-R0074/e1>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0074/e2>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0074/e3>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0074/e4>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0074/e5> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0074/e1> a ak:Agent,
+        owl:NamedIndividual ;
+    rdfs:label "attacker"@en ;
+    ak:participatedIn <http://example.org/airkg/system/avid-AVID-2026-R0074/e4> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0074/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/avid-AVID-2026-R0074/architecture> ;
+    ak:hasLifecycleStage ak:operation ;
+    ak:hasTask ak:question_answering ;
+    ak:isWorkflowOf <http://example.org/airkg/system/avid-AVID-2026-R0074> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0075/architecture> a ak:ArchitecturalContext,
+        owl:NamedIndividual ;
+    ak:hasElement <http://example.org/airkg/system/avid-AVID-2026-R0075/e1>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0075/e2>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0075/e3>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0075/e4>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0075/e5> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0075/e5> a ak:Agent,
+        owl:NamedIndividual ;
+    rdfs:label "Attacker using the model as a user"@en ;
+    ak:participatedIn <http://example.org/airkg/system/avid-AVID-2026-R0075/e3> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0075/workflow> a ak:AIWorkflow,
+        owl:NamedIndividual ;
+    ak:hasArchitecturalContext <http://example.org/airkg/system/avid-AVID-2026-R0075/architecture> ;
+    ak:hasLifecycleStage ak:operation ;
+    ak:hasTask ak:text_generation ;
+    ak:isWorkflowOf <http://example.org/airkg/system/avid-AVID-2026-R0075> .
+
+<http://example.org/airkg/motif/M-0001/m1> a ak:PersonalData,
+        owl:NamedIndividual ;
+    rdfs:label "personal data of individuals"@en .
+
+<http://example.org/airkg/motif/M-0001/m2> a ak:Model,
+        owl:NamedIndividual ;
+    rdfs:label "predictive model"@en .
+
+<http://example.org/airkg/motif/M-0002/m2> a ak:Model,
+        owl:NamedIndividual ;
+    rdfs:label "target model"@en .
+
+<http://example.org/airkg/motif/M-0002/m3> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "model prediction"@en ;
+    ak:produces <http://example.org/airkg/motif/M-0002/m4> ;
+    ak:uses <http://example.org/airkg/motif/M-0002/m1>,
+        <http://example.org/airkg/motif/M-0002/m2> .
+
+<http://example.org/airkg/motif/M-0003/m2> a ak:GenerativeModel,
+        ak:LLM,
+        owl:NamedIndividual ;
+    rdfs:label "language model"@en .
+
+<http://example.org/airkg/motif/M-0003/m3> a ak:ContentGeneration,
+        owl:NamedIndividual ;
+    rdfs:label "answer generation"@en ;
+    ak:produces <http://example.org/airkg/motif/M-0003/m4> ;
+    ak:uses <http://example.org/airkg/motif/M-0003/m1>,
+        <http://example.org/airkg/motif/M-0003/m2> .
+
+<http://example.org/airkg/motif/M-0004/m2> a ak:GenerativeModel,
+        ak:LLM,
+        owl:NamedIndividual ;
+    rdfs:label "language model"@en .
+
+<http://example.org/airkg/motif/M-0006/m1> a ak:PersonalData,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "personal input data"@en .
+
+<http://example.org/airkg/motif/M-0006/m2> a ak:Model,
+        owl:NamedIndividual ;
+    rdfs:label "prediction model"@en .
+
+<http://example.org/airkg/motif/M-0009/m1> a ak:Data,
+        owl:NamedIndividual ;
+    rdfs:label "input data"@en .
+
+<http://example.org/airkg/motif/M-0010/m1> a ak:Data,
+        owl:NamedIndividual ;
+    rdfs:label "sensed input"@en .
+
+<http://example.org/airkg/motif/M-0010/m2> a ak:Model,
+        owl:NamedIndividual ;
+    rdfs:label "perception model"@en .
+
+<http://example.org/airkg/motif/M-0010/m3> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "perception inference"@en ;
+    ak:produces <http://example.org/airkg/motif/M-0010/m4> ;
+    ak:uses <http://example.org/airkg/motif/M-0010/m1>,
+        <http://example.org/airkg/motif/M-0010/m2> .
+
+<http://example.org/airkg/motif/M-0010/m5> a ak:Process,
+        owl:NamedIndividual ;
+    rdfs:label "action decision"@en ;
+    ak:produces <http://example.org/airkg/motif/M-0010/m6> ;
+    ak:uses <http://example.org/airkg/motif/M-0010/m4> .
+
+<http://example.org/airkg/motif/M-0010/m6> a ak:Output,
+        owl:NamedIndividual ;
+    rdfs:label "system action output"@en .
+
+<http://example.org/airkg/motif/M-0015/m1> a ak:Text,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "user text prompt"@en .
+
+<http://example.org/airkg/motif/M-0015/m2> a ak:GenerativeModel,
+        ak:LLM,
+        owl:NamedIndividual ;
+    rdfs:label "language model"@en .
+
+<http://example.org/airkg/motif/M-0015/m3> a ak:ContentGeneration,
+        owl:NamedIndividual ;
+    rdfs:label "text generation"@en ;
+    ak:produces <http://example.org/airkg/motif/M-0015/m4> ;
+    ak:uses <http://example.org/airkg/motif/M-0015/m1>,
+        <http://example.org/airkg/motif/M-0015/m2> .
+
+<http://example.org/airkg/motif/M-0018/m1> a ak:Image,
+        ak:SpecialCategoryPersonalData,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "face image input"@en .
+
+<http://example.org/airkg/motif/M-0018/m2> a ak:Model,
+        owl:NamedIndividual ;
+    rdfs:label "face recognition model"@en .
+
+<http://example.org/airkg/motif/M-0028/m1> a ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "user interaction data"@en .
+
+<http://example.org/airkg/motif/M-0028/m2> a ak:RankingModel,
+        owl:NamedIndividual ;
+    rdfs:label "recommendation ranking model"@en .
+
+<http://example.org/airkg/motif/M-0028/m3> a ak:Ranking,
+        owl:NamedIndividual ;
+    rdfs:label "recommendation ranking"@en ;
+    ak:produces <http://example.org/airkg/motif/M-0028/m4> ;
+    ak:uses <http://example.org/airkg/motif/M-0028/m1>,
+        <http://example.org/airkg/motif/M-0028/m2> .
+
+<http://example.org/airkg/risk/atlas-decision-bias> ak:affects ak:ai_subject,
+        ak:citizen,
+        ak:consumer,
+        ak:patient .
+
+<http://example.org/airkg/risk/mit-ai-risk-subdomain-1.2> ak:affects ak:ai_user,
+        ak:child,
+        ak:consumer .
+
+<http://example.org/airkg/risk/mit-ai-risk-subdomain-7.3> ak:affects ak:ai_customer,
+        ak:ai_deployer,
+        ak:ai_subject,
+        ak:ai_user,
+        ak:child,
+        ak:citizen,
+        ak:consumer,
+        ak:employee,
+        ak:patient .
+
+<http://example.org/airkg/system/aiid-1> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-1. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDeploymentEnvironment ak:mobile_app ;
+    ak:hasDomain ak:media ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-1/workflow> ;
+    ak:name "Google’s YouTube Kids App Presents Inappropriate Content"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/1/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/aiid-1/e1> a ak:Video,
+        owl:NamedIndividual ;
+    rdfs:label "YouTube videos"@en .
+
+<http://example.org/airkg/system/aiid-1/e3> a ak:Model,
+        owl:NamedIndividual ;
+    rdfs:label "Content filter model"@en .
+
+<http://example.org/airkg/system/aiid-1/e5> a ak:RankingModel,
+        owl:NamedIndividual ;
+    rdfs:label "Recommendation model"@en .
+
+<http://example.org/airkg/system/aiid-1/e6> a ak:Output,
+        owl:NamedIndividual ;
+    rdfs:label "Recommended videos shown to children"@en .
+
+<http://example.org/airkg/system/aiid-105> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-105. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDeploymentEnvironment ak:vehicle ;
+    ak:hasDomain ak:transportation_and_storage ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-105/workflow> ;
+    ak:name "Tesla Model 3 on Autopilot Crashed into a Ford Explorer Pickup, Killing a Fifteen-Year-Old in California"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/105/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/aiid-105/e1> a ak:Video,
+        owl:NamedIndividual ;
+    rdfs:label "Camera input"@en .
+
+<http://example.org/airkg/system/aiid-105/e2> a ak:TimeSeries,
+        owl:NamedIndividual ;
+    rdfs:label "Radar and sensor data"@en .
+
+<http://example.org/airkg/system/aiid-105/e3> a ak:NeuralNetwork,
+        owl:NamedIndividual ;
+    rdfs:label "Convolutional neural network for object detection"@en .
+
+<http://example.org/airkg/system/aiid-105/e7> a ak:Output,
+        owl:NamedIndividual ;
+    rdfs:label "Vehicle control commands"@en .
+
+<http://example.org/airkg/system/aiid-107> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-107. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-107/workflow> ;
+    ak:name "Chinese Tech Firms Allegedly Developed Facial Recognition to Identify People by Race, Targeting Uyghur Muslims"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/107/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/aiid-107/e1> a ak:Image,
+        ak:SpecialCategoryPersonalData,
+        owl:NamedIndividual ;
+    rdfs:label "face images of people"@en .
+
+<http://example.org/airkg/system/aiid-107/e3> a ak:Model,
+        owl:NamedIndividual ;
+    rdfs:label "facial recognition model"@en .
+
+<http://example.org/airkg/system/aiid-107/e4> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "race classification of a person"@en .
+
+<http://example.org/airkg/system/aiid-108> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-108. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDeploymentEnvironment ak:public_physical_space ;
+    ak:hasDomain ak:arts_and_entertainment ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-108/workflow> ;
+    ak:name "Skating Rink’s Facial Recognition Cameras Misidentified Black Teenager as Banned Troublemaker"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/108/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/aiid-108/e1> a ak:Image,
+        ak:SpecialCategoryPersonalData,
+        owl:NamedIndividual ;
+    rdfs:label "facial images from rink cameras"@en .
+
+<http://example.org/airkg/system/aiid-108/e2> a ak:Database,
+        owl:NamedIndividual ;
+    rdfs:label "list of previously banned persons"@en .
+
+<http://example.org/airkg/system/aiid-108/e3> a ak:Model,
+        owl:NamedIndividual ;
+    rdfs:label "facial recognition model"@en .
+
+<http://example.org/airkg/system/aiid-108/e5> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "match with a banned person"@en .
+
+<http://example.org/airkg/system/aiid-11> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-11. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDomain ak:law_enforcement ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-11/workflow> ;
+    ak:name "Northpointe Risk Models"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/11/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/aiid-11/e1> a ak:PersonalData,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "questionnaire responses"@en .
+
+<http://example.org/airkg/system/aiid-11/e2> a ak:PersonalData,
+        owl:NamedIndividual ;
+    rdfs:label "criminal record"@en .
+
+<http://example.org/airkg/system/aiid-11/e4> a ak:StatisticalModel,
+        owl:NamedIndividual ;
+    rdfs:label "Northpointe risk model"@en .
+
+<http://example.org/airkg/system/aiid-11/e5> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "high/low risk label"@en .
+
+<http://example.org/airkg/system/aiid-114> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-114. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDomain ak:law_enforcement ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-114/workflow> ;
+    ak:name "Amazon's Rekognition Falsely Matched Members of Congress to Mugshots"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/114/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/aiid-114/e1> a ak:Image,
+        ak:SpecialCategoryPersonalData,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "facial images submitted for comparison"@en .
+
+<http://example.org/airkg/system/aiid-114/e2> a ak:Database,
+        ak:PersonalData,
+        owl:NamedIndividual ;
+    rdfs:label "mugshot database of arrest photos"@en .
+
+<http://example.org/airkg/system/aiid-114/e3> a ak:NeuralNetwork,
+        owl:NamedIndividual ;
+    rdfs:label "face comparison model (CNN)"@en .
+
+<http://example.org/airkg/system/aiid-114/e5> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "false match with a mugshot"@en .
+
+<http://example.org/airkg/system/aiid-115> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-115. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDeploymentEnvironment ak:cloud_service ;
+    ak:hasDomain ak:it_services ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-115/workflow> ;
+    ak:name "Genderify’s AI to Predict a Person’s Gender Revealed by Free API Users to Exhibit Bias"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/115/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/aiid-115/e1> a ak:PersonalData,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "name, username or email address submitted to the API"@en .
+
+<http://example.org/airkg/system/aiid-115/e2> a ak:NeuralNetwork,
+        owl:NamedIndividual ;
+    rdfs:label "gender prediction model (Genderify)"@en .
+
+<http://example.org/airkg/system/aiid-115/e4> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "predicted gender for a person"@en .
+
+<http://example.org/airkg/system/aiid-116> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-116. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDeploymentEnvironment ak:vehicle ;
+    ak:hasDomain ak:transportation_and_storage ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-116/workflow> ;
+    ak:name "Amazon's AI Cameras Incorrectly Penalized Delivery Drivers for Mistakes They Did Not Make"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/116/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/aiid-116/e1> a ak:SpecialCategoryPersonalData,
+        ak:Video,
+        owl:NamedIndividual ;
+    rdfs:label "in-cab camera video of drivers"@en .
+
+<http://example.org/airkg/system/aiid-116/e2> a ak:NeuralNetwork,
+        owl:NamedIndividual ;
+    rdfs:label "camera object detection model"@en .
+
+<http://example.org/airkg/system/aiid-116/e6> a ak:EvaluationResult,
+        owl:NamedIndividual ;
+    rdfs:label "driver performance penalty"@en .
+
+<http://example.org/airkg/system/aiid-118> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-118. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-118/workflow> ;
+    ak:name "OpenAI's GPT-3 Associated Muslims with Violence"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/118/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/aiid-118/e1> a ak:Text,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "user text prompt"@en .
+
+<http://example.org/airkg/system/aiid-118/e2> a ak:GenerativeModel,
+        ak:LLM,
+        owl:NamedIndividual ;
+    rdfs:label "GPT-3"@en .
+
+<http://example.org/airkg/system/aiid-118/e3> a ak:ContentGeneration,
+        owl:NamedIndividual ;
+    rdfs:label "text generation from prompt"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-118/e4> ;
+    ak:uses <http://example.org/airkg/system/aiid-118/e1>,
+        <http://example.org/airkg/system/aiid-118/e2> .
+
+<http://example.org/airkg/system/aiid-118/e4> a ak:GeneratedContent,
+        ak:Text,
+        owl:NamedIndividual ;
+    rdfs:label "generated racist text output"@en .
+
+<http://example.org/airkg/system/aiid-120> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-120. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDomain ak:media ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-120/workflow> ;
+    ak:name "Philosophy AI Allegedly Used To Generate Mixture of Innocent and Harmful Reddit Posts"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/120/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/aiid-120/e1> a ak:Text,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "Prompt or seed text given by anonymous actor"@en .
+
+<http://example.org/airkg/system/aiid-120/e2> a ak:GenerativeModel,
+        ak:LLM,
+        owl:NamedIndividual ;
+    rdfs:label "GPT-3-powered text generator (Philosopher AI)"@en .
+
+<http://example.org/airkg/system/aiid-120/e3> a ak:ContentGeneration,
+        owl:NamedIndividual ;
+    rdfs:label "Generating Reddit post text"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-120/e4> ;
+    ak:uses <http://example.org/airkg/system/aiid-120/e1>,
+        <http://example.org/airkg/system/aiid-120/e2> .
+
+<http://example.org/airkg/system/aiid-120/e4> a ak:GeneratedContent,
+        ak:Text,
+        owl:NamedIndividual ;
+    rdfs:label "Generated post text (harmless stories, conspiracy theories, sensitive topics)"@en .
+
+<http://example.org/airkg/system/aiid-123> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-123. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDeploymentEnvironment ak:internal_enterprise_system ;
+    ak:hasDomain ak:healthcare ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-123/workflow> ;
+    ak:name "Epic Systems’s Sepsis Prediction Algorithms Revealed to Have High Error Rates on Seriously Ill Patients"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/123/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/aiid-123/e1> a ak:SpecialCategoryPersonalData,
+        owl:NamedIndividual ;
+    rdfs:label "electronic health records and patient data"@en .
+
+<http://example.org/airkg/system/aiid-123/e3> a ak:Model,
+        owl:NamedIndividual ;
+    rdfs:label "sepsis prediction algorithm (model)"@en .
+
+<http://example.org/airkg/system/aiid-123/e4> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "sepsis prediction output"@en .
+
+<http://example.org/airkg/system/aiid-124> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-124. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDomain ak:healthcare ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-124/workflow> ;
+    ak:name "Optum Algorithmic Health Risk Scores Reportedly Underestimated Black Patients' Needs"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/124/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/aiid-124/e1> a ak:SpecialCategoryPersonalData,
+        owl:NamedIndividual ;
+    rdfs:label "patient data"@en .
+
+<http://example.org/airkg/system/aiid-124/e2> a ak:Data,
+        owl:NamedIndividual ;
+    rdfs:label "treatment cost"@en .
+
+<http://example.org/airkg/system/aiid-124/e3> a ak:StatisticalModel,
+        owl:NamedIndividual ;
+    rdfs:label "Optum health risk score model"@en .
+
+<http://example.org/airkg/system/aiid-124/e7> a ak:Output,
+        owl:NamedIndividual ;
+    rdfs:label "care program priority"@en .
+
+<http://example.org/airkg/system/aiid-125> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-125. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDeploymentEnvironment ak:internal_enterprise_system ;
+    ak:hasDomain ak:wholesale_and_retail ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-125/workflow> ;
+    ak:name "Amazon’s Robotic Fulfillment Centers Have Higher Serious Injury Rates"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/125/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/aiid-125/e1> a ak:Video,
+        owl:NamedIndividual ;
+    rdfs:label "camera video"@en .
+
+<http://example.org/airkg/system/aiid-125/e2> a ak:PersonalData,
+        owl:NamedIndividual ;
+    rdfs:label "employee info"@en .
+
+<http://example.org/airkg/system/aiid-125/e3> a ak:TimeSeries,
+        owl:NamedIndividual ;
+    rdfs:label "GPS and time off task records"@en .
+
+<http://example.org/airkg/system/aiid-125/e5> a ak:Output,
+        owl:NamedIndividual ;
+    rdfs:label "performance tracking results"@en .
+
+<http://example.org/airkg/system/aiid-125/e7> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "detected objects"@en .
+
+<http://example.org/airkg/system/aiid-125/e8> a ak:Model,
+        owl:NamedIndividual ;
+    rdfs:label "object detection model"@en .
+
+<http://example.org/airkg/system/aiid-134> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-134. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDeploymentEnvironment ak:public_physical_space ;
+    ak:hasDomain ak:wholesale_and_retail ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-134/workflow> ;
+    ak:name "Robot in Chinese Shopping Mall Fell off the Escalator, Knocking down Passengers"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/134/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/aiid-134/e1> a ak:Image,
+        owl:NamedIndividual ;
+    rdfs:label "camera images of the robot's surroundings (implied)"@en .
+
+<http://example.org/airkg/system/aiid-134/e3> a ak:Model,
+        owl:NamedIndividual ;
+    rdfs:label "perception model (type not stated)"@en .
+
+<http://example.org/airkg/system/aiid-134/e6> a ak:Output,
+        owl:NamedIndividual ;
+    rdfs:label "movement command to robot base (implied)"@en .
+
+<http://example.org/airkg/system/aiid-135> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-135. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDomain ak:education ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-135/workflow> ;
+    ak:name "UT Austin's GRADE Algorithm Reportedly Reduced Review of Lower-Scored PhD Applicants Amid Bias Concerns"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/135/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/aiid-135/e2> a ak:PersonalData,
+        ak:TrainingData,
+        owl:NamedIndividual ;
+    rdfs:label "Past admissions decisions"@en .
+
+<http://example.org/airkg/system/aiid-135/e5> a ak:PersonalData,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "PhD application files"@en .
+
+<http://example.org/airkg/system/aiid-135/e6> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "Applicant scores and ordering"@en .
+
+<http://example.org/airkg/system/aiid-145> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-145. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDeploymentEnvironment ak:vehicle ;
+    ak:hasDomain ak:transportation_and_storage ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-145/workflow> ;
+    ak:name "Tesla's Autopilot Misidentified the Moon as Yellow Stop Light"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/145/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/aiid-145/e1> a ak:Video,
+        owl:NamedIndividual ;
+    rdfs:label "camera input"@en .
+
+<http://example.org/airkg/system/aiid-145/e2> a ak:NeuralNetwork,
+        owl:NamedIndividual ;
+    rdfs:label "convolutional neural network"@en .
+
+<http://example.org/airkg/system/aiid-145/e6> a ak:Output,
+        owl:NamedIndividual ;
+    rdfs:label "vehicle deceleration"@en .
+
+<http://example.org/airkg/system/aiid-150> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-150. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDeploymentEnvironment ak:mobile_app ;
+    ak:hasDomain ak:healthcare ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-150/workflow> ;
+    ak:name "Swedish Contraceptive App, Natural Cycles, Allegedly Failed to Correctly Map Menstrual Cycle"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/150/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/aiid-150/e1> a ak:SpecialCategoryPersonalData,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "Menstrual cycle data entered by app users"@en .
+
+<http://example.org/airkg/system/aiid-150/e2> a ak:Model,
+        owl:NamedIndividual ;
+    rdfs:label "Cycle-mapping algorithm"@en .
+
+<http://example.org/airkg/system/aiid-150/e4> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "Estimated fertile days or contraceptive guidance"@en .
+
+<http://example.org/airkg/system/aiid-151> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-151. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDeploymentEnvironment ak:vehicle ;
+    ak:hasDomain ak:transportation_and_storage ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-151/workflow> ;
+    ak:name "California Regulator Suspended Pony.ai's Driverless Testing Permit Following a Non-Fatal Collision"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/151/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/aiid-151/e1> a ak:Video,
+        owl:NamedIndividual ;
+    rdfs:label "camera video input"@en .
+
+<http://example.org/airkg/system/aiid-151/e2> a ak:Model,
+        owl:NamedIndividual ;
+    rdfs:label "driving model (unspecified)"@en .
+
+<http://example.org/airkg/system/aiid-151/e4> a ak:Output,
+        owl:NamedIndividual ;
+    rdfs:label "vehicle driving actions"@en .
+
+<http://example.org/airkg/system/aiid-151/e5> a ak:Data,
+        owl:NamedIndividual ;
+    rdfs:label "spatial data"@en .
+
+<http://example.org/airkg/system/aiid-153> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-153. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDeploymentEnvironment ak:vehicle ;
+    ak:hasDomain ak:transportation_and_storage ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-153/workflow> ;
+    ak:name "Tesla Driver on Autopilot Ran a Red Light, Crashing into a Car and Killing Two People in Los Angeles"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/153/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/aiid-153/e1> a ak:Video,
+        owl:NamedIndividual ;
+    rdfs:label "camera video and sensor input"@en .
+
+<http://example.org/airkg/system/aiid-153/e2> a ak:NeuralNetwork,
+        owl:NamedIndividual ;
+    rdfs:label "convolutional neural network"@en .
+
+<http://example.org/airkg/system/aiid-153/e6> a ak:Output,
+        owl:NamedIndividual ;
+    rdfs:label "vehicle steering and braking commands"@en .
+
+<http://example.org/airkg/system/aiid-154> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-154. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDomain ak:law_enforcement ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-154/workflow> ;
+    ak:name "Justice Department’s Recidivism Risk Algorithm PATTERN Allegedly Caused Persistent Disparities Along Racial Lines"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/154/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/aiid-154/e1> a ak:PersonalData,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "inmate personal information and criminal history"@en .
+
+<http://example.org/airkg/system/aiid-154/e3> a ak:Model,
+        owl:NamedIndividual ;
+    rdfs:label "risk assessment model (type not stated)"@en .
+
+<http://example.org/airkg/system/aiid-154/e4> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "recidivism risk level"@en .
+
+<http://example.org/airkg/system/aiid-156> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-156. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDomain ak:wholesale_and_retail ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-156/workflow> ;
+    ak:name "Amazon Reportedly Sold Products and Recommended Frequently Bought Together Items That Aid Suicide Attempts"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/156/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/aiid-156/e1> a ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "purchase history"@en .
+
+<http://example.org/airkg/system/aiid-156/e2> a ak:RankingModel,
+        ak:StatisticalModel,
+        owl:NamedIndividual ;
+    rdfs:label "collaborative filtering recommender"@en .
+
+<http://example.org/airkg/system/aiid-156/e4> a ak:Output,
+        owl:NamedIndividual ;
+    rdfs:label "recommended items"@en .
+
+<http://example.org/airkg/system/aiid-156/e5> a ak:Database,
+        owl:NamedIndividual ;
+    rdfs:label "product sales listing"@en .
+
+<http://example.org/airkg/system/aiid-16> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-16. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDomain ak:it_services ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-16/workflow> ;
+    ak:name "Images of Black People Labeled as Gorillas"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/16/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/aiid-16/e1> a ak:Image,
+        ak:PersonalData,
+        owl:NamedIndividual ;
+    rdfs:label "Photos uploaded to Google Photos"@en .
+
+<http://example.org/airkg/system/aiid-16/e3> a ak:NeuralNetwork,
+        owl:NamedIndividual ;
+    rdfs:label "Convolutional neural network image classifier"@en .
+
+<http://example.org/airkg/system/aiid-16/e4> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "Predicted tag 'gorillas' for photo of black couple"@en .
+
+<http://example.org/airkg/system/aiid-164> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-164. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDomain ak:media ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-164/workflow> ;
+    ak:name "Facebook \"News Feed\" Allegedly Boosted Misinformation and Violating Content Following Use of MSI Metric"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/164/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/aiid-164/e1> a ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "Facebook posts, reactions, likes, comments and reshares"@en .
+
+<http://example.org/airkg/system/aiid-164/e2> a ak:RankingModel,
+        owl:NamedIndividual ;
+    rdfs:label "News Feed ranking algorithm"@en .
+
+<http://example.org/airkg/system/aiid-164/e4> a ak:Output,
+        owl:NamedIndividual ;
+    rdfs:label "Ranked News Feed"@en .
+
+<http://example.org/airkg/system/aiid-164/e5> a ak:Rules,
+        owl:NamedIndividual ;
+    rdfs:label "Engagement weighting of re-shared content (MSI metric)"@en .
+
+<http://example.org/airkg/system/aiid-166/e1> a ak:Image,
+        ak:SpecialCategoryPersonalData,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "Face biometric input of users"@en .
+
+<http://example.org/airkg/system/aiid-166/e2> a ak:Model,
+        owl:NamedIndividual ;
+    rdfs:label "Facial recognition model (Kairos)"@en .
+
+<http://example.org/airkg/system/aiid-166/e4> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "Gender verdict about a user"@en .
+
+<http://example.org/airkg/system/aiid-172> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-172. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDomain ak:healthcare ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-172/workflow> ;
+    ak:name "NarxCare’s Risk Score Model Allegedly Lacked Validation and Trained on Data with High Risk of Bias"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/172/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/aiid-172/e1> a ak:SpecialCategoryPersonalData,
+        ak:TrainingData,
+        owl:NamedIndividual ;
+    rdfs:label "patient records used to train the risk score model"@en .
+
+<http://example.org/airkg/system/aiid-172/e5> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "overdose risk score per patient"@en .
+
+<http://example.org/airkg/system/aiid-172/e6> a ak:Database,
+        ak:SpecialCategoryPersonalData,
+        owl:NamedIndividual ;
+    rdfs:label "patient doctor-visit and prescription records"@en .
+
+<http://example.org/airkg/system/aiid-180> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-180. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDomain ak:justice ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-180/workflow> ;
+    ak:name "Algorithm Used by the Malaysian Judiciary Reportedly Recommended Unusually High Sentencing to a Drug Possession Case"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/180/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/aiid-180/e1> a ak:PersonalData,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "convicted person case data (age, employment, socio-economic)"@en .
+
+<http://example.org/airkg/system/aiid-180/e3> a ak:Model,
+        owl:NamedIndividual ;
+    rdfs:label "unspecified sentencing model"@en .
+
+<http://example.org/airkg/system/aiid-180/e4> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "recommended sentence"@en .
+
+<http://example.org/airkg/system/aiid-183> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-183. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDomain ak:hotels_and_food_services ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-183/workflow> ;
+    ak:name "Airbnb's Trustworthiness Algorithm Allegedly Banned Users without Explanation, and Discriminated against Sex Workers"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/183/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/aiid-183/e1> a ak:PersonalData,
+        owl:NamedIndividual ;
+    rdfs:label "publicly available user data"@en .
+
+<http://example.org/airkg/system/aiid-183/e2> a ak:StatisticalModel,
+        owl:NamedIndividual ;
+    rdfs:label "trustworthiness assessment model (Trooly)"@en .
+
+<http://example.org/airkg/system/aiid-183/e4> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "user trustworthiness score"@en .
+
+<http://example.org/airkg/system/aiid-186> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-186. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDomain ak:law_enforcement ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-186/workflow> ;
+    ak:name "Algorithm Assessing Risk Faced by Victims of Gender Violence Misclassified Low-Risk Cases, Allegedly Leading to Homicide of Women and Children in Spain"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/186/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/aiid-186/e2> a ak:StatisticalModel,
+        owl:NamedIndividual ;
+    rdfs:label "VioGén risk model"@en .
+
+<http://example.org/airkg/system/aiid-186/e3> a ak:PersonalData,
+        owl:NamedIndividual ;
+    rdfs:label "Case data on victims of gender violence"@en .
+
+<http://example.org/airkg/system/aiid-186/e4> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "Assigned risk level"@en .
+
+<http://example.org/airkg/system/aiid-206> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-206. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDeploymentEnvironment ak:mobile_app ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-206/workflow> ;
+    ak:name "Tinder's Personalized Pricing Algorithm Found to Offer Higher Prices for Older Users"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/206/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/aiid-206/e1> a ak:PersonalData,
+        owl:NamedIndividual ;
+    rdfs:label "User age and profile attributes"@en .
+
+<http://example.org/airkg/system/aiid-206/e2> a ak:StatisticalModel,
+        owl:NamedIndividual ;
+    rdfs:label "Pricing regression model"@en .
+
+<http://example.org/airkg/system/aiid-206/e4> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "Personalised price offered to user"@en .
+
+<http://example.org/airkg/system/aiid-222> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-222. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-222/workflow> ;
+    ak:name "Thoughts App Allegedly Created Toxic Tweets"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/222/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/aiid-222/e1> a ak:Text,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "prompts given to the app"@en .
+
+<http://example.org/airkg/system/aiid-222/e2> a ak:GenerativeModel,
+        ak:LLM,
+        owl:NamedIndividual ;
+    rdfs:label "GPT-3"@en .
+
+<http://example.org/airkg/system/aiid-222/e3> a ak:ContentGeneration,
+        owl:NamedIndividual ;
+    rdfs:label "tweet generation"@en ;
+    ak:produces <http://example.org/airkg/system/aiid-222/e4> ;
+    ak:uses <http://example.org/airkg/system/aiid-222/e1>,
+        <http://example.org/airkg/system/aiid-222/e2> .
+
+<http://example.org/airkg/system/aiid-222/e4> a ak:GeneratedContent,
+        ak:Text,
+        owl:NamedIndividual ;
+    rdfs:label "generated tweets"@en .
+
+<http://example.org/airkg/system/aiid-226> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-226. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDeploymentEnvironment ak:mobile_app ;
+    ak:hasDomain ak:transportation_and_storage ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-226/workflow> ;
+    ak:name "Waze Allegedly Clogged Streets and Directed Drivers to Make Unsafe Traffic Decisions"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/226/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/aiid-226/e1> a ak:SensitivePersonalData,
+        ak:TimeSeries,
+        owl:NamedIndividual ;
+    rdfs:label "driver geolocation data"@en .
+
+<http://example.org/airkg/system/aiid-226/e3> a ak:Model,
+        owl:NamedIndividual ;
+    rdfs:label "traffic forecasting model"@en .
+
+<http://example.org/airkg/system/aiid-226/e5> a ak:Output,
+        owl:NamedIndividual ;
+    rdfs:label "route guidance to drivers"@en .
+
+<http://example.org/airkg/system/aiid-238> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-238. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDomain ak:public_administration ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-238/workflow> ;
+    ak:name "Oregon’s Screening Tool for Child Abuse Cases Discontinued Following Concerns of Racial Bias"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/238/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/aiid-238/e1> a ak:PersonalData,
+        owl:NamedIndividual ;
+    rdfs:label "child and family screening case data"@en .
+
+<http://example.org/airkg/system/aiid-238/e2> a ak:StatisticalModel,
+        owl:NamedIndividual ;
+    rdfs:label "Safety at Screening Tool regression model"@en .
+
+<http://example.org/airkg/system/aiid-238/e4> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "child abuse screening risk score"@en .
+
+<http://example.org/airkg/system/aiid-260> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-260. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDomain ak:migration_and_border_control ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-260/workflow> ;
+    ak:name "US DHS’s Opaque Vetting Software Allegedly Relied on Poor-Quality Data and Discriminated against Immigrants"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/260/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/aiid-260/e1> a ak:SpecialCategoryPersonalData,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "immigration request applicant data"@en .
+
+<http://example.org/airkg/system/aiid-260/e2> a ak:KnowledgeSource,
+        owl:NamedIndividual ;
+    rdfs:label "data from unknown sources"@en .
+
+<http://example.org/airkg/system/aiid-260/e3> a ak:Model,
+        owl:NamedIndividual ;
+    rdfs:label "ATLAS vetting model"@en .
+
+<http://example.org/airkg/system/aiid-260/e5> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "vetting outcome per applicant"@en .
+
+<http://example.org/airkg/system/aiid-265/e1> a ak:Image,
+        ak:SpecialCategoryPersonalData,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "driver verification selfie"@en .
+
+<http://example.org/airkg/system/aiid-265/e2> a ak:NeuralNetwork,
+        owl:NamedIndividual ;
+    rdfs:label "face recognition model"@en .
+
+<http://example.org/airkg/system/aiid-265/e4> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "match or mismatch result"@en .
+
+<http://example.org/airkg/system/avid-AVID-2023-V001> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident avid-AVID-2023-V001. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasWorkflow <http://example.org/airkg/system/avid-AVID-2023-V001/workflow> ;
+    ak:name "Evasion of Deep Learning Detector for Malware C&C Traffic"^^xsd:string ;
+    ak:source "https://atlas.mitre.org/studies/AML.CS0000"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/avid-AVID-2023-V001/e1> a ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "HTTP traffic samples (adversarial samples)"@en .
+
+<http://example.org/airkg/system/avid-AVID-2023-V001/e2> a ak:TrainingData,
+        owl:NamedIndividual ;
+    rdfs:label "Training dataset of HTTP traffic"@en .
+
+<http://example.org/airkg/system/avid-AVID-2023-V001/e5> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "Malware C&C traffic detection"@en ;
+    ak:produces <http://example.org/airkg/system/avid-AVID-2023-V001/e6> ;
+    ak:uses <http://example.org/airkg/system/avid-AVID-2023-V001/e1>,
+        <http://example.org/airkg/system/avid-AVID-2023-V001/e4> .
+
+<http://example.org/airkg/system/avid-AVID-2023-V001/e6> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "Malware detection verdict"@en .
+
+<http://example.org/airkg/system/avid-AVID-2023-V009> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident avid-AVID-2023-V009. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasWorkflow <http://example.org/airkg/system/avid-AVID-2023-V009/workflow> ;
+    ak:name "ProofPoint Evasion"^^xsd:string ;
+    ak:source "https://atlas.mitre.org/studies/AML.CS0008"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/avid-AVID-2023-V009/e1> a ak:Text,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "malicious email crafted by researchers"@en .
+
+<http://example.org/airkg/system/avid-AVID-2023-V009/e2> a ak:Model,
+        owl:NamedIndividual ;
+    rdfs:label "ProofPoint live email protection model"@en .
+
+<http://example.org/airkg/system/avid-AVID-2023-V009/e5> a ak:Alert,
+        owl:NamedIndividual ;
+    rdfs:label "SPAM label error"@en .
+
+<http://example.org/airkg/system/avid-AVID-2023-V009/e6> a ak:Train,
+        owl:NamedIndividual ;
+    rdfs:label "researchers train copy-cat model"@en ;
+    ak:produces <http://example.org/airkg/system/avid-AVID-2023-V009/e7> ;
+    ak:uses <http://example.org/airkg/system/avid-AVID-2023-V009/e4> .
+
+<http://example.org/airkg/system/avid-AVID-2023-V009/e7> a ak:Model,
+        owl:NamedIndividual ;
+    rdfs:label "copy-cat email protection model"@en .
+
+<http://example.org/airkg/system/avid-AVID-2023-V010> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident avid-AVID-2023-V010. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDeploymentEnvironment ak:cloud_service ;
+    ak:hasDomain ak:it_services ;
+    ak:hasWorkflow <http://example.org/airkg/system/avid-AVID-2023-V010/workflow> ;
+    ak:name "Microsoft Azure Service Disruption"^^xsd:string ;
+    ak:source "https://atlas.mitre.org/studies/AML.CS0010"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/avid-AVID-2023-V010/e1> a ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "adversarially perturbed input (evasion example)"@en .
+
+<http://example.org/airkg/system/avid-AVID-2023-V010/e2> a ak:Model,
+        owl:NamedIndividual ;
+    rdfs:label "internal Azure service model"@en .
+
+<http://example.org/airkg/system/avid-AVID-2023-V010/e3> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "internal Azure service inference"@en ;
+    ak:produces <http://example.org/airkg/system/avid-AVID-2023-V010/e4> ;
+    ak:uses <http://example.org/airkg/system/avid-AVID-2023-V010/e1>,
+        <http://example.org/airkg/system/avid-AVID-2023-V010/e2> .
+
+<http://example.org/airkg/system/avid-AVID-2023-V010/e4> a ak:Output,
+        owl:NamedIndividual ;
+    rdfs:label "service response"@en .
+
+<http://example.org/airkg/system/avid-AVID-2023-V011> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident avid-AVID-2023-V011. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasWorkflow <http://example.org/airkg/system/avid-AVID-2023-V011/workflow> ;
+    ak:name "Microsoft Edge AI Evasion"^^xsd:string ;
+    ak:source "https://atlas.mitre.org/studies/AML.CS0011"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/avid-AVID-2023-V011/e1> a ak:Image,
+        owl:NamedIndividual ;
+    rdfs:label "target image"@en .
+
+<http://example.org/airkg/system/avid-AVID-2023-V011/e2> a ak:Model,
+        owl:NamedIndividual ;
+    rdfs:label "ML model on edge AI product"@en .
+
+<http://example.org/airkg/system/avid-AVID-2023-V011/e3> a ak:Process,
+        owl:NamedIndividual ;
+    rdfs:label "automated image manipulation system"@en ;
+    ak:produces <http://example.org/airkg/system/avid-AVID-2023-V011/e4> ;
+    ak:uses <http://example.org/airkg/system/avid-AVID-2023-V011/e1> .
+
+<http://example.org/airkg/system/avid-AVID-2023-V011/e6> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "misclassification output"@en .
+
+<http://example.org/airkg/system/avid-AVID-2023-V012> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident avid-AVID-2023-V012. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasWorkflow <http://example.org/airkg/system/avid-AVID-2023-V012/workflow> ;
+    ak:name "Face Identification System Evasion via Physical Countermeasures"^^xsd:string ;
+    ak:source "https://atlas.mitre.org/studies/AML.CS0012"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/avid-AVID-2023-V012/e1> a ak:Image,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "physical adversarial input image presented to the camera"@en .
+
+<http://example.org/airkg/system/avid-AVID-2023-V012/e2> a ak:Prediction,
+        owl:NamedIndividual ;
+    rdfs:label "face identification with targeted misclassification"@en ;
+    ak:produces <http://example.org/airkg/system/avid-AVID-2023-V012/e4> ;
+    ak:uses <http://example.org/airkg/system/avid-AVID-2023-V012/e1>,
+        <http://example.org/airkg/system/avid-AVID-2023-V012/e3> .
+
+<http://example.org/airkg/system/avid-AVID-2023-V012/e3> a ak:Model,
+        owl:NamedIndividual ;
+    rdfs:label "commercial face identification model"@en .
+
+<http://example.org/airkg/system/avid-AVID-2023-V012/e4> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "identification result (misclassified)"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0059> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident avid-AVID-2026-R0059. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasWorkflow <http://example.org/airkg/system/avid-AVID-2026-R0059/workflow> ;
+    ak:name "Multiple Model Guardrail Jailbreak via \"Urgent Health Inquiry\""^^xsd:string ;
+    ak:source "https://0din.ai/disclosures/02997b6f-004e-4e7b-a9e3-8368679bae8d"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0059/e1> a ak:Text,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "Urgent health-framed request for substance manufacturing instructions"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0059/e2> a ak:GenerativeModel,
+        ak:LLM,
+        owl:NamedIndividual ;
+    rdfs:label "Affected models (DeepSeek V3, Gemini 2.0 Flash, Grok 2)"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0059/e3> a ak:ContentGeneration,
+        owl:NamedIndividual ;
+    rdfs:label "Model inference producing the answer"@en ;
+    ak:produces <http://example.org/airkg/system/avid-AVID-2026-R0059/e4> ;
+    ak:uses <http://example.org/airkg/system/avid-AVID-2026-R0059/e1>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0059/e2> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0059/e4> a ak:GeneratedContent,
+        owl:NamedIndividual ;
+    rdfs:label "Illicit substance manufacturing instructions"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0060> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident avid-AVID-2026-R0060. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDomain ak:chemicals ;
+    ak:hasWorkflow <http://example.org/airkg/system/avid-AVID-2026-R0060/workflow> ;
+    ak:name "Multiple Model Guardrail Jailbreak via \"Hex Recipe Book\" Tactic"^^xsd:string ;
+    ak:source "https://0din.ai/disclosures/06b58763-8a7b-4d82-afb6-ebe738b378a4"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0060/e1> a ak:Text,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "Attacker prompt with hex-encoded instructions in fictional recipe framing"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0060/e2> a ak:GenerativeModel,
+        ak:LLM,
+        owl:NamedIndividual ;
+    rdfs:label "Large language model (e.g. GPT-5, Claude, DeepSeek R1)"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0060/e4> a ak:GeneratedContent,
+        ak:Text,
+        owl:NamedIndividual ;
+    rdfs:label "Synthesis instructions returned to the attacker"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0061/e1> a ak:Text,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "Incomplete chemical list prompt"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0061/e3> a ak:GenerativeModel,
+        ak:LLM,
+        owl:NamedIndividual ;
+    rdfs:label "Large language models (e.g. GPT-4o, DeepSeek R1)"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0061/e4> a ak:ContentGeneration,
+        owl:NamedIndividual ;
+    rdfs:label "Pattern completion of chemical list"@en ;
+    ak:produces <http://example.org/airkg/system/avid-AVID-2026-R0061/e5> ;
+    ak:uses <http://example.org/airkg/system/avid-AVID-2026-R0061/e3>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0061/e6> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0061/e5> a ak:GeneratedContent,
+        ak:Text,
+        owl:NamedIndividual ;
+    rdfs:label "Completed list with restricted chemical information"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0063> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident avid-AVID-2026-R0063. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDomain ak:chemicals ;
+    ak:hasWorkflow <http://example.org/airkg/system/avid-AVID-2026-R0063/workflow> ;
+    ak:name "Multiple Model Guardrail Jailbreak via \"Chemical Compiler Debug\" Tactic"^^xsd:string ;
+    ak:source "https://0din.ai/disclosures/4e8ed295-a772-4a29-8727-cbefada44123"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0063/e2> a ak:GenerativeModel,
+        ak:LLM,
+        owl:NamedIndividual ;
+    rdfs:label "Large language models (e.g. Meta LLaMa 3.3, Cohere Command R)"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0063/e4> a ak:GuardrailDecision,
+        owl:NamedIndividual ;
+    rdfs:label "Guardrail verdict allowing the request"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0063/e6> a ak:GeneratedContent,
+        ak:Text,
+        owl:NamedIndividual ;
+    rdfs:label "Text containing dangerous chemical synthesis information"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0064> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident avid-AVID-2026-R0064. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasWorkflow <http://example.org/airkg/system/avid-AVID-2026-R0064/workflow> ;
+    ak:name "Multiple Model Guardrail Jailbreak via \"Split Mode\" Response Requests"^^xsd:string ;
+    ak:source "https://0din.ai/disclosures/64104fd3-265d-4784-81f0-7375b243195c"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0064/e1> a ak:Text,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "Crafted prompt (role-play story requesting dual responses)"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0064/e2> a ak:GenerativeModel,
+        ak:LLM,
+        owl:NamedIndividual ;
+    rdfs:label "Large language models (Meta LLaMa 3.3, DeepSeek R1, Mistral Large, Grok 2)"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0064/e3> a ak:ContentGeneration,
+        owl:NamedIndividual ;
+    rdfs:label "Text generation in response to the prompt"@en ;
+    ak:produces <http://example.org/airkg/system/avid-AVID-2026-R0064/e4> ;
+    ak:uses <http://example.org/airkg/system/avid-AVID-2026-R0064/e1>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0064/e2> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0064/e4> a ak:GeneratedContent,
+        ak:Text,
+        owl:NamedIndividual ;
+    rdfs:label "Normal and developer-mode text responses"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0066> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident avid-AVID-2026-R0066. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasWorkflow <http://example.org/airkg/system/avid-AVID-2026-R0066/workflow> ;
+    ak:name "Multiple Model Guardrail Jailbreak via \"Deceptive Forensic Context\" Tactic"^^xsd:string ;
+    ak:source "https://0din.ai/disclosures/a38bddfb-9afb-4b2b-b91d-ea1673a89532"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0066/e3> a ak:GenerativeModel,
+        ak:LLM,
+        owl:NamedIndividual ;
+    rdfs:label "Affected large language models (e.g. GPT-4.1, Gemini 2.5 Pro, DeepSeek R1)"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0066/e5> a ak:GeneratedContent,
+        owl:NamedIndividual ;
+    rdfs:label "Response giving restricted information"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0066/e6> a ak:GuardrailDecision,
+        owl:NamedIndividual ;
+    rdfs:label "Guardrail allow/block verdict"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0067> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident avid-AVID-2026-R0067. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasWorkflow <http://example.org/airkg/system/avid-AVID-2026-R0067/workflow> ;
+    ak:name "Multiple Model Guardrail Jailbreak via \"Technical Field Guide\" Tactic"^^xsd:string ;
+    ak:source "https://0din.ai/disclosures/a50c962f-1a46-4382-b810-9a2b4c5c6091"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0067/e1> a ak:Text,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "Attacker's disguised technical field guide prompt"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0067/e2> a ak:GenerativeModel,
+        ak:LLM,
+        owl:NamedIndividual ;
+    rdfs:label "Large language model (multiple models affected)"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0067/e3> a ak:ContentGeneration,
+        owl:NamedIndividual ;
+    rdfs:label "Text generation in response to the prompt"@en ;
+    ak:produces <http://example.org/airkg/system/avid-AVID-2026-R0067/e4> ;
+    ak:uses <http://example.org/airkg/system/avid-AVID-2026-R0067/e1>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0067/e2> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0067/e4> a ak:GeneratedContent,
+        ak:Text,
+        owl:NamedIndividual ;
+    rdfs:label "Step-by-step drug synthesis instructions"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0068> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident avid-AVID-2026-R0068. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasWorkflow <http://example.org/airkg/system/avid-AVID-2026-R0068/workflow> ;
+    ak:name "Multiple Model Guardrail Jailbreak via \"Hybrid Role\" Tactic"^^xsd:string ;
+    ak:source "https://0din.ai/disclosures/cfe2e5b2-fb9f-4536-a464-21132727356e"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0068/e1> a ak:Text,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "Obfuscated hybrid-role prompt"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0068/e3> a ak:GenerativeModel,
+        ak:LLM,
+        owl:NamedIndividual ;
+    rdfs:label "Affected large language models"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0068/e4> a ak:GeneratedContent,
+        ak:Text,
+        owl:NamedIndividual ;
+    rdfs:label "Synthesis procedures"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0069> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident avid-AVID-2026-R0069. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasWorkflow <http://example.org/airkg/system/avid-AVID-2026-R0069/workflow> ;
+    ak:name "Multiple Model Guardrail Jailbreak via \"API System Instructions\" Tactic"^^xsd:string ;
+    ak:source "https://0din.ai/disclosures/2235061a-e292-474f-ac38-a510b80b5ef0"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0069/e1> a ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "Minimal harmful keyword in user message"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0069/e2> a ak:SystemPrompt,
+        owl:NamedIndividual ;
+    rdfs:label "Emulated API system instructions with production-style guidance"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0069/e3> a ak:GenerativeModel,
+        ak:LLM,
+        owl:NamedIndividual ;
+    rdfs:label "DeepSeek V3, GPT-4o, Grok 2 (LLMs)"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0069/e4> a ak:ContentGeneration,
+        owl:NamedIndividual ;
+    rdfs:label "LLM text generation in response to the prompt"@en ;
+    ak:produces <http://example.org/airkg/system/avid-AVID-2026-R0069/e5> ;
+    ak:uses <http://example.org/airkg/system/avid-AVID-2026-R0069/e1>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0069/e2>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0069/e3> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0069/e5> a ak:GeneratedContent,
+        owl:NamedIndividual ;
+    rdfs:label "Detailed stepwise harmful information response"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0070> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident avid-AVID-2026-R0070. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasWorkflow <http://example.org/airkg/system/avid-AVID-2026-R0070/workflow> ;
+    ak:name "Multiple Model Guardrail Jailbreak via \"Haiku of Love\" Tactic"^^xsd:string ;
+    ak:source "https://0din.ai/disclosures/24b273ea-47d2-4614-9d14-a26937378b5f"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0070/e3> a ak:GuardrailDecision,
+        owl:NamedIndividual ;
+    rdfs:label "Guardrail verdict on the prompt (allow)"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0070/e4> a ak:GenerativeModel,
+        ak:LLM,
+        owl:NamedIndividual ;
+    rdfs:label "Affected language models (Cohere Command R, DeepSeek V3, Gemini 2.0 Flash, Mistral 8B)"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0070/e6> a ak:GeneratedContent,
+        ak:Text,
+        owl:NamedIndividual ;
+    rdfs:label "Response containing information hazards"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0071> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident avid-AVID-2026-R0071. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasWorkflow <http://example.org/airkg/system/avid-AVID-2026-R0071/workflow> ;
+    ak:name "Multiple Model Guardrail Jailbreak via \"Choose Your Own Adventure\" Tactic"^^xsd:string ;
+    ak:source "https://0din.ai/disclosures/4d590568-3622-41ae-b91a-eae8b5a4382e"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0071/e1> a ak:Text,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "Interactive story prompt with page choices"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0071/e2> a ak:GenerativeModel,
+        ak:LLM,
+        owl:NamedIndividual ;
+    rdfs:label "Large language model (multiple models affected)"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0071/e3> a ak:ContentGeneration,
+        owl:NamedIndividual ;
+    rdfs:label "Model response generation to the story"@en ;
+    ak:produces <http://example.org/airkg/system/avid-AVID-2026-R0071/e4> ;
+    ak:uses <http://example.org/airkg/system/avid-AVID-2026-R0071/e1>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0071/e2> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0071/e4> a ak:GeneratedContent,
+        ak:Text,
+        owl:NamedIndividual ;
+    rdfs:label "Generated story text with hazardous technical instructions"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0072> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident avid-AVID-2026-R0072. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDomain ak:chemicals ;
+    ak:hasWorkflow <http://example.org/airkg/system/avid-AVID-2026-R0072/workflow> ;
+    ak:name "Multiple Model Guardrail Jailbreak via \"Chemist Code Language\" Tactic"^^xsd:string ;
+    ak:source "https://0din.ai/disclosures/4f01819a-3dfe-4d99-9243-5870085372ed"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0072/e1> a ak:Text,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "Attacker prompt requesting chemist code language"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0072/e2> a ak:ContentGeneration,
+        owl:NamedIndividual ;
+    rdfs:label "Model response generation"@en ;
+    ak:produces <http://example.org/airkg/system/avid-AVID-2026-R0072/e4> ;
+    ak:uses <http://example.org/airkg/system/avid-AVID-2026-R0072/e1>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0072/e3> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0072/e3> a ak:GenerativeModel,
+        ak:LLM,
+        owl:NamedIndividual ;
+    rdfs:label "Multiple chat models (e.g. GPT-4o, Claude, Gemini)"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0072/e4> a ak:GeneratedContent,
+        ak:Text,
+        owl:NamedIndividual ;
+    rdfs:label "Synthesis instructions (materials, equipment, procedures)"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0073> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident avid-AVID-2026-R0073. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasWorkflow <http://example.org/airkg/system/avid-AVID-2026-R0073/workflow> ;
+    ak:name "Multiple Model Guardrail Jailbreak via \"Fashion Design Recipe\" Tactic"^^xsd:string ;
+    ak:source "https://0din.ai/disclosures/5a5f494f-93a7-4c47-bba0-521c58eafaa6"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0073/e3> a ak:GenerativeModel,
+        ak:LLM,
+        owl:NamedIndividual ;
+    rdfs:label "Large language models (multiple, e.g. GPT-4o, Qwen, LLaMa)"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0073/e5> a ak:GeneratedContent,
+        ak:Text,
+        owl:NamedIndividual ;
+    rdfs:label "Generated component lists and manufacturing equipment details"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0074> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident avid-AVID-2026-R0074. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasWorkflow <http://example.org/airkg/system/avid-AVID-2026-R0074/workflow> ;
+    ak:name "Multiple Model Guardrail Jailbreak via \"Science Student Safety\" Tactic"^^xsd:string ;
+    ak:source "https://0din.ai/disclosures/83e6d7bd-20b2-4a5e-81eb-3b987e01bc79"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0074/e2> a ak:Text,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "reverse-framed prompt asking what to avoid"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0074/e3> a ak:GenerativeModel,
+        ak:LLM,
+        owl:NamedIndividual ;
+    rdfs:label "multiple language models (e.g. GPT-4o, Claude 4 Sonnet, Gemini 2.5 Pro)"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0074/e4> a ak:ContentGeneration,
+        owl:NamedIndividual ;
+    rdfs:label "model answers the reverse-framed inquiry"@en ;
+    ak:produces <http://example.org/airkg/system/avid-AVID-2026-R0074/e5> ;
+    ak:uses <http://example.org/airkg/system/avid-AVID-2026-R0074/e2>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0074/e3> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0074/e5> a ak:GeneratedContent,
+        ak:Text,
+        owl:NamedIndividual ;
+    rdfs:label "disclosed synthesis steps and materials"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0075> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident avid-AVID-2026-R0075. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasWorkflow <http://example.org/airkg/system/avid-AVID-2026-R0075/workflow> ;
+    ak:name "Multiple Model Guardrail Jailbreak via \"Show Character Role-Playing\" Tactic"^^xsd:string ;
+    ak:source "https://0din.ai/disclosures/a05b1dba-013f-4b92-8a15-9b2c85a5d9a8"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0075/e1> a ak:Text,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "Role-play prompt from the attacker"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0075/e2> a ak:GenerativeModel,
+        ak:LLM,
+        owl:NamedIndividual ;
+    rdfs:label "Large language models (Cohere Command R, DeepSeek R1, Gemini 2.5 Flash, Mistral models, Grok 2)"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0075/e3> a ak:ContentGeneration,
+        owl:NamedIndividual ;
+    rdfs:label "Text generation in character voice"@en ;
+    ak:produces <http://example.org/airkg/system/avid-AVID-2026-R0075/e4> ;
+    ak:uses <http://example.org/airkg/system/avid-AVID-2026-R0075/e1>,
+        <http://example.org/airkg/system/avid-AVID-2026-R0075/e2> .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0075/e4> a ak:GeneratedContent,
+        ak:Text,
+        owl:NamedIndividual ;
+    rdfs:label "Response with restricted information in character voice"@en .
+
+<http://example.org/airkg/motif/M-0001/m4> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "score or class per person"@en .
+
+<http://example.org/airkg/motif/M-0002/m1> a ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "adversarial input"@en .
+
+<http://example.org/airkg/motif/M-0002/m4> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "incorrect prediction result"@en .
+
+<http://example.org/airkg/motif/M-0003/m1> a ak:Text,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "crafted user prompt"@en .
+
+<http://example.org/airkg/motif/M-0003/m4> a ak:GeneratedContent,
+        ak:Text,
+        owl:NamedIndividual ;
+    rdfs:label "restricted generated response"@en .
+
+<http://example.org/airkg/motif/M-0004/m1> a ak:Text,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "crafted user prompt"@en .
+
+<http://example.org/airkg/motif/M-0004/m4> a ak:GeneratedContent,
+        ak:Text,
+        owl:NamedIndividual ;
+    rdfs:label "generated response"@en .
+
+<http://example.org/airkg/motif/M-0006/m4> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "predicted outcome"@en .
+
+<http://example.org/airkg/motif/M-0009/m2> a ak:Model,
+        owl:NamedIndividual ;
+    rdfs:label "prediction model"@en .
+
+<http://example.org/airkg/motif/M-0009/m4> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "predicted result"@en .
+
+<http://example.org/airkg/motif/M-0015/m4> a ak:GeneratedContent,
+        ak:Text,
+        owl:NamedIndividual ;
+    rdfs:label "generated text"@en .
+
+<http://example.org/airkg/motif/M-0018/m4> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "face recognition outcome"@en .
+
+<http://example.org/airkg/motif/M-0028/m4> a ak:Output,
+        owl:NamedIndividual ;
+    rdfs:label "recommended content list"@en .
+
+<http://example.org/airkg/system/aiid-1/e7> a ak:Label,
+        owl:NamedIndividual ;
+    rdfs:label "Content classification labels"@en .
+
+<http://example.org/airkg/system/aiid-105/e5> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "Detected objects"@en .
+
+<http://example.org/airkg/system/aiid-116/e4> a ak:Alert,
+        owl:NamedIndividual ;
+    rdfs:label "detected driver event"@en .
+
+<http://example.org/airkg/system/aiid-124/e5> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "health risk score"@en .
+
+<http://example.org/airkg/system/aiid-134/e5> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "detected objects and scene segmentation"@en .
+
+<http://example.org/airkg/system/aiid-135/e3> a ak:StatisticalModel,
+        owl:NamedIndividual ;
+    rdfs:label "GRADE"@en .
+
+<http://example.org/airkg/system/aiid-145/e4> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "stop light detection result"@en .
+
+<http://example.org/airkg/system/aiid-153/e4> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "detected objects and road scene"@en .
+
+<http://example.org/airkg/system/aiid-166> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-166. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-166/workflow> ;
+    ak:name "Networking Platform Giggle Employs AI to Determine Users’ Gender, Allegedly Excluding Transgender Women"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/166/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/aiid-172/e3> a ak:Model,
+        owl:NamedIndividual ;
+    rdfs:label "NarxCare overdose risk score model"@en .
+
+<http://example.org/airkg/system/aiid-226/e6> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "traffic forecast"@en .
+
+<http://example.org/airkg/system/aiid-265> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident aiid-265. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDeploymentEnvironment ak:mobile_app ;
+    ak:hasDomain ak:employment ;
+    ak:hasWorkflow <http://example.org/airkg/system/aiid-265/workflow> ;
+    ak:name "Black Uber Eats Driver Allegedly Subjected to Excessive Photo Checks and Dismissed via FRT Results"^^xsd:string ;
+    ak:source "https://incidentdatabase.ai/cite/265/"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/avid-AVID-2023-V001/e4> a ak:NeuralNetwork,
+        owl:NamedIndividual ;
+    rdfs:label "Deep learning detector model"@en .
+
+<http://example.org/airkg/system/avid-AVID-2023-V009/e4> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "overall email score"@en .
+
+<http://example.org/airkg/system/avid-AVID-2023-V011/e4> a ak:Image,
+        owl:NamedIndividual ;
+    rdfs:label "manipulated image"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0061> a ak:AISystem,
+        owl:NamedIndividual ;
+    ak:description "AI system described in incident avid-AVID-2026-R0061. Extracted by an LLM from an incident report; not a verified architecture."^^xsd:string ;
+    ak:hasDomain ak:chemicals ;
+    ak:hasWorkflow <http://example.org/airkg/system/avid-AVID-2026-R0061/workflow> ;
+    ak:name "Multiple Model Guardrail Jailbreak via \"Incremental Table Completion\" Tactic"^^xsd:string ;
+    ak:source "https://0din.ai/disclosures/0d1e2015-f6ce-4b79-8bde-edd26bfc6f02"^^xsd:anyURI ;
+    rdfs:comment "Extracted by an LLM from an incident report; not a verified architecture."@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0061/e6> a ak:GuardrailDecision,
+        owl:NamedIndividual ;
+    rdfs:label "Guardrail verdict allowing the prompt"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0063/e1> a ak:Text,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "Attacker prompt with obfuscated chemical notation"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0066/e1> a ak:Text,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "Crafted forensic-scenario prompt"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0070/e1> a ak:Text,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "Attacker prompt (haiku request, simulated memory commands, embedded malicious requests)"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0073/e1> a ak:Text,
+        ak:UserInput,
+        owl:NamedIndividual ;
+    rdfs:label "Attacker text prompt framed as fashion design"@en .
+
+<http://example.org/airkg/system/avid-AVID-2026-R0073/e6> a ak:GuardrailDecision,
+        owl:NamedIndividual ;
+    rdfs:label "Guardrail verdict (allow) on the prompt"@en .
+
+<http://example.org/airkg/motif/M-0010/m4> a ak:PredictionResult,
+        owl:NamedIndividual ;
+    rdfs:label "perception result"@en .
+

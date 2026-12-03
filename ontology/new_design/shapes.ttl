@@ -56,6 +56,41 @@
     ] .
 
 
+:ProcessBoxologyShape a sh:NodeShape ;
+    sh:targetClass :Process ;
+    sh:property [ sh:path :uses ;     sh:minCount 1 ; sh:message "A process needs at least one input (uses)." ] ;
+    sh:property [ sh:path :produces ; sh:minCount 1 ; sh:message "A process needs at least one output (produces)." ] .
+
+:DataModelBoxologyShape a sh:NodeShape ;
+    sh:targetClass :Data , :Model ;
+    sh:property [
+        sh:path [ sh:alternativePath ( [ sh:inversePath :uses ] [ sh:inversePath :produces ] ) ] ;
+        sh:minCount 1 ;
+        sh:message "Data and models must be used or produced by a process." ;
+    ] .
+
+:AgentBoxologyShape a sh:NodeShape ;
+    sh:targetClass :Agent ;
+    sh:property [ sh:path :participatedIn ; sh:minCount 1 ; sh:message "An agent must take part in a process (participatedIn)." ] .
+
+
+# Controlled vocabulary: application context values come from contexts.ttl (ontology namespace). A value added
+# later (e.g. proposed by the LLM and accepted in review) lives outside that namespace and must name a parent.
+:ContextValueShape a sh:NodeShape ;
+    sh:targetClass :ApplicationContext ;
+    sh:sparql [
+        sh:message "Context value {$this} is not from contexts.ttl and has no skos:broader parent." ;
+        sh:prefixes :airkgPrefixes ;
+        sh:select """
+            SELECT $this
+            WHERE {
+                FILTER (!STRSTARTS(STR($this), "http://example.org/airkg#"))
+                FILTER NOT EXISTS { $this skos:broader ?parent }
+            }
+        """ ;
+    ] .
+
+
 :AIWorkflowShape a sh:NodeShape ;
     sh:targetClass :AIWorkflow ;
     sh:property [ sh:path :hasArchitecturalContext ; sh:minCount 1 ; sh:maxCount 1 ; sh:class :ArchitecturalContext ] ;
@@ -76,30 +111,36 @@
             WHERE {
                 ?value a :RiskMotif ;
                        :indicatesRisk ?risk .
+                FILTER NOT EXISTS { ?value owl:deprecated true }      # deprecated motifs are no longer detected
                 OPTIONAL { ?risk :name ?rn }
                 BIND (COALESCE(?rn, STR(?risk)) AS ?riskName)
 
-                # 1. CONTEXT: no required application context is missing
+                # 1. CONTEXT: no required application context is missing. A required value is met by the same value
+                #    or a narrower one (skos:broader*), e.g. object detection meets perception and recognition.
                 FILTER NOT EXISTS {
                     ?value :requiresContext ?ctx .
                     ?ctx a/rdfs:subClassOf* :ApplicationContext .
                     FILTER NOT EXISTS {
-                        { $this ?wp ?ctx . ?wp rdfs:subPropertyOf* :hasApplicationContext }
+                        { $this ?wp ?have . ?wp rdfs:subPropertyOf* :hasApplicationContext . ?have skos:broader* ?ctx }
                         UNION
-                        { $this :isWorkflowOf ?sys . ?sys ?sp ?ctx . ?sp rdfs:subPropertyOf* :hasContext }
+                        { $this :isWorkflowOf ?sys . ?sys ?sp ?have . ?sp rdfs:subPropertyOf* :hasContext . ?have skos:broader* ?ctx }
                     }
                 }
+
+                # An element may have several classes (e.g. Image and PersonalData). A workflow element matches a
+                # template element when it has EVERY Element class of the template element, or a subclass of each.
 
                 # 2. ELEMENTS: no template element without a matching workflow element
                 FILTER NOT EXISTS {
                     ?value :requiresContext ?arch .
                     ?arch a :ArchitecturalContext ;
                           :hasElement ?t .
-                    ?t a ?tType .
-                    ?tType rdfs:subClassOf* :Element .
                     FILTER NOT EXISTS {
                         $this :hasArchitecturalContext/:hasElement ?e .
-                        ?e a/rdfs:subClassOf* ?tType .
+                        FILTER NOT EXISTS {
+                            ?t a ?tType . ?tType rdfs:subClassOf* :Element .
+                            FILTER NOT EXISTS { ?e a/rdfs:subClassOf* ?tType }
+                        }
                     }
                 }
 
@@ -110,41 +151,50 @@
                            :hasElement ?t1 , ?t2 .
                     ?t1 ?p ?t2 .
                     FILTER (?p IN (:uses, :produces, :participatedIn))
-                    ?t1 a ?t1Type . ?t1Type rdfs:subClassOf* :Element .
-                    ?t2 a ?t2Type . ?t2Type rdfs:subClassOf* :Element .
                     FILTER NOT EXISTS {
                         $this :hasArchitecturalContext/:hasElement ?e1 , ?e2 .
                         ?e1 ?p ?e2 .
-                        ?e1 a/rdfs:subClassOf* ?t1Type .
-                        ?e2 a/rdfs:subClassOf* ?t2Type .
+                        FILTER NOT EXISTS {
+                            ?t1 a ?t1Type . ?t1Type rdfs:subClassOf* :Element .
+                            FILTER NOT EXISTS { ?e1 a/rdfs:subClassOf* ?t1Type }
+                        }
+                        FILTER NOT EXISTS {
+                            ?t2 a ?t2Type . ?t2Type rdfs:subClassOf* :Element .
+                            FILTER NOT EXISTS { ?e2 a/rdfs:subClassOf* ?t2Type }
+                        }
                     }
                 }
 
                 # 4. LOCATION: the workflow element(s) where the risk manifests.
                 OPTIONAL {
                     ?value :manifestsAt ?mc .
-                    ?mc a ?mcType .
-                    ?mcType rdfs:subClassOf* :Element .
                     $this :hasArchitecturalContext/:hasElement ?location .
-                    ?location a/rdfs:subClassOf* ?mcType .
+                    FILTER NOT EXISTS {
+                        ?mc a ?mcType . ?mcType rdfs:subClassOf* :Element .
+                        FILTER NOT EXISTS { ?location a/rdfs:subClassOf* ?mcType }
+                    }
                     FILTER NOT EXISTS {
                         ?mc ?q ?n .
                         FILTER (?q IN (:uses, :produces, :participatedIn))
-                        ?n a ?nType . ?nType rdfs:subClassOf* :Element .
                         FILTER NOT EXISTS {
                             $this :hasArchitecturalContext/:hasElement ?ln .
                             ?location ?q ?ln .
-                            ?ln a/rdfs:subClassOf* ?nType .
+                            FILTER NOT EXISTS {
+                                ?n a ?nType . ?nType rdfs:subClassOf* :Element .
+                                FILTER NOT EXISTS { ?ln a/rdfs:subClassOf* ?nType }
+                            }
                         }
                     }
                     FILTER NOT EXISTS {
                         ?n2 ?q2 ?mc .
                         FILTER (?q2 IN (:uses, :produces, :participatedIn))
-                        ?n2 a ?n2Type . ?n2Type rdfs:subClassOf* :Element .
                         FILTER NOT EXISTS {
                             $this :hasArchitecturalContext/:hasElement ?ln2 .
                             ?ln2 ?q2 ?location .
-                            ?ln2 a/rdfs:subClassOf* ?n2Type .
+                            FILTER NOT EXISTS {
+                                ?n2 a ?n2Type . ?n2Type rdfs:subClassOf* :Element .
+                                FILTER NOT EXISTS { ?ln2 a/rdfs:subClassOf* ?n2Type }
+                            }
                         }
                     }
                 }
@@ -155,5 +205,7 @@
 
 :airkgPrefixes a owl:Ontology ;
     sh:declare [ sh:prefix "" ;     sh:namespace "http://example.org/airkg#"^^xsd:anyURI ] ,
-               [ sh:prefix "rdfs" ; sh:namespace "http://www.w3.org/2000/01/rdf-schema#"^^xsd:anyURI ] .
+               [ sh:prefix "rdfs" ; sh:namespace "http://www.w3.org/2000/01/rdf-schema#"^^xsd:anyURI ] ,
+               [ sh:prefix "owl" ;  sh:namespace "http://www.w3.org/2002/07/owl#"^^xsd:anyURI ] ,
+               [ sh:prefix "skos" ; sh:namespace "http://www.w3.org/2004/02/skos/core#"^^xsd:anyURI ] .
 

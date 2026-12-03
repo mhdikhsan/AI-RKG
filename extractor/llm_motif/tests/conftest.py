@@ -49,6 +49,8 @@ def cfg(tmp_path):
     conf["provider"] = "fake"
     conf["shortlist"]["k_risks"] = 2
     conf["group"]["min_support"] = 1          # two test incidents: abstract every group
+    conf["affects"] = {"min_support": 99}     # no risk -> stakeholder rows unless a test lowers it
+    conf["leads_to"] = {"min_support": 99}    # no risk -> risk rows unless a test lowers it
     (tmp_path / "staging").mkdir()
     conf["paths"].update({"incidents": "data/incidents.csv", "risks": "data/risks.csv", "output_dir": "output",
                           "cache_dir": "cache", "accepted_dir": "staging"})
