@@ -15,10 +15,12 @@ from .shortlist import SHORTLIST_COLS, build_shortlist
 @click.option("--config", "config_path", type=click.Path(exists=True, dir_okay=False), default=None,
               help="config.yaml (default: the one next to this package)")
 @click.option("--model", default=None, help="override the model in config.yaml (e.g. claude-haiku-5-5)")
+@click.option("--replay", is_flag=True, help="answer from the cache only; stop at the first cache miss (no API key, no cost)")
 @click.pass_context
-def main(ctx, config_path, model):
-    load_env()                                 
+def main(ctx, config_path, model, replay):
+    load_env()
     ctx.obj = load_config(config_path, {"model": model})
+    ctx.obj["replay"] = replay
 
 
 @main.command()

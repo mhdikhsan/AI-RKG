@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "llm-motif"
 version = "0.1.0"
-description = "LLM-assisted, human-reviewed RiskMotif proposals from AIID incidents and AVID records for the AI-RKG"
+description = "LLM-assisted, human-reviewed RiskMotif proposals from AIID incidents and AVID records for AIRiMO-KG"
 requires-python = ">=3.11"
 # Reuses the provider, cache, schema validation and TF-IDF code of llm-mitigation (same repository).
 dependencies = ["llm-mitigation", "anthropic>=2.9", "click>=8", "pyyaml>=6", "jsonschema>=4", "openpyxl>=3",

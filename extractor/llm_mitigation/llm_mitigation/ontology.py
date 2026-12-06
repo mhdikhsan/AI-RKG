@@ -22,7 +22,7 @@ class Ontology:
         if path is None and pcfg["ontology"].get("contexts"):    
             self.g.parse(REPO_ROOT / pcfg["ontology"]["contexts"])
 
-    #  names
+    # names
     def local(self, node) -> str:
         if isinstance(node, URIRef):
             s = str(node)
@@ -68,7 +68,7 @@ class Ontology:
                     out.add((self.local(s), str(self.g.value(s, name) or "")))
         return sorted(out)
 
-    #  rendering
+    # rendering
     def _restrictions(self, cls: URIRef) -> list[str]:
         out = []
         for sup in self.g.objects(cls, RDFS.subClassOf):

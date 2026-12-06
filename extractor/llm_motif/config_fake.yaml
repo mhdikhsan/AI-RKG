@@ -1,10 +1,9 @@
 # Mechanics test with the deterministic fake model: no API calls, own output, cache and accepted folders.
-# Nothing is written to ../../staging; delete output_fake/, cache_fake/ and staging_fake/ after a test.
 
 provider: fake           
 model: claude-sonnet-5-5       
 max_tokens: 16000              
-server_side_fallback: true     
+server_side_fallback: false     
 retries_on_invalid: 1          
 temperature: null              
 effort:
@@ -25,29 +24,38 @@ profile:
   max_elements: 8
   max_flows: 12
   max_contexts: 6
-  max_stakeholders: 4            # affected_stakeholders per incident (recorded for review; not in the KG yet)
+  max_stakeholders: 4            
   max_risks: 3
   evidence_max_chars: 200
 
 group:
   min_support: 2
   min_support_flag: 3
-  specific_min_support: 3
-  specific_context_classes: [Domain, Task, DeploymentEnvironment, AutonomyLevel, RegulatoryContext]
+  application_min_support: 3
+  application_context_classes: [Domain, Task, DeploymentEnvironment, AutonomyLevel, RegulatoryContext]
   max_profiles_per_call: 8
 
 affects:
-  min_support: 2             # risk -> stakeholder pairs (ak:affects) offered for review from this many incidents
+  min_support: 2             
 leads_to:
   min_support: 2
 
+motif_checks:
+  max_match_share: 1.0
+  min_group_matched: 0.5
+evaluation:
+  test_fraction: 0.2
+  seed: airkg-2026
+  strict_predicates: [exactMatch, closeMatch]
+  lenient_predicates: [broadMatch, relatedMatch]
 review:
-  min_reviewers: 1           # quorum q
-  threshold: 2/3             # θ
+  min_reviewers: 1           
+  threshold: 2/3             
 
 paths:
-  incidents: ../../staging/incidents.csv
-  risks: ../../staging/risks.csv
+  incidents: ../../staging/incidents/incidents.csv
+  risks: ../../staging/risks/risks.csv
+  crosswalks: ../../staging/crosswalks/crosswalks.csv
   prompt_profile: prompts/extract_profile.md
   prompt_abstract: prompts/abstract_motif.md
   schema_profile: schema/profile.schema.json

@@ -8,11 +8,11 @@ import jsonschema
 
 from .config import Config, load_inputs, read_csv, sha256_bytes, stable_json, write_csv
 from .prompting import api_schema, prompt_sha256, render, validation_schema
-from .providers import Provider, ProviderError, get_provider
+from .providers import Provider, ProviderError, get_provider, provider_options
 
 CANDIDATE_COLS = ["risk_id", "mitigation_id", "confidence", "rationale", "model", "model_version",
                   "prompt_sha256", "run_date", "reviewer", "decision"]
-LOG_COLS = ["risk_id", "status", "attempts", "cached", "n_links", "rejected_ids", "input_tokens",
+LOG_COLS = ["risk_id", "status", "attempts", "answer_source", "n_links", "rejected_ids", "input_tokens",
             "output_tokens", "model_version", "issues", "message"]
 
 
@@ -27,10 +27,12 @@ def load_shortlists(cfg: Config) -> dict[str, list[str]]:
 
 
 def cache_key(cfg: Config, system: str, user: str, schema: dict) -> str:
-    """hash(prompt + input + model + generation settings)."""
     payload = {"provider": cfg["provider"], "system": system, "user": user, "schema": schema, "model": cfg["model"],
                "effort": cfg["effort"], "max_tokens": cfg["max_tokens"],
                "fallback": bool(cfg.get("server_side_fallback"))}
+    opts = provider_options(cfg)
+    if opts:  # anthropic keys stay unchanged
+        payload["provider_options"] = opts
     return sha256_bytes(stable_json(payload).encode("utf-8"))
 
 
@@ -104,7 +106,7 @@ def run(cfg: Config, provider: Provider | None = None, limit: int | None = None,
         entry, attempts, cached, err = cache.get(key), 0, True, ""
         data = None
         if entry is not None:
-            data = parse_answer(entry["text"], schema)  # cached entries were valid when stored
+            data = parse_answer(entry["text"], schema)
         else:
             cached = False
             for attempt in range(1 + int(cfg.get("retries_on_invalid", 1))):
@@ -127,13 +129,13 @@ def run(cfg: Config, provider: Provider | None = None, limit: int | None = None,
         if data is None:
             stats["skipped"] += 1
             log(f"  SKIP {rid}: {err}")
-            log_rows.append({"risk_id": rid, "status": "skipped", "attempts": attempts, "cached": cached,
+            log_rows.append({"risk_id": rid, "status": "skipped", "attempts": attempts, "answer_source": "cache" if cached else "api",
                              "message": err})
             continue
         allowed, seen, rejected = set(ids), set(), []
         for link in data["links"]:
             mid = link["mitigation_id"]
-            if mid not in allowed:          # defence in depth (the enum already restricts this)
+            if mid not in allowed:
                 rejected.append(mid)
                 continue
             if mid in seen:
@@ -145,7 +147,7 @@ def run(cfg: Config, provider: Provider | None = None, limit: int | None = None,
                                "run_date": entry["run_date"], "reviewer": "", "decision": ""})
         stats["cached" if cached else "called"] += 1
         u = entry.get("usage", {})
-        log_rows.append({"risk_id": rid, "status": "ok", "attempts": attempts, "cached": cached,
+        log_rows.append({"risk_id": rid, "status": "ok", "attempts": attempts, "answer_source": "cache" if cached else "api",
                          "n_links": len(seen), "rejected_ids": " ".join(rejected),
                          "input_tokens": u.get("input_tokens", ""), "output_tokens": u.get("output_tokens", ""),
                          "model_version": entry["model_version"],

@@ -1,16 +1,28 @@
 provider: anthropic           
-model: claude-sonnet-5-5       
+model:
+  profile: claude-haiku-5-5
+  abstract: claude-sonnet-5-5
 max_tokens: 16000              
-server_side_fallback: true     
-retries_on_invalid: 1          
+server_side_fallback: false     
+retries_on_invalid: 1
+concurrency: 8                  # parallel profile calls
 temperature: null              
 effort:
-  profile: medium              
-  abstract: high              
+  profile: medium
+  abstract: high
+openai:                         # used when provider is openai
+  base_url: null                # null means api openai com
+  api_key_env: OPENAI_API_KEY   # null for local servers
+  send_effort: false            # effort as reasoning effort
+  strict: false                 # strict json schema mode
+  max_tokens_param: max_completion_tokens
+  seed: null
 
 scope:
   sources: [aiid, avid]
   aiid_require_gmf: true
+  sample: random
+  sample_seed: airkg-2026
   avid_record_classes: ["ATLAS Case Study", "Third-party Report", "LLM Evaluation"]
 
 shortlist:
@@ -27,33 +39,41 @@ profile:
   evidence_max_chars: 200
 
 group:
-  min_support: 5             # a general group needs this many incidents (meeting 02.12.2026)
-  min_support_flag: 8        # flag motifs with fewer incidents than this in the review sheet
-  specific_min_support: 8    # a specific group needs this many incidents
-  specific_context_classes: [Domain, Task, DeploymentEnvironment, AutonomyLevel, RegulatoryContext]
+  min_support: 5             
+  min_support_flag: 8        
+  application_min_support: 8    
+  application_context_classes: [Domain, Task, DeploymentEnvironment, AutonomyLevel, RegulatoryContext]
   max_profiles_per_call: 8
 
 affects:
-  min_support: 2             # risk -> stakeholder pairs (ak:affects) offered for review from this many incidents
+  min_support: 5            
 leads_to:
-  min_support: 2             # cause -> effect risk pairs (ak:leadsTo) stated in this many incident reports
+  min_support: 5            
 new_context:
-  min_support: 2             # a new context value proposed in this many profiles is offered for review (or when a motif needs it)
-
-review:                      # status of an item = f(all votes); see README "Review model"
-  min_reviewers: 1           # quorum q: counted votes needed before an item is decided (experts: 2-3)
-  threshold: 2/3             # θ: share of counted votes needed to accept or reject; between -> contested
+  min_support: 5             
+motif_checks:
+  max_match_share: 0.3
+  min_group_matched: 0.5
+evaluation:
+  test_fraction: 0.2
+  seed: airkg-2026
+  strict_predicates: [exactMatch, closeMatch]
+  lenient_predicates: [broadMatch, relatedMatch]
+review:                      
+  min_reviewers: 1           
+  threshold: 2/3             
 
 paths:
-  incidents: ../../staging/incidents.csv
-  risks: ../../staging/risks.csv
+  incidents: ../../staging/incidents/incidents.csv
+  risks: ../../staging/risks/risks.csv
+  crosswalks: ../../staging/crosswalks/crosswalks.csv
   prompt_profile: prompts/extract_profile.md
   prompt_abstract: prompts/abstract_motif.md
   schema_profile: schema/profile.schema.json
   schema_motif: schema/motif.schema.json
   output_dir: output
   cache_dir: cache
-  accepted_dir: ../../staging           
+  accepted_dir: ../../staging/motifs
 
 pricing:
   claude-opus-5-5:   {input: 4.00, output: 20.00}

@@ -1,21 +1,14 @@
 # Extractor
 
-LLM-assisted extraction with LLM. A human reviews the proposals; only accepted rows enter the graph, through RML mappings.
+LLM proposals that people review; only accepted items enter the KG.
 
-| Tool | Proposes | Input | Accepted output | RML mapping |
-|---|---|---|---|---|
-| [llm_mitigation](llm_mitigation/README.md) | `mitigates` links | `staging/risks.csv`, `staging/mit_controls.csv` | `staging/accepted_mitigation_links.csv` | `mappings/accepted_mitigation_links.rml.ttl` |
-| [llm_motif](llm_motif/README.md) | `RiskMotif`s from AIID and AVID | `staging/incidents.csv`, `staging/risks.csv` | `staging/accepted_motif*.csv` | `mappings/accepted_motifs.rml.ttl` |
+| Tool | Proposes | Accepted output |
+|---|---|---|
+| [llm_mitigation](llm_mitigation/README.md) | `mitigates` links | `staging/mitigations/accepted_mitigation_links.csv` (RML) |
+| [llm_motif](llm_motif/README.md) | risk motifs from AIID and AVID | `staging/motifs/accepted_motifs.ttl` (merged directly) |
 
-- The ontology (file from `config/pipeline.yaml`) is given to the model as a fixed schema. Gaps are reported in `issues`.
-- Answers are validated against a JSON schema; motifs also against the ontology's domain and range.
-- Responses are cached by hash of prompt, input, model and settings. `--dry-run` and `estimate` make no API calls.
-- Each proposal records model, model version, prompt SHA-256 and date. `apply` requires a reviewer per accepted row.
+- The ontology is given to the model as a fixed schema; answers are validated against a JSON schema.
+- Answers are cached by prompt, model and settings; `--dry-run`, `estimate` and `--replay` make no API calls.
+- Providers: `anthropic` or `openai` (also OpenAI-compatible servers), set in `config.yaml`.
 
-Install, from the repository root:
-
-```
-.venv/Scripts/python -m pip install -e extractor/llm_mitigation -e extractor/llm_motif
-```
-
-Set '`LLM-API-KEY`' in the environment or in a git-ignored `.env`.
+Install from the repository root: `.venv/Scripts/python -m pip install -e extractor/llm_mitigation -e extractor/llm_motif`. Set the API key in the environment or a git-ignored `.env`.
