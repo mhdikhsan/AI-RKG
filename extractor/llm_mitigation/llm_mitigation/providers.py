@@ -13,7 +13,7 @@ class ProviderResult:
 
 
 class ProviderError(RuntimeError):
-    """Raised for failures that should be logged and skipped."""
+    ...
 
 
 class Provider:
@@ -88,6 +88,95 @@ class AnthropicProvider(Provider):
         return self.client.messages.count_tokens(**p).input_tokens
 
 
+class OpenAICompatibleProvider(Provider):
+    """OpenAI compatible chat completions"""
+    name = "openai"
+    DEFAULTS = {"base_url": None, "api_key_env": "OPENAI_API_KEY", "send_effort": False, "strict": False,
+                "max_tokens_param": "max_completion_tokens", "seed": None}
+
+    def __init__(self, cfg: dict, client=None):
+        self.cfg = cfg
+        self.opts = {**self.DEFAULTS, **(cfg.get("openai") or {})}
+        if client is None:
+            try:
+                import openai
+            except ImportError as e:
+                raise SystemExit("provider openai needs the openai package: pip install openai") from e
+            import os
+            env = self.opts["api_key_env"]
+            key = os.environ.get(env) if env else None
+            if env and not key and not self.opts["base_url"]:
+                raise SystemExit(f"set {env} for provider openai")
+            client = openai.OpenAI(base_url=self.opts["base_url"], api_key=key or "none")
+        self.client = client
+
+    def with_cfg(self, cfg: dict) -> "OpenAICompatibleProvider":
+        return OpenAICompatibleProvider(cfg, client=self.client)
+
+    def _params(self, system: str, user: str, schema: dict) -> dict:
+        o = self.opts
+        p = dict(model=self.cfg["model"],
+                 messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
+                 response_format={"type": "json_schema",
+                                  "json_schema": {"name": "answer", "schema": schema, "strict": bool(o["strict"])}})
+        p[o["max_tokens_param"]] = self.cfg["max_tokens"]
+        if self.cfg.get("temperature") is not None:
+            p["temperature"] = self.cfg["temperature"]
+        if o["send_effort"] and self.cfg.get("effort"):
+            p["reasoning_effort"] = self.cfg["effort"]
+        if o["seed"] is not None:
+            p["seed"] = o["seed"]
+        return p
+
+    def complete(self, system: str, user: str, schema: dict) -> ProviderResult:
+        params = self._params(system, user, schema)
+        try:
+            import openai as o
+            errors = (o.AuthenticationError, o.BadRequestError, o.RateLimitError, o.APIStatusError, o.APIConnectionError)
+        except ImportError:
+            o, errors = None, ()
+        try:
+            resp = self.client.chat.completions.create(**params)
+        except errors as e:
+            if isinstance(e, o.AuthenticationError):
+                raise SystemExit(f"authentication failed ({e.status_code}); set {self.opts['api_key_env']}") from e
+            if isinstance(e, o.APIStatusError):
+                raise ProviderError(f"API error {e.status_code}: {e.message}") from e
+            raise ProviderError(f"connection error: {e}") from e
+        choice = resp.choices[0]
+        msg = choice.message
+        if getattr(msg, "refusal", None) or choice.finish_reason == "content_filter":
+            raise ProviderError(f"refusal ({getattr(msg, 'refusal', None) or choice.finish_reason})")
+        if choice.finish_reason == "length":
+            raise ProviderError("answer truncated at max_tokens")
+        u = resp.usage
+        usage = {"input_tokens": getattr(u, "prompt_tokens", 0), "output_tokens": getattr(u, "completion_tokens", 0),
+                 "request_id": getattr(resp, "id", "") or "",
+                 "system_fingerprint": getattr(resp, "system_fingerprint", "") or ""}
+        return ProviderResult(text=msg.content or "", model_version=resp.model or self.cfg["model"],
+                              stop_reason=choice.finish_reason or "", usage=usage)
+
+
+class ReplayProvider(Provider):
+    """Reads cached answers only"""
+    name = "replay"
+
+    def __init__(self, cfg: dict):
+        self.cfg = cfg
+
+    def with_cfg(self, cfg: dict) -> "ReplayProvider":
+        return ReplayProvider(cfg)
+
+    def complete(self, system: str, user: str, schema: dict) -> ProviderResult:
+        raise SystemExit(f"replay mode: no cached answer for this prompt (provider {self.cfg['provider']}, "
+                         f"model {self.cfg['model']}); the cache does not match the prompts, schemas or config")
+
+
+def provider_options(cfg: dict) -> dict | None:
+    """Provider specific config block"""
+    return cfg.get(cfg["provider"]) if isinstance(cfg.get(cfg["provider"]), dict) else None
+
+
 class FakeProvider(Provider):
     name = "fake"
 
@@ -106,9 +195,12 @@ class FakeProvider(Provider):
                               usage={"input_tokens": len(system + user) // 4, "output_tokens": len(text) // 4})
 
 
+PROVIDERS = {"anthropic": AnthropicProvider, "openai": OpenAICompatibleProvider, "fake": FakeProvider}
+
+
 def get_provider(cfg: dict) -> Provider:
-    if cfg["provider"] == "anthropic":
-        return AnthropicProvider(cfg)
-    if cfg["provider"] == "fake":
-        return FakeProvider(cfg)
-    raise SystemExit(f"unknown provider {cfg['provider']!r} (implemented: anthropic, fake)")
+    if cfg.get("replay"):
+        return ReplayProvider(cfg)
+    if cfg["provider"] not in PROVIDERS:
+        raise SystemExit(f"unknown provider {cfg['provider']!r} (implemented: {', '.join(PROVIDERS)})")
+    return PROVIDERS[cfg["provider"]](cfg)

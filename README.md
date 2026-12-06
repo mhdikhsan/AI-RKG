@@ -1,6 +1,6 @@
-# AI-RKG
+# AIRiMO-KG
 
-AI Risk Pattern Knowledge Graph.
+Knowledge graph of the AI Risk Motif (AIRiMO) ontology.
 
 | Path | Content |
 |---|---|

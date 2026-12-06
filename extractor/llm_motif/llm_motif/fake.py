@@ -1,6 +1,7 @@
 
 from __future__ import annotations
 import json
+import re
 from llm_mitigation.providers import Provider, ProviderResult, get_provider as _get_provider
 
 
@@ -30,15 +31,22 @@ class FakeMotifProvider(Provider):
                         {"id": ids[3], "class": data, "extra_classes": []}]
             flows = [{"from": ids[2], "relation": "uses", "to": ids[0]}, {"from": ids[2], "relation": "uses", "to": ids[1]},
                      {"from": ids[2], "relation": "produces", "to": ids[3]}]
-            if "Agent" in classes:                      # a person taking part in the process (participatedIn)
+            if "Agent" in classes:
                 ids.append("m5" if motif else "e5")
                 elements.append({"id": ids[4], "class": "Agent", "extra_classes": []})
                 flows.append({"from": ids[4], "relation": "participatedIn", "to": ids[2]})
             if motif:
                 for e, label in zip(elements, ["input data", "model", "inference", "output data", "human operator"]):
-                    e["label"] = label
-                ans = {"name": "Fake motif", "description": "Fake description.", "risk_id": p["risk_id"]["enum"][0],
-                       "elements": elements, "flows": flows, "contexts": [], "manifests_at": [ids[3]],
+                    e.update({"label": label, "rationale": "Fake class reason."})
+                risks, contexts = p["risk_id"]["enum"], []
+                need = re.search(r"class `(\w+)`, existing `([^`]+)`", user)
+                if "Level: **application-context-based**" in user and need:
+                    contexts = [{"class": need[1], "existing": need[2], "value": need[2], "broader": "",
+                                 "rationale": "Fake context reason."}]
+                    used = re.search(r"- risk: (\S+) \(choose a different risk\)", user)
+                    risks = [r for r in risks if not used or r != used[1]] or risks
+                ans = {"name": "Fake motif", "description": "Fake description.", "risk_id": risks[0],
+                       "elements": elements, "flows": flows, "contexts": contexts, "manifests_at": [ids[3]],
                        "support": list(p["support"]["items"]["enum"]), "confidence": "medium", "issues": [],
                        "generalisation_rationale": "Fake generalisation.", "manifests_rationale": "Fake location."}
             else:
@@ -51,7 +59,10 @@ class FakeMotifProvider(Provider):
                            .get("existing", {}).get("enum") or ["new"])
                 stakeholders = [] if st_enum[0] == "new" else [{"existing": st_enum[0], "value": st_enum[0],
                                                                 "evidence": "", "rationale": "Fake reason."}]
-                ans = {"elements": elements, "flows": flows, "contexts": [], "affected_stakeholders": stakeholders,
+                task = re.search(r"^- Task: `([^`]+)`", system + "\n" + user, re.M)
+                contexts = [{"class": "Task", "existing": task[1], "value": "", "broader": "",
+                             "rationale": "Fake task reason."}] if task else []
+                ans = {"elements": elements, "flows": flows, "contexts": contexts, "affected_stakeholders": stakeholders,
                        "failure_point": ids[3], "failure_point_rationale": "Fake failure reason.",
                        "risks": [] if risk_enum == ["none"] else
                        [{"risk_id": risk_enum[0], "confidence": "medium", "rationale": "Fake rationale."}],
@@ -63,6 +74,6 @@ class FakeMotifProvider(Provider):
 
 
 def get_provider(cfg: dict) -> Provider:
-    if cfg["provider"] == "fake":
+    if cfg["provider"] == "fake" and not cfg.get("replay"):
         return FakeMotifProvider(cfg)
     return _get_provider(cfg)   

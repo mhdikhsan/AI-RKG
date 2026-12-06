@@ -1,0 +1,71 @@
+﻿  SKIP aiid-1069: ontology check: no Task value: give exactly one, the task of the workflow in which the failure shows up
+  SKIP aiid-1709: ontology check: no Task value: give exactly one, the task of the workflow in which the failure shows up
+  SKIP aiid-24: ontology check: no Task value: give exactly one, the task of the workflow in which the failure shows up
+  SKIP aiid-571: ontology check: no Task value: give exactly one, the task of the workflow in which the failure shows up
+  SKIP aiid-950: ontology check: no Task value: give exactly one, the task of the workflow in which the failure shows up
+  SKIP avid-AVID-2023-V012: schema violation at elements/0/rationale: 'The system takes a picture of a face as input, so Image fits; it is a UserInput because the face is presented to the service during use, and SpecialCategoryPersonalData because identifying a face is 
+  SKIP avid-AVID-2023-V001: ontology check: e1: Data is a superclass of ExternalData; give only the more specific class ExternalData
+run profile: {"cached": 14, "called": 479, "evidence_found": 3252, "evidence_total": 3387, "profiled_first_time": 493, "profiles": 493, "skipped": 7}
+group: architectural-context-based: 123 groups, 22 sent to the LLM
+group: application-context-based: 274 groups, 39 sent to the LLM
+  SKIP M-0004: ontology check: the motif matches 127 of 421 incident profiles (30%), more than 30%: it is too generic. Use more specific element classes, or the elements and flows that set these incidents apart from other AI systems
+  SKIP M-0005: ontology check: the motif matches only 3 of the 8 profiles of this group (not matched: avid-AVID-2026-R0089, avid-AVID-2026-R0095, avid-AVID-2026-R0097, avid-AVID-2026-R0098, avid-AVID-2026-R0111); it must match at least 4. Describe the architecture these profiles share, and list them in support
+  SKIP M-0008: ontology check: the motif matches only 2 of the 5 profiles of this group (not matched: aiid-1764, aiid-792, aiid-814); it must match at least 3. Describe the architecture these profiles share, and list them in support
+  SKIP M-0009: ontology check: the motif matches 205 of 421 incident profiles (49%), more than 30%: it is too generic. Use more specific element classes, or the elements and flows that set these incidents apart from other AI systems
+  SKIP M-0013: ontology check: the motif matches 205 of 421 incident profiles (49%), more than 30%: it is too generic. Use more specific element classes, or the elements and flows that set these incidents apart from other AI systems
+  SKIP M-0020: ontology check: the motif matches 164 of 421 incident profiles (39%), more than 30%: it is too generic. Use more specific element classes, or the elements and flows that set these incidents apart from other AI systems
+  SKIP M-0022: ontology check: the motif matches 359 of 421 incident profiles (85%), more than 30%: it is too generic. Use more specific element classes, or the elements and flows that set these incidents apart from other AI systems
+  SKIP M-0029: ontology check: the motif matches only 3 of the 8 profiles of this group (not matched: aiid-121, aiid-1556, aiid-194, aiid-28, aiid-61); it must match at least 4. Describe the architecture these profiles share, and list them in support
+  SKIP M-0036: ontology check: the motif matches only 3 of the 8 profiles of this group (not matched: aiid-1526, aiid-1556, aiid-1640, aiid-1804, aiid-28); it must match at least 4. Describe the architecture these profiles share, and list them in support
+  SKIP M-0039: ontology check: the motif matches only 1 of the 8 profiles of this group (not matched: aiid-1091, aiid-112, aiid-1252, aiid-1497, aiid-1607, aiid-1794, aiid-54); it must match at least 4. Describe the architecture these profiles share, and list them in support
+  SKIP M-0050: ontology check: the motif matches only 2 of the 8 profiles of this group (not matched: aiid-134, aiid-244, aiid-290, aiid-350, aiid-446, aiid-64); it must match at least 4. Describe the architecture these profiles share, and list them in support
+run abstract: {"called": 50, "motifs": 50, "skipped": 11}
+check: {"motifs": 50, "fire_on_all_their_support": 43, "profiles": 493, "detections": 1576, "covered_by_another": 9, "accepted_motifs": 0, "deprecated_motifs": 0, "proposals_already_accepted": 0, "extension_candidates": 0, "extension_skipped_profiled_before_acceptance": 0, "accepted_motifs_flagged_for_review": 0}
+{
+  "motifs": "candidates",
+  "evaluation": {
+    "test_fraction": 0.2,
+    "seed": "airkg-2026",
+    "strict_predicates": [
+      "exactMatch",
+      "closeMatch"
+    ],
+    "lenient_predicates": [
+      "broadMatch",
+      "relatedMatch"
+    ]
+  },
+  "test_incidents_profiled": 72,
+  "test_incidents_with_mit_labels": 72,
+  "excluded_without_mit_labels": 0,
+  "motifs_evaluated": 50,
+  "motifs_without_mit_match": 3,
+  "motifs_built_from_test_incidents": [],
+  "detections_with_mit_match": 180,
+  "precision_strict": "0.233",
+  "precision_lenient": "0.517",
+  "recall_strict": "0.431",
+  "recall_lenient": "0.528",
+  "mit_labels": 72,
+  "mit_domains": 72,
+  "by_subset": {
+    "aiid-gmf": {
+      "test_incidents_with_mit_labels": 38,
+      "detections_with_mit_match": 61,
+      "precision_strict": "0.230",
+      "precision_lenient": "0.541",
+      "recall_strict": "0.316",
+      "recall_lenient": "0.474"
+    },
+    "aiid-nogmf": {
+      "test_incidents_with_mit_labels": 34,
+      "detections_with_mit_match": 119,
+      "precision_strict": "0.235",
+      "precision_lenient": "0.504",
+      "recall_strict": "0.559",
+      "recall_lenient": "0.588"
+    }
+  }
+}
+review sheet: D:\Dev\airkg\extractor\llm_motif\output\review\review_sheet_ikhsan.csv
+DONE

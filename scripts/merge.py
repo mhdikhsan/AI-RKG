@@ -4,7 +4,7 @@ from rdflib import OWL, RDF, RDFS, Graph, Namespace, URIRef
 from rdflib.compare import to_canonical_graph
 from rdflib.namespace import DCTERMS, PROV, SKOS
 
-from scripts.common import BUILD, ROOT, load_config, log, ontology_files, write_text
+from scripts.common import PARTS_DIR, TEST_DIR, BUILD, ROOT, load_config, log, ontology_files, write_text
 from scripts.map import to_nt
 
 PARTS = [ 
@@ -12,7 +12,7 @@ PARTS = [
     ("imported_risks_ibm.nt", True), ("imported_risks_mit.nt", True), ("imported_risks_owasp.nt", True),
     ("imported_crosswalks.nt", True), ("imported_mitigations.nt", True),
     ("manual_mitigation_links.nt", False), ("accepted_mitigation_links.nt", False),
-    ("accepted_motifs.nt", False),            # llm-motif: motifs, risk links, new context values, evidence systems
+    ("accepted_motifs.nt", False),  # motif extractor outputs
 ]
 
 
@@ -59,7 +59,7 @@ def split_authored(onto: Graph, cfg: dict) -> tuple[Graph, Graph, dict]:
     keep = set()
     if "context_values" in keep_opts:
         keep |= {s for s in inst if typed(s, "ApplicationContext")}
-    if "stakeholders" in keep_opts:                  # not a context any more, kept as its own vocabulary
+    if "stakeholders" in keep_opts:  # kept as own vocabulary
         keep |= {s for s in inst if typed(s, "Stakeholder")}
     if "mitigation_links" in keep_opts:
         for m, r in onto.subject_objects(AK.mitigates):
@@ -91,7 +91,7 @@ def build_merged(cfg: dict, include_accepted: bool = True) -> Graph:
     for name, required in PARTS:
         if name == "accepted_mitigation_links.nt" and not include_accepted:
             continue
-        p = BUILD / name
+        p = PARTS_DIR / name
         if not p.exists():
             if required:
                 raise SystemExit(f"merge: {p.relative_to(ROOT)} missing - run the earlier steps first")
@@ -102,14 +102,14 @@ def build_merged(cfg: dict, include_accepted: bool = True) -> Graph:
 
 def main() -> None:
     cfg = load_config()
-    write_text(BUILD / "declarations.ttl", declarations().serialize(format="turtle"))
+    write_text(PARTS_DIR / "declarations.ttl", declarations().serialize(format="turtle"))
     onto = Graph()
     for f in ontology_files(cfg):
         onto.parse(f, format="turtle")
     _, test_g, counts = split_authored(onto, cfg)
     bind_prefixes(test_g, cfg)
-    write_text(BUILD / "authored_test_data.ttl", test_g.serialize(format="turtle"))
-    log(f"  authored instances in the ontology files: {counts} (test-only -> build/authored_test_data.ttl)")
+    write_text(TEST_DIR / "authored_test_data.ttl", test_g.serialize(format="turtle"))
+    log(f"  authored instances in the ontology files: {counts} (test-only -> build/test/authored_test_data.ttl)")
     g = build_merged(cfg)
     canon = Graph()
     for t in to_canonical_graph(g):

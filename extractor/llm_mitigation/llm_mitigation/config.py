@@ -1,4 +1,3 @@
-"""Configuration and small shared helpers (paths, CSV, hashing)."""
 from __future__ import annotations
 
 import csv
@@ -8,12 +7,11 @@ from pathlib import Path
 
 import yaml
 
-PKG_ROOT = Path(__file__).resolve().parent.parent      # llm_mitigation/ folder
+PKG_ROOT = Path(__file__).resolve().parent.parent  # package folder
 DEFAULT_CONFIG = PKG_ROOT / "config.yaml"
 
 
 class Config(dict):
-    """dict with `.path(key)`: resolves entries of `paths` relative to the config file."""
 
     def __init__(self, data: dict, base: Path):
         super().__init__(data)
@@ -59,10 +57,9 @@ def write_csv(path: Path, header: list[str], rows: list[dict]) -> None:
 
 
 def load_inputs(cfg: Config) -> tuple[list[dict], dict[str, dict], dict[str, dict]]:
-    """Risks in scope (sorted by nexus_id), controls by id, groups by id."""
     cats = set(cfg["scope"]["catalogues"])
     risks = sorted((r for r in read_csv(cfg.path("risks")) if r["catalogue"] in cats), key=lambda r: r["nexus_id"])
-    only = cfg["scope"].get("only_risks_from")          # optional CSV with a risk_id column (e.g. an evaluation set)
+    only = cfg["scope"].get("only_risks_from")
     if only:
         keep = {r["risk_id"] for r in read_csv(cfg.base / only)}
         risks = [r for r in risks if r["nexus_id"] in keep]

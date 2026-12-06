@@ -11,7 +11,7 @@ sources/dpv/
 sources/aiid/
 sources/avid/
 # staged incidents hold CC BY-SA text from AIID (see config: sources.aiid)
-staging/incidents.csv
+staging/incidents/incidents.csv
 # secrets
 .env
 sources/manual/beam_core.ttl
@@ -19,10 +19,12 @@ sources/manual/beam_core.ttl
 extractor/*/cache/
 extractor/*/output/prompts_preview/
 # profiles and motif proposals quote AIID text (CC BY-SA 4.0); keep them out of the repository
-extractor/llm_motif/output/profiles.jsonl
-extractor/llm_motif/output/motifs.jsonl
-extractor/llm_motif/output/*.md
+extractor/llm_motif/output/**/profiles.jsonl
+extractor/llm_motif/output/**/invalid_profiles.jsonl
+extractor/llm_motif/output/**/motifs.jsonl
+extractor/llm_motif/output/**/invalid_motifs.jsonl
+extractor/llm_motif/output/**/*.md
 site/*
 !site/.gitkeep
-# local working notes (survey, decisions, issues, full changelog) - not pushed
+# local working notes
 doc_local/

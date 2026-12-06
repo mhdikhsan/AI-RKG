@@ -1,53 +1,21 @@
 # llm-mitigation
 
-Proposes `mitigation ak:mitigates risk` links between MIT controls and catalogue risks. Only rows accepted by a reviewer enter the graph.
+Proposes `ak:mitigates` links between MIT controls and catalogue risks. Only rows a reviewer accepts enter the KG. On hold.
 
-Reads `staging/risks.csv`, `mit_controls.csv` and `mit_control_groups.csv`. Writes to `output/`, `cache/` and, via `apply`, `staging/accepted_mitigation_links.csv`.
-
-## Install
-
-```
-.venv/Scripts/python -m pip install -e extractor/llm_mitigation
-```
-
-Requires `ANTHROPIC_API_KEY`. `llm-mitigation all` runs shortlist, estimate (asks for confirmation), run and review-export.
-
-## Commands
+Install: `.venv/Scripts/python -m pip install -e extractor/llm_mitigation`. Set the API key; `provider` and the `openai:` block work as in llm-motif.
 
 | Command | Does | API calls |
 |---|---|---|
-| `shortlist` | Top-k (default 20) controls per risk by TF-IDF cosine, deterministic. Writes `output/shortlist.csv`. | none |
-| `estimate [--limit N] [--exact]` | Calls, tokens and cost per model; cached answers are free. `--exact` uses token counting. | none |
-| `run --dry-run [--limit N]` | Renders prompts and schema to `output/prompts_preview/`. | none |
-| `run [--limit N]` | One call per risk. Validates against `schema/response.schema.json`, retries once, then skips. Writes `output/candidates.csv`, `output/run_log.csv`. | one per uncached risk |
-| `review-export [--xlsx]` | Writes `output/review_sheet.csv` with empty `reviewer` and `decision` columns. Won't overwrite decisions without `--force`. | none |
-| `apply --review output/review_sheet.csv` | Keeps `decision=accept` rows (reviewer required). | none |
+| `shortlist` | Top-k controls per risk by TF-IDF | none |
+| `estimate [--exact]` | Calls, tokens, cost | none |
+| `run [--dry-run] [--limit N]` | One call per risk; writes `output/candidates.csv` | one per uncached risk |
+| `review-export [--xlsx]` | `output/review_sheet.csv` | none |
+| `apply --review FILE` | Keeps accepted rows | none |
 
-Options: `--config path`, `--model claude-haiku-5-5`.
+Options: `--config`, `--model`, `--replay`.
 
-## Candidate columns
+Review: fill `reviewer` and `decision` (`accept`/`reject`); accept only if the control prevents, detects or reduces the risk. Then `apply` and `python -m scripts.run map merge validate`.
 
-`risk_id, mitigation_id, confidence (high|medium|low), rationale, model, model_version, prompt_sha256, run_date, reviewer, decision`
+Answers are cached in `cache/`. OWASP risks have only a name, so their shortlists are shorter.
 
-## Review
-
-1. Open `output/review_sheet.csv`.
-2. Fill `reviewer` and set `decision` to `accept` or `reject`. Empty rows are not applied.
-3. Accept only if the control prevents the risk, makes it detectable or reduces its consequences. Topic overlap is not enough.
-4. Run `llm-mitigation apply --review output/review_sheet.csv`, then `python -m scripts.run map merge validate`.
-
-## Reproducibility
-
-- No temperature is sent; both models reject non-default sampling parameters, so fresh calls can vary.
-- Valid answers are cached in `cache/<sha256>.json` (git-ignored), keyed by provider, model, effort, max_tokens, fallback setting, rendered prompt and schema. Reruns cost nothing and give identical output.
-- The per-call schema lists the shortlisted ids as an enum. Answers are also re-validated locally.
-
-## Limitation
-
-OWASP risks have only a name, so their shortlists are shorter (3-17 controls).
-
-## Tests
-
-```
-.venv/Scripts/python -m pytest -q extractor/llm_mitigation/tests
-```
+Tests: `.venv/Scripts/python -m pytest -q extractor/llm_mitigation/tests`

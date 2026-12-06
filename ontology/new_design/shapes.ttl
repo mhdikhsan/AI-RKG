@@ -3,7 +3,7 @@
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
-### -- SHACL Example
+# Shapes
 
 
 :RiskShape a sh:NodeShape ;
@@ -74,8 +74,7 @@
     sh:property [ sh:path :participatedIn ; sh:minCount 1 ; sh:message "An agent must take part in a process (participatedIn)." ] .
 
 
-# Controlled vocabulary: application context values come from contexts.ttl (ontology namespace). A value added
-# later (e.g. proposed by the LLM and accepted in review) lives outside that namespace and must name a parent.
+
 :ContextValueShape a sh:NodeShape ;
     sh:targetClass :ApplicationContext ;
     sh:sparql [
@@ -111,26 +110,22 @@
             WHERE {
                 ?value a :RiskMotif ;
                        :indicatesRisk ?risk .
-                FILTER NOT EXISTS { ?value owl:deprecated true }      # deprecated motifs are no longer detected
+                FILTER NOT EXISTS { ?value owl:deprecated true }      # skip deprecated motifs
                 OPTIONAL { ?risk :name ?rn }
                 BIND (COALESCE(?rn, STR(?risk)) AS ?riskName)
 
-                # 1. CONTEXT: no required application context is missing. A required value is met by the same value
-                #    or a narrower one (skos:broader*), e.g. object detection meets perception and recognition.
+                # 1. Required contexts present
                 FILTER NOT EXISTS {
                     ?value :requiresContext ?ctx .
                     ?ctx a/rdfs:subClassOf* :ApplicationContext .
                     FILTER NOT EXISTS {
-                        { $this ?wp ?have . ?wp rdfs:subPropertyOf* :hasApplicationContext . ?have skos:broader* ?ctx }
+                        { $this ?wp ?have . ?wp rdfs:subPropertyOf* :hasContext . ?have skos:broader* ?ctx }
                         UNION
                         { $this :isWorkflowOf ?sys . ?sys ?sp ?have . ?sp rdfs:subPropertyOf* :hasContext . ?have skos:broader* ?ctx }
                     }
                 }
 
-                # An element may have several classes (e.g. Image and PersonalData). A workflow element matches a
-                # template element when it has EVERY Element class of the template element, or a subclass of each.
-
-                # 2. ELEMENTS: no template element without a matching workflow element
+                                # 2. Required elements present
                 FILTER NOT EXISTS {
                     ?value :requiresContext ?arch .
                     ?arch a :ArchitecturalContext ;
@@ -144,7 +139,7 @@
                     }
                 }
 
-                # 3. FLOWS: no template uses/produces/participatedIn relation without a matching workflow relation
+                # 3. Required flows present
                 FILTER NOT EXISTS {
                     ?value :requiresContext ?arch2 .
                     ?arch2 a :ArchitecturalContext ;
@@ -165,7 +160,7 @@
                     }
                 }
 
-                # 4. LOCATION: the workflow element(s) where the risk manifests.
+                # 4. Risk location
                 OPTIONAL {
                     ?value :manifestsAt ?mc .
                     $this :hasArchitecturalContext/:hasElement ?location .

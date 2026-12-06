@@ -11,7 +11,7 @@
 @base <http://example.org/airkg/mapping/mitigations#> .
 
 <#Mitigation>
-  rml:logicalSource [ rml:source "staging/mit_controls.csv" ; rml:referenceFormulation ql:CSV ] ;
+  rml:logicalSource [ rml:source "staging/mitigations/mit_controls.csv" ; rml:referenceFormulation ql:CSV ] ;
   rr:subjectMap [ rml:reference "iri" ; rr:termType rr:IRI ; rr:class owl:NamedIndividual ] ;
   rr:predicateObjectMap
     [ rr:predicate rdf:type ;       rr:objectMap [ rr:template "http://example.org/airkg#{mitigation_class}" ] ] ,

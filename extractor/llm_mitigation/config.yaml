@@ -6,7 +6,14 @@ temperature: null
 max_tokens: 16000              
 
 server_side_fallback: true
-retries_on_invalid: 1          
+retries_on_invalid: 1
+openai:                         # used when provider is openai
+  base_url: null                # null means api openai com
+  api_key_env: OPENAI_API_KEY   # null for local servers
+  send_effort: false            # effort as reasoning effort
+  strict: false                 # strict json schema mode
+  max_tokens_param: max_completion_tokens
+  seed: null
 
 scope:
   catalogues: [ibm, mit, owasp]   
@@ -16,7 +23,7 @@ shortlist:
   
 
   control_fields: [name, group, description]
-  exclude_links: [../../staging/manual_mitigation_links.csv]
+  exclude_links: [../../staging/mitigations/manual_mitigation_links.csv]
 
 ontology_terms: [Risk, Mitigation, TechnicalMitigation, OrganisationalMitigation, mitigates, mitigatedBy]
 
@@ -25,14 +32,14 @@ answer:
   rationale_max_chars: 400
 
 paths:
-  risks: ../../staging/risks.csv
-  controls: ../../staging/mit_controls.csv
-  groups: ../../staging/mit_control_groups.csv
+  risks: ../../staging/risks/risks.csv
+  controls: ../../staging/mitigations/mit_controls.csv
+  groups: ../../staging/mitigations/mit_control_groups.csv
   prompt: prompts/link_mitigations.md
   schema: schema/response.schema.json
   output_dir: output
   cache_dir: cache
-  accepted_out: ../../staging/accepted_mitigation_links.csv
+  accepted_out: ../../staging/mitigations/accepted_mitigation_links.csv
 
 pricing:
   claude-opus-5-5:   {input: 4.00, output: 20.00}

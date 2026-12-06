@@ -6,9 +6,10 @@ ontology:
   core_iri: "http://example.org/airkg"
   contexts: ontology/new_design/contexts.ttl
   shapes: ontology/new_design/shapes.ttl
-  core_sha256: "73591ea6f9651f2a8ed24b5fb5a6d3d033ce655fe60c1c5289cdb7ccc61bd17e"
-  contexts_sha256: "d8facc09491f652a430a98f85365d9ba497876cc84c7b2ef331d8c38888f43b9"
-  shapes_sha256: "e84a19c337218bd9d313e373a4e16c6023f18f46da3f168f4bc7d7ce5165db8e"
+  examples: ontology/new_design/example.ttl
+  core_sha256: "cbcfb79d647fb645bbd143d2d1b60205c34fab5bebb42d1112f7104737998708"
+  contexts_sha256: "de42fa87567e0c13ae28db2ffe2a726c9874626eda55845c6ef811f85940ada0"
+  shapes_sha256: "fb51ef8f74ef0e8d8c1c51e0b798867df3c7f4340d6910a900e3cd2ed2fe67a9"
 
 authored_instances:
   keep: [context_values, stakeholders, mitigation_links, risk_motifs]

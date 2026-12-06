@@ -9,11 +9,10 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from rdflib import RDF, RDFS, XSD, Graph, Literal, Namespace, URIRef
 from rdflib.namespace import DCTERMS, OWL, PROV, SKOS
 
-from scripts.common import BUILD, REPORTS, ROOT, SITE, STAGING, load_config, log, provenance_line, read_csv, write_text
+from scripts.common import STG_RISKS, STG_MITIGATIONS, STG_INCIDENTS, BUILD, REPORTS, ROOT, SITE, STAGING, load_config, log, provenance_line, read_csv, write_text
 from scripts.merge import bind_prefixes
 
-# AI systems are the incident systems accepted motifs were derived from; their workflow and elements are shown on the
-# system page, motif elements on the motif page. Workflows, architectures and elements get no page of their own.
+# pages for motif evidence systems
 SECTIONS = [("risks", "Risks", ["Risk"]),
             ("risk-motifs", "Risk motifs", ["RiskMotif"]),
             ("ai-systems", "AI systems", ["AISystem"]),
@@ -21,7 +20,7 @@ SECTIONS = [("risks", "Risks", ["Risk"]),
             ("contexts", "Context values", ["Domain", "RegulatoryContext", "DeploymentEnvironment", "Task",
                                             "AutonomyLevel", "LifecycleStage"]),
             ("stakeholders", "Stakeholders", ["Stakeholder"])]
-SOURCE_SECTIONS = {"contexts", "stakeholders"}      # shown with a Source column instead of Identifier
+SOURCE_SECTIONS = {"contexts", "stakeholders"}  # shown with Source column
 
 
 class Site:
@@ -36,19 +35,18 @@ class Site:
                 for s in g.subjects(RDF.type, self.AK[c]):
                     if isinstance(s, URIRef):
                         self.entries.setdefault(s, sid)
-        cats = read_csv(STAGING / "catalogues.csv")
+        cats = read_csv(STG_RISKS / "catalogues.csv")
         self.attribution = {c["license"]: c["attribution"] for c in cats}
-        # dct:source (catalogue URL) -> short catalogue name, e.g. "MIT AI Risk Repository (Domain Taxonomy)" -> "MIT AI Risk Repository"
+        # catalogue URL to short name
         self.catalogue_names = {c["catalogue_url"]: c["title"].split(" (")[0] for c in cats if c.get("catalogue_url")}
         self.attribution.setdefault(cfg["mit_mitigations"]["license"],
                                     "MIT AI Risk Repository mitigation database, via IBM AI Atlas Nexus (CC BY 4.0).")
-        # incidents behind accepted motifs, shown as example systems on motif pages (site only, not in the KG)
-        inc = STAGING / "incidents.csv"
+        # incidents behind accepted motifs
+        inc = STG_INCIDENTS / "incidents.csv"
         self.incidents = {r["url"]: r for r in read_csv(inc) if r.get("url")} if inc.exists() else {}
-        self.candidates ={(r["mitigation_iri"], r["risk_iri"]) for r in read_csv(STAGING / "accepted_mitigation_links.csv")} \
-            if (STAGING / "accepted_mitigation_links.csv").exists() else set()
-        # SHACL risk-motif detections of the validate step (sh:Info results, not in the KG):
-        # workflow IRI -> motif IRI -> elements where the motif locates its risk
+        self.candidates ={(r["mitigation_iri"], r["risk_iri"]) for r in read_csv(STG_MITIGATIONS / "accepted_mitigation_links.csv")} \
+            if (STG_MITIGATIONS / "accepted_mitigation_links.csv").exists() else set()
+        # SHACL motif detections from validate
         self.detections: dict[str, dict[URIRef, set]] = {}
         det = REPORTS / "motif_detections.csv"
         for r in read_csv(det) if det.exists() else []:
@@ -86,7 +84,7 @@ class Site:
         if isinstance(o, URIRef):
             if o in self.entries:
                 return {"text": self.title(o), "href": self.href(from_rel, o)}
-            if str(o).startswith(self.base):          # nodes of the KG without their own page: show their label
+            if str(o).startswith(self.base):  # label for nodes without page
                 lab = self.g.value(o, RDFS.label) or self.g.value(o, self.AK.name)
                 return {"text": self.element_text(o) if self.is_element(o) else str(lab or self.qname(o)), "href": None}
             if str(o).startswith(("http://", "https://")) and not str(o).startswith(self.ak):
@@ -94,7 +92,7 @@ class Site:
             return {"text": self.qname(o), "href": None}
         return {"text": "[blank node]", "href": None}
 
-    # motif structure (elements and uses/produces/participatedIn relations of the motif's template)
+    # motif template structure
     def is_element(self, e: URIRef) -> bool:
         return any(isinstance(x, URIRef) for x in self.g.subjects(self.AK.hasElement, e))
 
@@ -108,7 +106,7 @@ class Site:
         return (s, RDF.type, self.AK.AISystem) in self.g
 
     def detected(self, s: URIRef) -> dict[URIRef, set]:
-        """Motifs detected on the workflow(s) of system s -> elements where each locates its risk."""
+        """Motifs detected on system workflows"""
         out: dict[URIRef, set] = {}
         for w in self.g.objects(s, self.AK.hasWorkflow):
             for m, at in self.detections.get(str(w), {}).items():
@@ -116,8 +114,7 @@ class Site:
         return out
 
     def structure(self, s: URIRef, from_rel: str) -> dict | None:
-        """Elements and flows of a motif's template, or of an AI system's workflow; for a system, the risk locations
-        are those of the motifs detected on it and the contexts are those of the system and its workflow."""
+        """Template or workflow structure"""
         g, AK = self.g, self.AK
         system = self.is_system(s)
         if system:
@@ -147,7 +144,7 @@ class Site:
                 "contexts": sorted((self.value(from_rel, o) for o in set(ctx)), key=lambda v: v["text"])}
 
     def system_motifs(self, s: URIRef, from_rel: str) -> list[dict]:
-        """System page: the risk motifs derived from this system and/or detected on its workflow."""
+        """Motifs of a system page"""
         g, AK = self.g, self.AK
         found = self.detected(s)
         derived = {m for m in g.subjects(PROV.wasDerivedFrom, s) if m in self.entries}
@@ -161,7 +158,7 @@ class Site:
         return sorted(rows, key=lambda r: (r["identifier"], r["motif"]["text"]))
 
     def detected_in(self, m: URIRef, from_rel: str) -> list[dict]:
-        """Motif page: AI systems of the KG whose workflow matches the motif but that it was not derived from."""
+        """Other systems matching a motif"""
         derived = set(self.g.objects(m, PROV.wasDerivedFrom))
         out = []
         for w, ms in self.detections.items():
@@ -182,8 +179,7 @@ class Site:
                 else "agent" if self.AK.Agent in supers else "other")
 
     def mermaid(self, els, procs, located) -> str:
-        """Mermaid flowchart of the motif: inputs -used by-> process -produces-> outputs, agent -participates in-> process;
-        risk location in red."""
+        """Mermaid flowchart of a motif"""
         esc = lambda t: str(t).replace("&", "#amp;").replace('"', "#quot;").replace("<", "#lt;").replace(">", "#gt;")
         ids = {e: f"n{i}" for i, e in enumerate(els)}
         shape = {"data": ('("', '")'), "model": ('[["', '"]]'), "process": ('["', '"]'), "agent": ('{{"', '"}}'), "other": ('["', '"]')}
@@ -195,7 +191,7 @@ class Site:
             o, c = shape[k]
             lines.append(f"  {ids[e]}{o}{text}{c}")
         for p in procs:
-            # the arrow points at the process: the data or model is used by it
+            # arrow points at the process
             lines += [f"  {ids[x]} -- used by --> {ids[p]}" for x in sorted(self.g.objects(p, self.AK.uses), key=str) if x in ids]
             lines += [f"  {ids[p]} -- produces --> {ids[x]}" for x in sorted(self.g.objects(p, self.AK.produces), key=str) if x in ids]
             lines += [f"  {ids[a]} -- participates in --> {ids[p]}" for a in sorted(self.g.subjects(self.AK.participatedIn, p), key=str) if a in ids]
@@ -211,7 +207,7 @@ class Site:
         return "\n".join(lines)
 
     def examples(self, s: URIRef, from_rel: str) -> list[dict]:
-        """The AI systems a motif was derived from (their pages), with the AIID/AVID fields of their incident as published."""
+        """Systems a motif derives from"""
         def names(v: str) -> str:
             try:
                 xs = json.loads(v) if v.startswith("[") else [v]
@@ -230,7 +226,7 @@ class Site:
                         "data": r.get("cset_data_inputs") or "–", "sector": r.get("cset_sector") or "–"})
         return out
 
-    # where a context value or stakeholder comes from: the standard it is taken from or matched to
+    # origin standard of a value
     VOCAB_SOURCES = [("https://w3id.org/dpv/legal/eu/aiact#", "EU AI Act (DPV)"), ("https://w3id.org/dpv/legal/eu#law-", "EU law (DPV)"),
                      ("https://w3id.org/dpv/ai#", "DPV-AI"), ("https://w3id.org/dpv/tech#", "DPV-TECH"),
                      ("https://w3id.org/dpv#", "DPV")]
@@ -239,9 +235,9 @@ class Site:
         out = []
         ident = self.g.value(s, self.AK.identifier)
         if ident:
-            oecd = any(str(n).startswith("OECD") for n in self.g.objects(s, SKOS.note))   # domain taken from the OECD list
+            oecd = any(str(n).startswith("OECD") for n in self.g.objects(s, SKOS.note))  # domain from OECD list
             out.append({"text": ("OECD, " if oecd else "") + str(ident), "href": None})
-        # AsylumSector -> Asylum Sector, AIAct -> AI Act
+        # split camel case names
         words = lambda x: re.sub(r"(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", x)
         for p, mark in ((SKOS.exactMatch, ""), (SKOS.closeMatch, " (closeMatch)"),
                         (SKOS.broadMatch, " (broadMatch)"), (SKOS.relatedMatch, " (relatedMatch)")):
@@ -256,7 +252,7 @@ class Site:
                                  if str(o) in self.catalogue_names}))
 
     def provenance(self, s: URIRef) -> str:
-        """For reviewed motifs: who accepted it and when (ak:reviewedBy, ak:adjudicatedBy, dct:dateAccepted)."""
+        """Review provenance of a motif"""
         acc = self.g.value(s, DCTERMS.dateAccepted)
         if acc is None:
             return ""
@@ -268,7 +264,7 @@ class Site:
         return text + f"; accepted on {str(acc)[:10]}."
 
     def deprecation(self, s: URIRef, from_rel: str) -> dict | None:
-        """owl:deprecated motifs: when, and the motif that replaces it (if any)."""
+        """Deprecation note of a motif"""
         if str(self.g.value(s, OWL.deprecated) or "").lower() != "true":
             return None
         when = self.g.value(s, PROV.invalidatedAtTime)
@@ -297,7 +293,7 @@ class Site:
                  if p != self.AK.description and not (p == RDF.type and o == OWL.NamedIndividual)
                  and not (is_motif and p == RDFS.comment)                                    # shown under "Why"
                  and not (p == self.AK.requiresContext and o in template_nodes)      # shown under Structure
-                 and not (system and (p in (self.AK.hasWorkflow, RDFS.comment)       # shown under Workflow / as a note
+                 and not (system and (p in (self.AK.hasWorkflow, RDFS.comment)  # shown as workflow note
                                       or self.entries.get(o) == "contexts"))]         # shown under Context
         incoming = [(p, x) for x, p in g.subject_predicates(s) if x in self.entries
                     and not (system and p == PROV.wasDerivedFrom)]                   # shown under Risk motifs
@@ -316,7 +312,7 @@ class Site:
                 "license": str(lic) if lic else "", "attribution": self.attribution.get(str(lic), "") if lic else "",
                 "ttl_name": posixpath.basename(rel) + ".ttl",
                 "candidate_note": "Some ak:mitigates links of this entry were proposed by an LLM and accepted by a human reviewer "
-                                  "(staging/accepted_mitigation_links.csv)." if cand else ""}
+                                  "(staging/mitigations/accepted_mitigation_links.csv)." if cand else ""}
 
     def turtle(self, s: URIRef) -> str:
         t = Graph()

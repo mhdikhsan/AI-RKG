@@ -1,7 +1,4 @@
 risk,name,catalogue,motif_coverage,motifs,mitigations
-ak:prompt_injection,Prompt Injection,authored,direct,ak:motif1,1
-ak:sensitive_data_exposure,Sensitive Data Exposure,authored,direct,ak:motif2,0
-ak:unexplainable_output,Unexplainable Output,authored,direct,ak:motif3,1
 risk/atlas-accountability-agentic,Accountability of AI agent actions,ibm,none,,0
 risk/atlas-ai-agent-compliance-agentic,AI agent compliance,ibm,none,,0
 risk/atlas-attribute-inference-attack,Attribute inference attack,ibm,none,,3
@@ -23,7 +20,7 @@ risk/atlas-data-transparency,Lack of training data transparency,ibm,none,,0
 risk/atlas-data-usage,Data usage restrictions,ibm,none,,0
 risk/atlas-data-usage-rights,Data usage rights restrictions,ibm,none,,3
 risk/atlas-decision-bias,Decision bias,ibm,none,,0
-risk/atlas-direct-instructions-attack,Direct instructions attack,ibm,none,,0
+risk/atlas-direct-instructions-attack,Direct instructions attack,ibm,direct,motif/M-0002,0
 risk/atlas-discriminatory-actions-agentic,Discriminatory actions,ibm,none,,0
 risk/atlas-encoded-interactions-attack,Encoded interactions attack,ibm,none,,0
 risk/atlas-evasion-attack,Evasion attack,ibm,none,,0
@@ -36,7 +33,7 @@ risk/atlas-function-calling-hallucination-agentic,Function calling hallucination
 risk/atlas-generated-content-ownership,Generated content ownership and IP,ibm,none,,0
 risk/atlas-hallucination,Hallucination,ibm,none,,3
 risk/atlas-harmful-code-generation,Harmful code generation,ibm,none,,3
-risk/atlas-harmful-output,Harmful output,ibm,none,,0
+risk/atlas-harmful-output,Harmful output,ibm,direct,motif/M-0042,0
 risk/atlas-human-exploitation,Human exploitation,ibm,none,,0
 risk/atlas-impact-environment-agentic,AI agents' impact on environment,ibm,none,,0
 risk/atlas-impact-human-agency-agentic,AI agents' impact on human agency,ibm,none,,0
@@ -70,27 +67,27 @@ risk/atlas-misaligned-actions-agentic,Misaligned actions,ibm,none,,0
 risk/atlas-mitigation-maintenance-agentic,Mitigation and maintenance,ibm,none,,0
 risk/atlas-model-usage-rights,Model usage rights restrictions,ibm,none,,3
 risk/atlas-non-disclosure,Non-disclosure,ibm,none,,0
-risk/atlas-nonconsensual-use,Nonconsensual use,ibm,none,,0
+risk/atlas-nonconsensual-use,Nonconsensual use,ibm,direct,motif/M-0006,0
 risk/atlas-output-bias,Output bias,ibm,none,,0
-risk/atlas-over-or-under-reliance,Over- or under-reliance,ibm,none,,3
+risk/atlas-over-or-under-reliance,Over- or under-reliance,ibm,direct,motif/M-0023 motif/M-0031,3
 risk/atlas-over-or-under-reliance-on-ai-agents-agentic,Over- or under-reliance on AI agents,ibm,none,,0
 risk/atlas-overfitting,Overfitting,ibm,none,,0
 risk/atlas-personal-information-in-data,Personal information in data,ibm,none,,3
 risk/atlas-personal-information-in-prompt,Personal information in prompt,ibm,none,,3
 risk/atlas-plagiarism,Impact on education: plagiarism,ibm,none,,0
 risk/atlas-poor-model-accuracy,Poor model accuracy,ibm,none,,0
-risk/atlas-prompt-injection,Prompt injection attack,ibm,none,,3
+risk/atlas-prompt-injection,Prompt injection attack,ibm,via exact/close match,motif/M-0011,3
 risk/atlas-prompt-leaking,Prompt leaking,ibm,none,,3
 risk/atlas-prompt-priming,Prompt priming,ibm,none,,3
 risk/atlas-redundant-actions-agentic,Redundant actions,ibm,none,,0
 risk/atlas-reidentification,Reidentification,ibm,none,,3
 risk/atlas-reproducibility-agentic,Reproducibility,ibm,none,,0
-risk/atlas-revealing-confidential-information,Revealing confidential information,ibm,none,,3
+risk/atlas-revealing-confidential-information,Revealing confidential information,ibm,direct,motif/M-0010,3
 risk/atlas-sharing-info-tools-agentic,Sharing IP/PI/confidential information with tools,ibm,none,,0
 risk/atlas-sharing-info-user-agentic,Sharing IP/PI/confidential information with user,ibm,none,,0
 risk/atlas-social-hacking-attack,Social hacking attack,ibm,none,,0
 risk/atlas-specialized-tokens-attack,Specialized tokens attack,ibm,none,,0
-risk/atlas-spreading-disinformation,Spreading disinformation,ibm,none,,3
+risk/atlas-spreading-disinformation,Spreading disinformation,ibm,direct,motif/M-0035,3
 risk/atlas-spreading-toxicity,Spreading toxicity,ibm,none,,0
 risk/atlas-temporal-gap,Temporal gap,ibm,none,,0
 risk/atlas-toxic-output,Toxic output,ibm,none,,0
@@ -99,14 +96,14 @@ risk/atlas-unexplainable-output,Unexplainable output,ibm,none,,0
 risk/atlas-unexplainable-untraceable-actions-agentic,Unexplainable and untraceable actions,ibm,none,,0
 risk/atlas-unreliable-source-attribution,Unreliable source attribution,ibm,none,,0
 risk/atlas-unrepresentative-data,Unrepresentative data,ibm,none,,0
-risk/atlas-unrepresentative-risk-testing,Unrepresentative risk testing,ibm,none,,0
+risk/atlas-unrepresentative-risk-testing,Unrepresentative risk testing,ibm,direct,motif/M-0052,0
 risk/atlas-untraceable-attribution,Untraceable attribution,ibm,none,,3
-risk/mit-ai-risk-subdomain-1.1,Unfair discrimination and misrepresentation,mit,none,,0
-risk/mit-ai-risk-subdomain-1.2,Exposure to toxic content,mit,none,,0
-risk/mit-ai-risk-subdomain-1.3,Unequal performance across groups,mit,none,,0
+risk/mit-ai-risk-subdomain-1.1,Unfair discrimination and misrepresentation,mit,direct,motif/M-0012,0
+risk/mit-ai-risk-subdomain-1.2,Exposure to toxic content,mit,direct,motif/M-0057 motif/M-0060,0
+risk/mit-ai-risk-subdomain-1.3,Unequal performance across groups,mit,direct,motif/M-0026,0
 risk/mit-ai-risk-subdomain-2.1,"Compromise of privacy by obtaining, leaking or correctly inferring sensitive information",mit,none,,0
 risk/mit-ai-risk-subdomain-2.2,AI system security vulnerabilities and attacks,mit,none,,0
-risk/mit-ai-risk-subdomain-3.1,False or misleading information,mit,none,,0
+risk/mit-ai-risk-subdomain-3.1,False or misleading information,mit,direct,motif/M-0015 motif/M-0016,0
 risk/mit-ai-risk-subdomain-3.2,Pollution of information ecosystem and loss of consensus reality,mit,none,,0
 risk/mit-ai-risk-subdomain-4.1,"Disinformation, surveillance, and influence at scale",mit,none,,0
 risk/mit-ai-risk-subdomain-4.2,"Cyberattacks, weapon development or use, and mass harm",mit,none,,0
@@ -121,11 +118,11 @@ risk/mit-ai-risk-subdomain-6.5,Governance failure,mit,none,,0
 risk/mit-ai-risk-subdomain-6.6,Environmental harm,mit,none,,0
 risk/mit-ai-risk-subdomain-7.1,AI pursuing its own goals in conflict with human goals or values,mit,none,,0
 risk/mit-ai-risk-subdomain-7.2,AI possessing dangerous capabilities,mit,none,,0
-risk/mit-ai-risk-subdomain-7.3,Lack of capability or robustness,mit,none,,0
+risk/mit-ai-risk-subdomain-7.3,Lack of capability or robustness,mit,direct,motif/M-0021 motif/M-0046,0
 risk/mit-ai-risk-subdomain-7.4,Lack of transparency or interpretability,mit,none,,0
 risk/mit-ai-risk-subdomain-7.5,AI welfare and rights,mit,none,,0
 risk/mit-ai-risk-subdomain-7.6,Multi-agent risks,mit,none,,0
-risk/llm01-prompt-injection,LLM01:2025 Prompt Injection,owasp,none,,8
+risk/llm01-prompt-injection,LLM01:2025 Prompt Injection,owasp,direct,motif/M-0011,8
 risk/llm022025-sensitive-information-disclosure,LLM02:2025 Sensitive Information Disclosure,owasp,none,,16
 risk/llm032025-supply-chain,LLM03:2025 Supply Chain,owasp,none,,21
 risk/llm042025-data-and-model-poisoning,LLM04: Data and Model Poisoning,owasp,none,,3

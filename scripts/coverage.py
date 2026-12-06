@@ -3,7 +3,7 @@ from collections import Counter, defaultdict
 from rdflib import RDF, Graph, Namespace, URIRef
 from rdflib.namespace import SKOS
 
-from scripts.common import BUILD, REPORTS, STAGING, load_config, log, provenance_line, read_csv, write_csv, write_text
+from scripts.common import STG_RISKS, BUILD, REPORTS, STAGING, load_config, log, provenance_line, read_csv, write_csv, write_text
 
 
 def main() -> None:
@@ -18,7 +18,7 @@ def main() -> None:
     short = lambda s: "ak:" + str(s)[len(ak):] if str(s).startswith(ak) else str(s)[len(base):]
     name = lambda s: str(g.value(s, AK.name) or short(s))
 
-    catalogue = {URIRef(r["iri"]): r["catalogue"] for r in read_csv(STAGING / "risks.csv")}
+    catalogue = {URIRef(r["iri"]): r["catalogue"] for r in read_csv(STG_RISKS / "risks.csv")}
     risks = sorted(set(g.subjects(RDF.type, AK.Risk)), key=lambda s: (catalogue.get(s, "authored"), str(s)))
     near = defaultdict(set)
     for p in (SKOS.exactMatch, SKOS.closeMatch):

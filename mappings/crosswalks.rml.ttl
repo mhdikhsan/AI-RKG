@@ -4,7 +4,7 @@
 @base <http://example.org/airkg/mapping/crosswalks#> .
 
 <#Crosswalk>
-  rml:logicalSource [ rml:source "staging/crosswalks.csv" ; rml:referenceFormulation ql:CSV ] ;
+  rml:logicalSource [ rml:source "staging/crosswalks/crosswalks.csv" ; rml:referenceFormulation ql:CSV ] ;
   rr:subjectMap [ rml:reference "subject_iri" ; rr:termType rr:IRI ] ;
   rr:predicateObjectMap [
     rr:predicateMap [ rml:reference "predicate_iri" ] ;

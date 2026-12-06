@@ -8,7 +8,7 @@
 @base <http://example.org/airkg#> .
 
 <http://example.org/airkg> rdf:type owl:Ontology ;
-                            rdfs:label "AI Risk Ontology"@en ;
+                            rdfs:label "AI Risk Motif (AIRiMO) Ontology"@en ;
                             owl:versionInfo "1.0"@en .
 
 #################################################################
@@ -36,13 +36,6 @@
            rdfs:range :AIWorkflow .
 
 
-###  http://example.org/airkg#hasApplicationContext
-:hasApplicationContext rdf:type owl:ObjectProperty ;
-                       rdfs:subPropertyOf :hasContext ;
-                       rdfs:domain :AIWorkflow ;
-                       rdfs:range :ApplicationContext .
-
-
 ###  http://example.org/airkg#hasArchitecturalContext
 :hasArchitecturalContext rdf:type owl:ObjectProperty ;
                          rdfs:subPropertyOf :hasContext ;
@@ -52,7 +45,7 @@
 
 ###  http://example.org/airkg#hasAutonomyLevel
 :hasAutonomyLevel rdf:type owl:ObjectProperty ;
-                  rdfs:subPropertyOf :hasApplicationContext ;
+                  rdfs:subPropertyOf :hasContext ;
                   rdfs:domain :AIWorkflow ;
                   rdfs:range :AutonomyLevel .
 
@@ -91,7 +84,7 @@
 
 ###  http://example.org/airkg#hasLifecycleStage
 :hasLifecycleStage rdf:type owl:ObjectProperty ;
-                   rdfs:subPropertyOf :hasApplicationContext ;
+                   rdfs:subPropertyOf :hasContext ;
                    rdfs:domain :AIWorkflow ;
                    rdfs:range :LifecycleStage .
 
@@ -105,7 +98,7 @@
 
 ###  http://example.org/airkg#hasTask
 :hasTask rdf:type owl:ObjectProperty ;
-         rdfs:subPropertyOf :hasApplicationContext ;
+         rdfs:subPropertyOf :hasContext ;
          rdfs:domain :AIWorkflow ;
          rdfs:range :Task .
 
@@ -547,335 +540,6 @@
 ###  http://example.org/airkg#Transform
 :Transform rdf:type owl:Class ;
            rdfs:subClassOf :Process .
-
-
-#################################################################
-#    Individuals
-#################################################################
-
-###  http://example.org/airkg#account_records
-:account_records rdf:type owl:NamedIndividual ,
-                          :PersonalData .
-
-
-###  http://example.org/airkg#ai_customer
-:ai_customer rdf:type owl:NamedIndividual ,
-                      :Stakeholder ;
-             :name "AI Customer" .
-
-
-###  http://example.org/airkg#ai_subject
-:ai_subject rdf:type owl:NamedIndividual ,
-                     :Stakeholder ;
-            :name "AI Subject" .
-
-
-###  http://example.org/airkg#answer
-:answer rdf:type owl:NamedIndividual ,
-                 :Data .
-
-
-###  http://example.org/airkg#assistive
-:assistive rdf:type owl:NamedIndividual ,
-                    :AutonomyLevel ;
-           :level 1 ;
-           :name "Assistive" .
-
-
-###  http://example.org/airkg#bank_support_assistant
-:bank_support_assistant rdf:type owl:NamedIndividual ,
-                                 :AISystem ;
-                        :hasDeploymentEnvironment :public_website ;
-                        :hasDomain :financial_services ;
-                        :hasWorkflow :fraud_scoring_workflow ,
-                                     :question_answering_workflow ;
-                        :name "Bank AI Asisstant" .
-
-
-###  http://example.org/airkg#content_filtering
-:content_filtering rdf:type owl:NamedIndividual ,
-                            :TechnicalMitigation ;
-                   :mitigates :prompt_injection ;
-                   :name "Content Filtering" .
-
-
-###  http://example.org/airkg#customer_question
-:customer_question rdf:type owl:NamedIndividual ,
-                            :Data .
-
-
-###  http://example.org/airkg#financial_services
-:financial_services rdf:type owl:NamedIndividual ,
-                             :Domain ;
-                    :name "Financial Services" .
-
-
-###  http://example.org/airkg#fraud_architecture
-:fraud_architecture rdf:type owl:NamedIndividual ,
-                             :ArchitecturalContext ;
-                    :hasElement :fraud_model ,
-                                :fraud_score ,
-                                :score_transactions ,
-                                :transactions .
-
-
-###  http://example.org/airkg#fraud_detection
-:fraud_detection rdf:type owl:NamedIndividual ,
-                          :Task ;
-                 :name "Fraud Detection" .
-
-
-###  http://example.org/airkg#fraud_model
-:fraud_model rdf:type owl:NamedIndividual ,
-                      :StatisticalModel ;
-             :name "Transaction fraud classifier" .
-
-
-###  http://example.org/airkg#fraud_score
-:fraud_score rdf:type owl:NamedIndividual ,
-                      :Data .
-
-
-###  http://example.org/airkg#fraud_scoring_workflow
-:fraud_scoring_workflow rdf:type owl:NamedIndividual ,
-                                 :AIWorkflow ;
-                        :hasArchitecturalContext :fraud_architecture ;
-                        :hasLifecycleStage :operation ;
-                        :hasTask :fraud_detection ;
-                        :isWorkflowOf :bank_support_assistant .
-
-
-###  http://example.org/airkg#generate_answer
-:generate_answer rdf:type owl:NamedIndividual ,
-                          :Infer ;
-                 :produces :answer ;
-                 :uses :customer_question ,
-                       :gpt-4o ,
-                       :retrieved_records .
-
-
-###  http://example.org/airkg#gpt-4o
-:gpt-4o rdf:type owl:NamedIndividual ,
-                 :LLM .
-
-
-###  http://example.org/airkg#human_oversight
-:human_oversight rdf:type owl:NamedIndividual ,
-                          :OrganisationalMitigation ;
-                 :mitigates :unexplainable_output ;
-                 :name "Human Oversight" .
-
-
-###  http://example.org/airkg#motif1
-:motif1 rdf:type owl:NamedIndividual ,
-                 :RiskMotif ;
-        :indicatesRisk :prompt_injection ;
-        :manifestsAt :motif1_input ;
-        :requiresContext :motif1_architeture ;
-        :description "A large language model (LLM) is used to infer on data supplied by a user" ;
-        :identifier "M-001" ;
-        :name "LLLM infer on supplied data" .
-
-
-###  http://example.org/airkg#motif1_architeture
-:motif1_architeture rdf:type owl:NamedIndividual ,
-                             :ArchitecturalContext ;
-                    :hasElement :motif1_infer ,
-                                :motif1_input ,
-                                :motif1_llm ,
-                                :motif1_output ;
-                    :name "Motif 1 Architecture" .
-
-
-###  http://example.org/airkg#motif1_infer
-:motif1_infer rdf:type owl:NamedIndividual ,
-                       :Infer ;
-              :produces :motif1_output ;
-              :uses :motif1_input ,
-                    :motif1_llm .
-
-
-###  http://example.org/airkg#motif1_input
-:motif1_input rdf:type owl:NamedIndividual ,
-                       :Data .
-
-
-###  http://example.org/airkg#motif1_llm
-:motif1_llm rdf:type owl:NamedIndividual ,
-                     :LLM .
-
-
-###  http://example.org/airkg#motif1_output
-:motif1_output rdf:type owl:NamedIndividual ,
-                        :Data .
-
-
-###  http://example.org/airkg#motif2
-:motif2 rdf:type owl:NamedIndividual ,
-                 :RiskMotif ;
-        :indicatesRisk :sensitive_data_exposure ;
-        :manifestsAt :motif2_output ,
-                     :motif2_stored ;
-        :requiresContext :motif2_architeture ;
-        :description "A large language model (LLM) is used to infer on personal data supplied by a user" ;
-        :identifier "M-002" ;
-        :name "LLLM infer on supplied personal data" .
-
-
-###  http://example.org/airkg#motif2_architeture
-:motif2_architeture rdf:type owl:NamedIndividual ,
-                             :ArchitecturalContext ;
-                    :hasElement :motif2_infer ,
-                                :motif2_llm ,
-                                :motif2_output ,
-                                :motif2_stored ;
-                    :name "Motif 2 Architecture" .
-
-
-###  http://example.org/airkg#motif2_infer
-:motif2_infer rdf:type owl:NamedIndividual ,
-                       :Infer ;
-              :produces :motif2_output ;
-              :uses :motif2_llm ,
-                    :motif2_stored .
-
-
-###  http://example.org/airkg#motif2_llm
-:motif2_llm rdf:type owl:NamedIndividual ,
-                     :LLM .
-
-
-###  http://example.org/airkg#motif2_output
-:motif2_output rdf:type owl:NamedIndividual ,
-                        :Data .
-
-
-###  http://example.org/airkg#motif2_stored
-:motif2_stored rdf:type owl:NamedIndividual ,
-                        :PersonalData .
-
-
-###  http://example.org/airkg#motif3
-:motif3 rdf:type owl:NamedIndividual ,
-                 :RiskMotif ;
-        :indicatesRisk :unexplainable_output ;
-        :manifestsAt :motif3_output ;
-        :requiresContext :financial_services ,
-                         :motif3_architecture ;
-        :description "required explainable for decision from LLM output in financial domain" ;
-        :identifier "M-003" ;
-        :name "LLM use in financial services domain" .
-
-
-###  http://example.org/airkg#motif3_architecture
-:motif3_architecture rdf:type owl:NamedIndividual ,
-                              :ArchitecturalContext ;
-                     :hasElement :motif3_infer ,
-                                 :motif3_llm ,
-                                 :motif3_output ;
-                     :name "Motif3 Architecture" .
-
-
-###  http://example.org/airkg#motif3_infer
-:motif3_infer rdf:type owl:NamedIndividual ,
-                       :Infer ;
-              :produces :motif3_output ;
-              :uses :motif3_llm .
-
-
-###  http://example.org/airkg#motif3_llm
-:motif3_llm rdf:type owl:NamedIndividual ,
-                     :LLM .
-
-
-###  http://example.org/airkg#motif3_output
-:motif3_output rdf:type owl:NamedIndividual ,
-                        :Data .
-
-
-###  http://example.org/airkg#operation
-:operation rdf:type owl:NamedIndividual ,
-                    :LifecycleStage ;
-           :name "Operation" .
-
-
-###  http://example.org/airkg#prompt_injection
-:prompt_injection rdf:type owl:NamedIndividual ,
-                           :Risk ;
-                  :name "Prompt Injection" .
-
-
-###  http://example.org/airkg#public_website
-:public_website rdf:type owl:NamedIndividual ,
-                         :DeploymentEnvironment ;
-                :name "Public Website" .
-
-
-###  http://example.org/airkg#qa_architecture
-:qa_architecture rdf:type owl:NamedIndividual ,
-                          :ArchitecturalContext ;
-                 :hasElement :account_records ,
-                             :answer ,
-                             :customer_question ,
-                             :generate_answer ,
-                             :gpt-4o ,
-                             :retrieve_records ,
-                             :retrieved_records .
-                             
-
-
-###  http://example.org/airkg#question_answering
-:question_answering rdf:type owl:NamedIndividual ,
-                             :Task ;
-                    :name "Question Answering" .
-
-
-###  http://example.org/airkg#question_answering_workflow
-:question_answering_workflow rdf:type owl:NamedIndividual ,
-                                      :AIWorkflow ;
-                             :hasArchitecturalContext :qa_architecture ;
-                             :hasAutonomyLevel :assistive ;
-                             :hasLifecycleStage :operation ;
-                             :hasTask :question_answering ;
-                             :isWorkflowOf :bank_support_assistant .
-
-
-###  http://example.org/airkg#retrieve_records
-:retrieve_records rdf:type owl:NamedIndividual ,
-                           :Transform ;
-                  :produces :retrieved_records ;
-                  :uses :account_records ,
-                        :customer_question .
-
-
-###  http://example.org/airkg#retrieved_records
-:retrieved_records rdf:type owl:NamedIndividual ,
-                            :PersonalData .
-
-
-###  http://example.org/airkg#score_transactions
-:score_transactions rdf:type owl:NamedIndividual ,
-                             :Infer ;
-                    :produces :fraud_score ;
-                    :uses :fraud_model ,
-                          :transactions .
-
-
-###  http://example.org/airkg#sensitive_data_exposure
-:sensitive_data_exposure rdf:type owl:NamedIndividual ,
-                                  :Risk ;
-                         :name "Sensitive Data Exposure" .
-
-
-###  http://example.org/airkg#transactions
-:transactions rdf:type owl:NamedIndividual ,
-                       :PersonalData .
-
-
-###  http://example.org/airkg#unexplainable_output
-:unexplainable_output rdf:type owl:NamedIndividual ,
-                               :Risk ;
-                      :name "Unexplainable Output" .
 
 
 ###  Generated by the OWL API (version 4.5.29.2024-05-13T12:11:03Z) https://github.com/owlcs/owlapi

@@ -10,7 +10,7 @@
 @base <http://example.org/airkg/mapping/risks#> .
 
 <#Risk>
-  rml:logicalSource [ rml:source "staging/risks.csv" ; rml:referenceFormulation ql:CSV ] ;
+  rml:logicalSource [ rml:source "staging/risks/risks.csv" ; rml:referenceFormulation ql:CSV ] ;
   rr:subjectMap [ rml:reference "iri" ; rr:termType rr:IRI ; rr:class ak:Risk, owl:NamedIndividual ] ;
   rr:predicateObjectMap
     [ rr:predicate ak:name ;        rr:objectMap [ rml:reference "name" ; rr:datatype xsd:string ] ] ,

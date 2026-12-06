@@ -6,7 +6,7 @@ from rdflib.namespace import SH, SKOS
 from llm_mitigation.config import Config, read_csv, write_csv
 from llm_mitigation.ontology import REPO_ROOT
 from . import accepted as accepted_mod
-from .core import Vocab, check_structure, element_types, located_at
+from .core import out_file, Vocab, check_structure, element_types, located_at
 from .stages import read_jsonl
 
 CHECK_COLS = ["motif_id", "risk_id", "number_of_incidents", "matches_own_incidents", "own_incidents_not_matched",
@@ -22,21 +22,21 @@ def tbox(vocab: Vocab) -> Graph:
     inst = {s for s, o in g.subject_objects(RDF.type) if o not in SCHEMA_TYPES}
     out = Graph()
     for t in g:
-        if t[0] not in inst or t[1] == SKOS.broader:       # + the context value hierarchy (contexts.ttl)
+        if t[0] not in inst or t[1] == SKOS.broader:  # plus the context value hierarchy
             out.add(t)
     return out
 
 
 def add_context(g: Graph, vocab: Vocab, c: dict, ci: URIRef) -> None:
     g.add((ci, RDF.type, URIRef(vocab.ns + c["class"])))
-    if c.get("existing") == "new" and c.get("broader"):   # a proposed value hangs under its proposed parent
+    if c.get("existing") == "new" and c.get("broader"):
         g.add((ci, SKOS.broader, URIRef(vocab.ns + c["broader"])))
 
 
 def add_structure(g: Graph, answer: dict, prefix: str, ns: str, arch: URIRef) -> None:
     for e in answer["elements"]:
         g.add((arch, URIRef(ns + "hasElement"), URIRef(prefix + e["id"])))
-        for c in element_types(e):                        # the main class and any extra classes
+        for c in element_types(e):  # main class and extra classes
             g.add((URIRef(prefix + e["id"]), RDF.type, URIRef(ns + c)))
     for f in answer["flows"]:
         g.add((URIRef(prefix + f["from"]), URIRef(ns + f["relation"]), URIRef(prefix + f["to"])))
@@ -69,7 +69,7 @@ def build_graph(vocab: Vocab, profiles: list[dict], motifs: list[dict], risks: d
                                                                      else vocab.base + "risk/" + a["risk_id"]))))
         g.add((motif, AK.requiresContext, arch))
         g.add((arch, RDF.type, AK.ArchitecturalContext))
-        for m in located_at(a):                                   # one or more elements
+        for m in located_at(a):  # one or more elements
             g.add((motif, AK.manifestsAt, URIRef(f"{base}motif/{key}/{m}")))
         add_structure(g, a, f"{base}motif/{key}/", ns, arch)
         for c in a["contexts"]:
@@ -79,11 +79,6 @@ def build_graph(vocab: Vocab, profiles: list[dict], motifs: list[dict], risks: d
     return g
 
 
-# Pre-filter: MotifDetectionShape compares every workflow with every motif. Only pairs that pass three cheap,
-# necessary conditions are given to SHACL, so the result is the same as validating everything at once:
-#   every template element class has a workflow element of that class or a subclass (shape part 2),
-#   every template relation has a workflow relation between such elements (part 3),
-#   every required application context value, or a narrower one, is present on the workflow or its system (part 1).
 class _Signatures:
     def __init__(self, vocab: Vocab):
         self.vocab, self._sup = vocab, {}
@@ -100,7 +95,7 @@ class _Signatures:
         classes = set().union(*cls.values()) if cls else set()
         flows = {(a, f["relation"], b) for f in answer["flows"] if f["from"] in cls and f["to"] in cls
                  for a in cls[f["from"]] for b in cls[f["to"]]}
-        have = set()                                       # each value with all its broader values (shape part 1)
+        have = set()
         for c in answer["contexts"]:
             have.add(self.vocab.context_iri(c))
             known = c["existing"] if c["existing"] != "new" else ""
@@ -117,7 +112,6 @@ class _Signatures:
 
 
 def candidates(vocab: Vocab, workflows: list[dict], motifs: list[dict]) -> dict[str, list[dict]]:
-    """motif key -> the workflows that can possibly match it (a superset of the SHACL matches)."""
     sig = _Signatures(vocab)
     ws = [(w, sig.workflow(w["answer"])) for w in workflows]
     out = {}
@@ -127,32 +121,71 @@ def candidates(vocab: Vocab, workflows: list[dict], motifs: list[dict]) -> dict[
     return out
 
 
-def detect(vocab: Vocab, workflows: list[dict], motifs: list[dict], risks: dict) -> dict[str, set[str]]:
-    """Run MotifDetectionShape motif by motif on its candidate workflows. Returns motif key -> workflow ids."""
-    shapes = Graph().parse(REPO_ROOT / vocab.pcfg["ontology"]["shapes"])
-    detect_shape = URIRef(vocab.ns + "MotifDetectionShape")
-    wf_prefix, motif_prefix = vocab.base + "check/workflow/", vocab.base + "check/motif/"
-    fired: dict[str, set[str]] = {}
-    for m in motifs:
-        cand = candidates(vocab, workflows, [m])[m["motif_key"]]
-        if not cand:
+def _structure_key(vocab: Vocab, answer: dict) -> str:
+    els = sorted((e["id"], tuple(sorted(element_types(e)))) for e in answer["elements"])
+    flows = sorted((f["from"], f["relation"], f["to"]) for f in answer["flows"])
+    ctx = sorted((c["class"], vocab.context_iri(c), c.get("broader", "") if c.get("existing") == "new" else "")
+                 for c in answer["contexts"])
+    return repr((els, flows, ctx))
+
+
+_SHAPES: dict[str, Graph] = {}
+
+
+def _shacl_job(data_nt: str, shapes_path: str, detect_shape: str, wf_prefix: str, motif_prefix: str) -> list[tuple]:
+    shapes = _SHAPES.get(shapes_path)
+    if shapes is None:
+        shapes = _SHAPES[shapes_path] = Graph().parse(shapes_path)
+    g = Graph().parse(data=data_nt, format="nt")
+    _, results, _ = validate(g, shacl_graph=shapes, inference="none", advanced=True, allow_warnings=True)
+    if not isinstance(results, Graph):
+        raise SystemExit(f"check: SHACL engine failed: {results}")
+    out = []
+    for r in results.subjects(RDF.type, SH.ValidationResult):
+        if str(results.value(r, SH.sourceShape)) != detect_shape:
             continue
-        g = build_graph(vocab, cand, [m], risks)
-        _, results, _ = validate(g, shacl_graph=shapes, inference="none", advanced=True, allow_warnings=True)
-        if not isinstance(results, Graph):
-            raise SystemExit(f"check: SHACL engine failed: {results}")
-        for r in results.subjects(RDF.type, SH.ValidationResult):
-            if results.value(r, SH.sourceShape) != detect_shape:
-                continue
-            wf, mo = str(results.value(r, SH.focusNode)), str(results.value(r, SH.value))
-            if wf.startswith(wf_prefix) and mo.startswith(motif_prefix):
-                fired.setdefault(mo[len(motif_prefix):], set()).add(wf[len(wf_prefix):])
+        wf, mo = str(results.value(r, SH.focusNode)), str(results.value(r, SH.value))
+        if wf.startswith(wf_prefix) and mo.startswith(motif_prefix):
+            out.append((mo[len(motif_prefix):], wf[len(wf_prefix):]))
+    return out
+
+
+def detect(vocab: Vocab, workflows: list[dict], motifs: list[dict], risks: dict) -> dict[str, set[str]]:
+    shapes_path = str(REPO_ROOT / vocab.pcfg["ontology"]["shapes"])
+    args = (shapes_path, vocab.ns + "MotifDetectionShape", vocab.base + "check/workflow/", vocab.base + "check/motif/")
+    # identical structures give identical results
+    groups: dict[str, list[str]] = {}
+    reps = []
+    for w in workflows:
+        key = _structure_key(vocab, w["answer"])
+        if key not in groups:
+            groups[key] = []
+            reps.append(w)
+        groups[key].append(w["incident_id"])
+    members = {ids[0]: ids for ids in groups.values()}
+    sig = _Signatures(vocab)
+    ws = [(w, sig.workflow(w["answer"])) for w in reps]
+    jobs = []
+    for m in motifs:
+        need_cls, need_flows, need_ctx = sig.motif(m["answer"])
+        cand = [w for w, (c, f, x) in ws if need_cls <= c and need_flows <= f and need_ctx <= x]
+        if cand:
+            jobs.append(build_graph(vocab, cand, [m], risks).serialize(format="nt"))
+    if len(jobs) >= 4:
+        import os
+        from concurrent.futures import ProcessPoolExecutor
+        with ProcessPoolExecutor(max_workers=min(len(jobs), max(1, (os.cpu_count() or 2) - 1))) as pool:
+            found = list(pool.map(_shacl_job, jobs, *[[a] * len(jobs) for a in args]))
+    else:
+        found = [_shacl_job(j, *args) for j in jobs]
+    fired: dict[str, set[str]] = {}
+    for pairs in found:
+        for motif_key, rep in pairs:
+            fired.setdefault(motif_key, set()).update(members.get(rep, [rep]))
     return fired
 
 
 def systems_graph(vocab: Vocab, profiles: list[dict]) -> Graph:
-    """Every profiled incident as an AI system + workflow (evaluation dataset; not reviewed, not part of the KG).
-    Same IRIs as the evidence systems in the KG (`<base>system/<incident>`); no quotes from the incident text."""
     from rdflib.namespace import XSD
     ns, base = vocab.ns, vocab.base
     AK = Namespace(ns)
@@ -180,15 +213,15 @@ def systems_graph(vocab: Vocab, profiles: list[dict]) -> Graph:
             ci = URIRef(vocab.context_iri(c))
             g.add((sys_iri if level == "system" else wf, AK[prop], ci))
             add_context(g, vocab, c, ci)
-        for r in a.get("risks") or []:              # the risks the LLM read in the report (for the evaluation)
+        for r in a.get("risks") or []:
             g.add((sys_iri, RDFS.comment, Literal(f"reported risk: {r['risk_id']} ({r['confidence']})")))
     return g
 
 
 def export_systems(cfg: Config, vocab: Vocab | None = None) -> Path:
     vocab = vocab or Vocab()
-    out = Path(cfg.path("output_dir")) / "incident_systems.ttl"
-    g = systems_graph(vocab, read_jsonl(out.parent / "profiles.jsonl"))
+    out = out_file(cfg, "incident_systems.ttl")
+    g = systems_graph(vocab, read_jsonl(out_file(cfg, "profiles.jsonl")))
     out.write_text(g.serialize(format="turtle"), encoding="utf-8")
     return out
 
@@ -196,14 +229,14 @@ def export_systems(cfg: Config, vocab: Vocab | None = None) -> Path:
 def run_check(cfg: Config, vocab: Vocab | None = None) -> dict:
     vocab = vocab or Vocab()
     out_dir = Path(cfg.path("output_dir"))
-    profiles, motifs = read_jsonl(out_dir / "profiles.jsonl"), read_jsonl(out_dir / "motifs.jsonl")
+    profiles, motifs = read_jsonl(out_file(cfg, "profiles.jsonl")), read_jsonl(out_file(cfg, "motifs.jsonl"))
     by_url = {p["url"]: p["incident_id"] for p in profiles if p.get("url")}
     loaded = accepted_mod.load(cfg, vocab, by_url)
-    acc = [m for m in loaded if not m["deprecated"]]                      # deprecated motifs are not detected any more
+    acc = [m for m in loaded if not m["deprecated"]]  # deprecated motifs are not detected
     acc_keys = {m["motif_key"] for m in acc}
-    proposals = [m for m in motifs if m["motif_key"] not in acc_keys]     # incl. deprecated motifs reopened by new incidents
+    proposals = [m for m in motifs if m["motif_key"] not in acc_keys]
     if not profiles or not (motifs or acc):
-        raise SystemExit("check: needs output/profiles.jsonl and output/motifs.jsonl (run the profile and abstract stages)")
+        raise SystemExit("check: needs output/profiles/profiles.jsonl and output/motifs/motifs.jsonl (run the profile and abstract stages)")
     risk_rows = read_csv(cfg.path("risks"))
     risks = {r["nexus_id"]: r for r in risk_rows}
     templates = [{"incident_id": TEMPLATE + m["motif_key"], "answer": m["answer"]} for m in proposals + acc]
@@ -222,23 +255,23 @@ def run_check(cfg: Config, vocab: Vocab | None = None) -> dict:
                      "own_incidents_not_matched": " ".join(sorted(sup - f)),
                      "matches_other_incidents": len(f - sup), "all_matched_incidents": " ".join(sorted(f)),
                      "broader_motif_same_risk": " ".join(mark(k) for k in covered.get(m["motif_key"], []))})
-    write_csv(out_dir / "check.csv", CHECK_COLS, rows)
+    write_csv(out_file(cfg, "check.csv"), CHECK_COLS, rows)
     pmap = {p["incident_id"]: p for p in profiles}
     ledger = accepted_mod.read_ledger(cfg)
     before = lambda m, i: bool(m.get("accepted_at")) and i in ledger and ledger[i] <= m["accepted_at"]
     ext, baseline_skipped = [], 0
     for m in acc:
         for i in sorted(fired.get(m["motif_key"], set()) - set(m["answer"]["support"])):
-            if i in m["excluded"]:                                        # rejected as a source of this motif
+            if i in m["excluded"]:
                 continue
             if before(m, i):
                 baseline_skipped += 1
                 continue
             ext.append({"motif_id": m["motif_key"], "incident_id": i, "incident_title": pmap[i]["title"],
                         "incident_url": pmap[i].get("url", "")})
-    write_csv(out_dir / "extensions.csv", EXTENSION_COLS, ext)
+    write_csv(out_file(cfg, "extensions.csv"), EXTENSION_COLS, ext)
     flags = accepted_flags(vocab, acc, fired, covered, profile_ids, {r["iri"] for r in risk_rows})
-    write_csv(out_dir / "accepted_motif_flags.csv", FLAG_COLS, flags)
+    write_csv(out_file(cfg, "accepted_motif_flags.csv"), FLAG_COLS, flags)
     full = sum(1 for r in rows if not r["own_incidents_not_matched"])
     return {"motifs": len(rows), "fire_on_all_their_support": full, "profiles": len(profiles),
             "detections": sum(len(v) for v in fired.values()), "covered_by_another": len(covered),
@@ -248,7 +281,6 @@ def run_check(cfg: Config, vocab: Vocab | None = None) -> dict:
             "accepted_motifs_flagged_for_review": len({f["motif_id"] for f in flags})}
 
 
-# Automatic reasons to review an accepted (active) motif again; a reviewer keeps or deprecates it.
 FLAG_COLS = ["motif_id", "reason", "detail", "suggested_replaced_by"]
 
 
@@ -259,7 +291,7 @@ def accepted_flags(vocab: Vocab, acc: list[dict], fired: dict, covered: dict, pr
         key, a = m["motif_key"], m["answer"]
         if a.get("risk_iri") and a["risk_iri"] not in risk_iris:
             out.append({"motif_id": key, "reason": "risk_missing", "suggested_replaced_by": "",
-                        "detail": f"its risk {a['risk_iri']} is no longer in the risk catalogues (staging/risks.csv)"})
+                        "detail": f"its risk {a['risk_iri']} is no longer in the risk catalogues (staging/risks/risks.csv)"})
         unknown = sorted({c for e in a["elements"] for c in element_types(e)} - set(vocab.element_classes))
         errs = ([f"unknown element classes {unknown}"] if unknown else []) + check_structure(a, vocab, "manifests_at")
         if errs:

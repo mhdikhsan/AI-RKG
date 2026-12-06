@@ -27,7 +27,6 @@ def test_shortlist_deterministic_and_bounded(cfg):
         by.setdefault(r["risk_id"], []).append(r)
     assert all(len(v) <= 3 for v in by.values())
     assert [r["rank"] for r in by["r-injection"]] == list(range(1, len(by["r-injection"]) + 1))
-    # the most specific control ranks first
     assert by["r-injection"][0]["mitigation_id"] in {"C0", "C1"}
     assert by["r-privacy"][0]["mitigation_id"] in {"C2", "C5"}
 
@@ -124,6 +123,94 @@ def test_cache_key_depends_on_provider_and_model(cfg):
     k2 = run.cache_key(cfg, "s", "u", {})
     cfg["model"] = "claude-haiku-5-5"
     assert len({k, k2, run.cache_key(cfg, "s", "u", {})}) == 3
+
+
+def test_cache_key_keeps_anthropic_keys_and_adds_provider_options(cfg):
+    cfg["provider"] = "anthropic"
+    k = run.cache_key(cfg, "s", "u", {})
+    cfg["openai"] = {"base_url": "http://localhost:8000/v1"}
+    assert run.cache_key(cfg, "s", "u", {}) == k          # openai block ignored for anthropic
+    cfg["provider"] = "openai"
+    k2 = run.cache_key(cfg, "s", "u", {})
+    cfg["openai"] = {"base_url": "http://other-host/v1"}
+    assert len({k, k2, run.cache_key(cfg, "s", "u", {})}) == 3
+
+
+class _FakeOpenAIClient:
+    """Records chat completions requests"""
+
+    def __init__(self, content, finish="stop", refusal=None):
+        from types import SimpleNamespace as NS
+        self.sent = []
+        msg = NS(content=content, refusal=refusal)
+        resp = NS(choices=[NS(message=msg, finish_reason=finish)], model="gpt-test-2026",
+                  usage=NS(prompt_tokens=11, completion_tokens=7), id="req-1", system_fingerprint="fp-1")
+        self.chat = NS(completions=NS(create=lambda **kw: (self.sent.append(kw), resp)[1]))
+
+
+def test_openai_provider_request_and_result(cfg):
+    from llm_mitigation.providers import OpenAICompatibleProvider
+    cfg["provider"], cfg["model"], cfg["effort"], cfg["temperature"] = "openai", "gpt-test", "high", 0
+    cfg["openai"] = {"send_effort": True, "seed": 7}
+    client = _FakeOpenAIClient('{"links": [], "issues": []}')
+    res = OpenAICompatibleProvider(cfg, client=client).complete("sys", "usr", {"type": "object"})
+    sent = client.sent[0]
+    assert sent["messages"] == [{"role": "system", "content": "sys"}, {"role": "user", "content": "usr"}]
+    assert sent["response_format"]["json_schema"]["schema"] == {"type": "object"}
+    assert sent["response_format"]["json_schema"]["strict"] is False
+    assert sent["max_completion_tokens"] == cfg["max_tokens"] and sent["reasoning_effort"] == "high"
+    assert sent["temperature"] == 0 and sent["seed"] == 7
+    assert res.text == '{"links": [], "issues": []}' and res.model_version == "gpt-test-2026"
+    assert res.usage["input_tokens"] == 11 and res.usage["output_tokens"] == 7
+
+
+def test_openai_provider_defaults_send_no_effort(cfg):
+    from llm_mitigation.providers import OpenAICompatibleProvider
+    cfg["provider"], cfg["openai"] = "openai", {"max_tokens_param": "max_tokens"}
+    client = _FakeOpenAIClient("{}")
+    OpenAICompatibleProvider(cfg, client=client).complete("s", "u", {})
+    sent = client.sent[0]
+    assert "reasoning_effort" not in sent and "seed" not in sent and "temperature" not in sent
+    assert sent["max_tokens"] == cfg["max_tokens"]
+
+
+@pytest.mark.parametrize("finish,refusal,msg", [("length", None, "truncated"), ("stop", "no", "refusal"),
+                                                ("content_filter", None, "refusal")])
+def test_openai_provider_errors(cfg, finish, refusal, msg):
+    from llm_mitigation.providers import OpenAICompatibleProvider, ProviderError
+    cfg["provider"] = "openai"
+    p = OpenAICompatibleProvider(cfg, client=_FakeOpenAIClient("{}", finish=finish, refusal=refusal))
+    with pytest.raises(ProviderError, match=msg):
+        p.complete("s", "u", {})
+
+
+def test_openai_run_goes_through_cache(cfg):
+    from llm_mitigation.providers import OpenAICompatibleProvider
+    make_shortlist(cfg)
+    cfg["provider"], cfg["model"] = "openai", "gpt-test"
+    client = _FakeOpenAIClient(json.dumps({"links": [], "issues": []}))
+    s1 = run.run(cfg, provider=OpenAICompatibleProvider(cfg, client=client), log=lambda *_: None)
+    assert s1["called"] == 3 and len(client.sent) == 3
+    s2 = run.run(cfg, provider=OpenAICompatibleProvider(cfg, client=client), log=lambda *_: None)
+    assert s2["cached"] == 3 and len(client.sent) == 3
+
+
+def test_replay_reads_cache_and_stops_on_miss(cfg):
+    from llm_mitigation.providers import get_provider
+    make_shortlist(cfg)
+    run.run(cfg, provider=FakeProvider(), log=lambda *_: None)
+    cfg["replay"] = True
+    assert run.run(cfg, provider=get_provider(cfg), log=lambda *_: None)["cached"] == 3
+    cfg["model"] = "another-model"                         # every key misses
+    with pytest.raises(SystemExit, match="replay mode"):
+        run.run(cfg, provider=get_provider(cfg), log=lambda *_: None)
+
+
+def test_unknown_provider_lists_implemented(cfg):
+    from llm_mitigation.providers import get_provider
+    cfg["provider"] = "gemini"
+    with pytest.raises(SystemExit, match="anthropic, openai, fake"):
+        get_provider(cfg)
 
 
 def test_dry_run_makes_no_calls(cfg):

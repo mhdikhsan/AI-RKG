@@ -8,7 +8,7 @@ from pathlib import Path
 
 import yaml
 
-from scripts.common import (NEXUS_DIR, ROOT, STAGING, load_config, log, manifest, write_csv,
+from scripts.common import (STG_RISKS, STG_CROSSWALKS, STG_MITIGATIONS, STG_INCIDENTS, NEXUS_DIR, ROOT, STAGING, load_config, log, manifest, write_csv,
                             write_json)
 
 EXPECTED = {"ibm": 99, "owasp": 10, "mit": 33}  
@@ -255,11 +255,11 @@ def stage_manual_links(cfg: dict, risks: list[dict], controls: list[dict]) -> li
     for i, r in enumerate(rows, start=2):
         mid = fix(r["mit_action_id"])
         if mid not in ctl_iri:
-            problems.append(f"row {i}: MIT control {r['mit_action_id']!r} (fixed: {mid!r}) not in staging/mit_controls.csv")
+            problems.append(f"row {i}: MIT control {r['mit_action_id']!r} (fixed: {mid!r}) not in staging/mitigations/mit_controls.csv")
             continue
         for via, rid in (("owasp", r["owasp_id"].strip()), ("ibm", r["ibm_risk_id"].strip())):
             if rid not in risk_iri:
-                problems.append(f"row {i}: risk {rid!r} not in staging/risks.csv")
+                problems.append(f"row {i}: risk {rid!r} not in staging/risks/risks.csv")
                 continue
             if (rid, mid) in seen:
                 continue
@@ -288,7 +288,7 @@ def _cell(v) -> str:
 
 
 def _join(values) -> str:
-    """'; '-joined, de-duplicated, order kept (multi-valued taxonomy fields)."""
+    """Joined unique values in order"""
     out = []
     for v in values:
         for part in str(v).split(","):
@@ -338,7 +338,7 @@ def stage_incidents(cfg: dict, risks: list[dict]) -> tuple[list[dict], dict]:
                 "gmf_potential_technology": _join([g.get("Potential AI Technology", "")]),
                 "gmf_potential_failure": _join([g.get("Potential AI Technical Failure", "")]),
                 "gmf_published": (g.get("Published", "") or "").lower() if g else "",
-                # CSET values contain commas inside a value (e.g. "Arts, entertainment and recreation"): no splitting
+                # CSET values contain commas
                 "cset_sector": _cell(c.get("Sector of Deployment")), "cset_autonomy": _cell(c.get("Autonomy Level")),
                 "cset_ai_task": _cell(c.get("AI Task")), "cset_data_inputs": _cell(c.get("Data Inputs")),
                 "avid_artifacts": "", "avid_lifecycle": "", "avid_sep": "", "avid_risk_domain": "",
@@ -401,21 +401,21 @@ def main() -> None:
     manual_links = stage_manual_links(cfg, risks, mit["controls"])
     incidents, incident_stats = stage_incidents(cfg, risks)
     if incidents:
-        write_csv(STAGING / "incidents.csv", INCIDENT_COLS, incidents)
+        write_csv(STG_INCIDENTS / "incidents.csv", INCIDENT_COLS, incidents)
 
-    write_csv(STAGING / "risks.csv", RISK_COLS, risks)
-    write_csv(STAGING / "catalogues.csv", list(catalogues[0].keys()), sorted(catalogues, key=lambda c: c["catalogue"]))
-    write_csv(STAGING / "crosswalks.csv", XW_COLS + ["subject_iri", "predicate_iri", "object_iri"], xw)
-    write_csv(STAGING / "excluded_risks.csv", ["nexus_id", "catalogue", "name", "taxonomy_id", "reason"], ex_risks)
-    write_csv(STAGING / "excluded_crosswalks.csv", XW_COLS + ["reason"], ex_xw)
-    write_csv(STAGING / "excluded_causal_facets.csv", XW_COLS + ["reason"], causal)
-    write_csv(STAGING / "mit_controls.csv", CTL_COLS, mit["controls"])
-    write_csv(STAGING / "mit_control_groups.csv", ["group_id", "name", "description", "broader_id", "level"], mit["groups"])
-    write_csv(STAGING / "mit_control_categorisation.csv",
+    write_csv(STG_RISKS / "risks.csv", RISK_COLS, risks)
+    write_csv(STG_RISKS / "catalogues.csv", list(catalogues[0].keys()), sorted(catalogues, key=lambda c: c["catalogue"]))
+    write_csv(STG_CROSSWALKS / "crosswalks.csv", XW_COLS + ["subject_iri", "predicate_iri", "object_iri"], xw)
+    write_csv(STG_RISKS / "excluded_risks.csv", ["nexus_id", "catalogue", "name", "taxonomy_id", "reason"], ex_risks)
+    write_csv(STG_CROSSWALKS / "excluded_crosswalks.csv", XW_COLS + ["reason"], ex_xw)
+    write_csv(STG_CROSSWALKS / "excluded_causal_facets.csv", XW_COLS + ["reason"], causal)
+    write_csv(STG_MITIGATIONS / "mit_controls.csv", CTL_COLS, mit["controls"])
+    write_csv(STG_MITIGATIONS / "mit_control_groups.csv", ["group_id", "name", "description", "broader_id", "level"], mit["groups"])
+    write_csv(STG_MITIGATIONS / "mit_control_categorisation.csv",
               ["control_id", "group_id", "top_category_id", "justification", "author", "mapping_date"], mit["categorisation"])
-    write_csv(STAGING / "excluded_controls.csv", ["control_id", "reason"], mit["excluded"])
+    write_csv(STG_MITIGATIONS / "excluded_controls.csv", ["control_id", "reason"], mit["excluded"])
     if cfg.get("manual_mitigation_links"):
-        write_csv(STAGING / "manual_mitigation_links.csv", MANUAL_LINK_COLS, manual_links)
+        write_csv(STG_MITIGATIONS / "manual_mitigation_links.csv", MANUAL_LINK_COLS, manual_links)
 
     summary = {
         "nexus_commit": manifest().get("nexus", {}).get("commit", ""),
@@ -441,7 +441,7 @@ def main() -> None:
             log(f"  {k}: {v}")
     for i in issues:
         log(f"  ISSUE: {i}")
-    log(f"stage: wrote {len(list(STAGING.glob('*.csv')))} CSV files to {STAGING.relative_to(ROOT)}/")
+    log(f"stage: wrote {len(list(STAGING.rglob('*.csv')))} CSV files to {STAGING.relative_to(ROOT)}/")
 
 
 if __name__ == "__main__":
