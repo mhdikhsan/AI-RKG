@@ -1,5 +1,3 @@
-# Core AI Risk KG pipeline. Each target delegates to scripts/run.py, so the same
-# steps also work without make:  python -m scripts.run <target>
 ifeq ($(OS),Windows_NT)
   PY ?= .venv/Scripts/python
 else
