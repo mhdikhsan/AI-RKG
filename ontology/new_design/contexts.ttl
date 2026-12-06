@@ -10,243 +10,450 @@
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix t4b: <http://tool4boxology.org/> .
 
+#################################################################
+#    Annotation properties
+#################################################################
 
-:food_products a :Domain ;
-    :name "Food Products" ;
-    :identifier "ISIC Rev.4 10-12" ;
-    skos:note "OECD AI intensity: Low" .
+# Motif review provenance
 
-:textiles_and_apparel a :Domain ;
-    :name "Textiles and Apparel" ;
-    :identifier "ISIC Rev.4 13-15" ;
-    skos:note "OECD AI intensity: Low" .
+:reviewedBy a owl:AnnotationProperty ;
+    rdfs:subPropertyOf dct:contributor ;
+    rdfs:label "reviewed by"@en ;
+    rdfs:comment "A person who reviewed the resource and accepted it." .
 
-:wood_and_paper a :Domain ;
-    :name "Wood and Paper" ;
-    :identifier "ISIC Rev.4 16-18" ;
-    skos:note "OECD AI intensity: Low" .
+:adjudicatedBy a owl:AnnotationProperty ;
+    rdfs:subPropertyOf :reviewedBy ;
+    rdfs:label "adjudicated by"@en ;
+    rdfs:comment "The person who decided on the resource when its reviewers disagreed" .
 
-:chemicals a :Domain ;
-    :name "Chemicals" ;
-    :identifier "ISIC Rev.4 20" ;
-    skos:note "OECD AI intensity: Medium" .
+#################################################################
+#    Classes: element types
+#################################################################
 
-:pharmaceuticals a :Domain ;
-    :name "Pharmaceuticals" ;
-    :identifier "ISIC Rev.4 21" ;
-    skos:note "OECD AI intensity: Medium" .
+:Data rdfs:comment "Information that a process uses or produces, e.g. inputs, records, documents or outputs." .
+:Model rdfs:comment "A representation that a process applies to input to infer something, built by training on data or by engineering knowledge." ;
+    skos:closeMatch ai:Model .
+:NeuralNetwork rdfs:comment "A model made of layers of connected artificial neurons whose weights are learned from data." ;
+    skos:exactMatch ai:NeuralNetwork .
+:LLM rdfs:comment "A large neural language model trained on large amounts of text, used to understand and generate language." ;
+    skos:exactMatch ai:LLM .
+:StatisticalModel rdfs:comment "A model learned from data with statistical or classical machine learning methods, e.g. regression or a decision tree." .
+:SemanticModel rdfs:comment "A model built from explicit knowledge, e.g. an ontology, a knowledge base or a set of logical rules." .
+:Process rdfs:comment "An activity that uses data or models and produces data or models." .
+:Generate rdfs:comment "A process that produces a model." .
+:Train rdfs:comment "Generating a model by learning from data." ;
+    skos:closeMatch ai:ModelTraining .
+:Engineer rdfs:comment "Generating a model by people writing down knowledge, e.g. building an ontology or a rule base." .
+:Infer rdfs:comment "Applying a model to input data to derive new information, e.g. a prediction, a decision or generated content." .
+:Transform rdfs:comment "Applying a function without a model to data, e.g. filtering, converting, looking up data or running a tool." .
+:Agent rdfs:comment "A person, organisation or AI agent that takes part in a process." .
 
-:rubber_plastics_and_minerals a :Domain ;
-    :name "Rubber, Plastics and Minerals" ;
-    :identifier "ISIC Rev.4 22-23" ;
-    skos:note "OECD AI intensity: Low" .
+:ExternalData a owl:Class ;
+    rdfs:subClassOf :Data ;
+    rdfs:comment "Data whose content a party outside the control of the system's developer or deployer can influence, e.g. user input, sensor readings of a public environment, web content retrieved at run time, or training data scraped from public sources." .
 
-:metal_products a :Domain ;
-    :name "Metal Products" ;
-    :identifier "ISIC Rev.4 24-25" ;
-    skos:note "OECD AI intensity: Low" .
+:TrainingData a owl:Class ;
+    rdfs:subClassOf :Data ;
+    rdfs:comment "Data used to train or fine-tune a model." ;
+    skos:exactMatch ai:TrainingData .
 
-:computer_and_electronics a :Domain ;
-    :name "Computer and Electronics" ;
-    :identifier "ISIC Rev.4 26" ;
-    skos:note "OECD AI intensity: High" .
+:UserInput a owl:Class ;
+    rdfs:subClassOf :ExternalData ;
+    rdfs:comment "Data a user gives the system while using it, e.g. a prompt, a query, an uploaded image or a filled form." ;
+    skos:relatedMatch dpv:ProvidedData .
 
-:electrical_equipment a :Domain ;
-    :name "Electrical Equipment" ;
-    :identifier "ISIC Rev.4 27" ;
-    skos:note "OECD AI intensity: Medium" .
+:SystemPrompt a owl:Class ;
+    rdfs:subClassOf :Data ;
+    rdfs:comment "Instructions set by the developer or deployer that steer a language model and are normally hidden from users." .
 
-:machinery_and_equipment a :Domain ;
-    :name "Machinery and Equipment" ;
-    :identifier "ISIC Rev.4 28" ;
-    skos:note "OECD AI intensity: Medium" .
+:KnowledgeSource a owl:Class ;
+    rdfs:subClassOf :Data ;
+    rdfs:comment "A store of information the system looks up while running, e.g. a database, a document collection or a knowledge graph." .
 
-:transport_equipment a :Domain ;
-    :name "Transport Equipment" ;
-    :identifier "ISIC Rev.4 29-30" ;
-    skos:note "OECD AI intensity: Medium" .
+:RetrievedContext a owl:Class ;
+    rdfs:subClassOf :Data ;
+    rdfs:comment "Information taken from a knowledge source and passed to a model together with the input." .
 
-:other_manufactures a :Domain ;
-    :name "Other Manufactures" ;
-    :identifier "ISIC Rev.4 31-33" ;
-    skos:note "OECD AI intensity: Medium" .
+:Credential a owl:Class ;
+    rdfs:subClassOf :Data ;
+    rdfs:comment "A secret that grants access to a system or service, e.g. an API key or a password." .
+
+:Output a owl:Class ;
+    rdfs:subClassOf :Data ;
+    rdfs:comment "Data the system returns to a user or passes on to another system as its result." ;
+    skos:closeMatch tech:Output .
+
+:PredictionResult a owl:Class ;
+    rdfs:subClassOf :Output ;
+    rdfs:comment "A predicted value, class or score about a case or a person, e.g. a risk score, a classification or a match." ;
+    skos:closeMatch dpv:InferredData .
+
+:GeneratedContent a owl:Class ;
+    rdfs:subClassOf :Output ;
+    rdfs:comment "New text, images, audio, video or code produced by a generative model." ;
+    skos:closeMatch dpv:GeneratedData .
+
+:Text a owl:Class ;
+    rdfs:subClassOf :Data ;
+    rdfs:comment "Written language." ;
+    dct:source <https://kastle-lab.org/easy-ai2/> .
+
+:Image a owl:Class ;
+    rdfs:subClassOf :Data ;
+    rdfs:comment "Still pictures, e.g. photos or scans." ;
+    dct:source <https://kastle-lab.org/easy-ai2/> .
+
+:Audio a owl:Class ;
+    rdfs:subClassOf :Data ;
+    rdfs:comment "Recorded sound, e.g. speech." ;
+    dct:source <https://kastle-lab.org/easy-ai2/> .
+
+:Video a owl:Class ;
+    rdfs:subClassOf :Data ;
+    rdfs:comment "Moving pictures, e.g. camera footage." ;
+    dct:source <https://kastle-lab.org/easy-ai2/> .
+
+:TimeSeries a owl:Class ;
+    rdfs:subClassOf :Data ;
+    rdfs:comment "Measurements ordered in time, e.g. sensor readings or transactions." ;
+    dct:source <https://kastle-lab.org/easy-ai2/> .
+
+:PersonalData skos:exactMatch dpv:PersonalData ;
+    rdfs:comment "Data about an identified or identifiable person." .
+:SensitivePersonalData skos:exactMatch dpv:SensitivePersonalData ;
+    rdfs:comment "Personal data whose misuse can seriously harm the person, e.g. financial or location data." .
+:SpecialCategoryPersonalData skos:exactMatch dpv:SpecialCategoryPersonalData ;   # GDPR Art. 9
+    rdfs:comment "Personal data in the special categories of GDPR Art. 9, e.g. health, biometric, genetic data, or racial or ethnic origin." .
+:PseudonymisedData skos:exactMatch dpv:PseudonymisedData ;
+    rdfs:comment "Personal data whose identifiers are replaced, so that the person can only be identified with extra information kept apart." .
+:AnonymisedData skos:exactMatch dpv:AnonymisedData ;
+    rdfs:comment "Data that was about people but from which no person can be identified any more." .
+:NonPersonalData skos:exactMatch dpv:NonPersonalData ;
+    rdfs:comment "Data that is not about a person, e.g. sensor readings of a machine or weather data." .
+
+# Models
+
+:GenerativeModel a owl:Class ;
+    rdfs:subClassOf :Model ;
+    rdfs:comment "A model that produces new content such as text, images or audio." ;
+    skos:relatedMatch ai:GenAI .
+
+:PretrainedModel a owl:Class ;
+    rdfs:subClassOf :Model ;
+    rdfs:comment "A model trained beforehand, often by another party, and reused as it is or as the base for fine-tuning." ;
+    skos:broadMatch ai:TrainedModel ;
+    skos:relatedMatch ai:GPAIModel .
+
+:RankingModel a owl:Class ;
+    rdfs:subClassOf :Model ;
+    rdfs:comment "A model that orders items by relevance, e.g. a recommender for a content feed or products, or a model ranking search results or job candidates." .
+
+# Processes
+
+:Prediction a owl:Class ;
+    rdfs:subClassOf :Infer ;
+    rdfs:comment "Applying a model to an input to estimate a value, class or score, e.g. risk prediction, classification or recognition." .
+
+:ContentGeneration a owl:Class ;
+    rdfs:subClassOf :Infer ;
+    rdfs:comment "Applying a generative model to produce new content." ;
+    skos:relatedMatch ai:ContentGeneration , ai:NaturalLanguageGeneration .
+
+:Ranking a owl:Class ;
+    rdfs:subClassOf :Infer ;
+    rdfs:comment "Applying a model to order items by relevance or priority." .
+
+:Planning a owl:Class ;
+    rdfs:subClassOf :Infer ;
+    rdfs:comment "A model or agent deciding a sequence of actions to reach a goal." .
+
+:Retrieval a owl:Class ;
+    rdfs:subClassOf :Transform ;
+    rdfs:comment "Looking up information in a knowledge source for a query." ;
+    skos:relatedMatch ai:InformationRetrieval .
+
+:Preprocessing a owl:Class ;
+    rdfs:subClassOf :Transform ;
+    rdfs:comment "Cleaning, labelling, filtering or otherwise preparing data before training or inference." ;
+    skos:relatedMatch ai:DataPreparation .
+
+:ToolInvocation a owl:Class ;
+    rdfs:subClassOf :Transform ;
+    rdfs:comment "A model or agent calling an external tool, API or function, e.g. running code or sending an email." .
+
+:Guardrail a owl:Class ;
+    rdfs:subClassOf :Infer ;
+    rdfs:comment "Applying a model or a classifier to check the input or output of another model, and to block or change it when it is unsafe, e.g. a filter for prompt injection or harmful content." .
+
+:Redaction a owl:Class ;
+    rdfs:subClassOf :Transform ;
+    rdfs:comment "Removing or masking sensitive parts of data, e.g. personal details or secrets." ;
+    skos:closeMatch dpv:DataRedaction .
+
+:Anonymisation a owl:Class ;
+    rdfs:subClassOf :Redaction ;
+    rdfs:comment "Changing personal data so that no person can be identified from it." ;
+    skos:relatedMatch dpv:Anonymisation .
+
+:Pseudonymisation a owl:Class ;
+    rdfs:subClassOf :Transform ;
+    rdfs:comment "Replacing identifiers in personal data so that a person can only be identified with extra information kept apart." ;
+    skos:relatedMatch dpv:Pseudonymisation .
+
+#################################################################
+#    Individuals: context values
+#################################################################
+
+:economic_sector a :Domain ;
+    :name "Economic Sector" ;
+    :description "Grouping node for the economic activity in which the system is used." ;
+    dct:source "ISIC Rev.4" .
+
+:ai_act_area a :Domain ;
+    :name "AI Act Area" ;
+    :description "Grouping node for the high-risk areas listed in Annex III of the EU AI Act." ;
+    dct:source "Regulation (EU) 2024/1689, Annex III" .
+
+# Domains: ISIC sectors
+
+:manufacturing a :Domain ;
+    :name "Manufacturing" ;
+    :description "Making physical products from materials or components, e.g. food, chemicals, electronics, machinery or vehicles." ;
+    :identifier "ISIC Rev.4 10-33" ;
+    skos:broader :economic_sector .
 
 :construction a :Domain ;
     :name "Construction" ;
+    :description "Building, civil engineering and specialised construction work." ;
     :identifier "ISIC Rev.4 41-43" ;
-    skos:note "OECD AI intensity: Low" .
+    skos:note "OECD AI intensity: Low" ;
+    skos:broader :economic_sector .
 
 :wholesale_and_retail a :Domain ;
     :name "Wholesale and Retail" ;
+    :description "Selling goods to businesses or consumers, in shops or online." ;
     :identifier "ISIC Rev.4 45-47" ;
-    skos:note "OECD AI intensity: Medium" .
+    skos:note "OECD AI intensity: Medium" ;
+    skos:broader :economic_sector .
 
 :transportation_and_storage a :Domain ;
     :name "Transportation and Storage" ;
+    :description "Moving people or goods by land, water or air, and warehousing and postal services." ;
     :identifier "ISIC Rev.4 49-53" ;
-    skos:note "OECD AI intensity: Medium" .
+    skos:note "OECD AI intensity: Medium" ;
+    skos:broader :economic_sector .
 
 :hotels_and_food_services a :Domain ;
     :name "Hotels and Food Services" ;
+    :description "Providing accommodation, meals and drinks." ;
     :identifier "ISIC Rev.4 55-56" ;
-    skos:note "OECD AI intensity: Low" .
+    skos:note "OECD AI intensity: Low" ;
+    skos:broader :economic_sector .
+
+:information_and_communication a :Domain ;
+    :name "Information and Communication" ;
+    :description "Publishing, broadcasting, telecommunications and IT services." ;
+    :identifier "ISIC Rev.4 58-63" ;
+    skos:broader :economic_sector .
 
 :media a :Domain ;
     :name "Media" ;
+    :description "Publishing, film, video, music and broadcasting." ;
     :identifier "ISIC Rev.4 58-60" ;
-    skos:note "OECD AI intensity: High" .
+    skos:note "OECD AI intensity: High" ;
+    skos:broader :information_and_communication .
 
 :telecommunications a :Domain ;
     :name "Telecommunications" ;
+    :description "Providing communication networks and services, e.g. fixed, mobile and internet access." ;
     :identifier "ISIC Rev.4 61" ;
-    skos:note "OECD AI intensity: High" .
+    skos:note "OECD AI intensity: High" ;
+    skos:broader :information_and_communication .
 
 :it_services a :Domain ;
     :name "IT Services" ;
+    :description "Software development, IT consulting, data processing, hosting and web portals." ;
     :identifier "ISIC Rev.4 62-63" ;
-    skos:note "OECD AI intensity: High" .
+    skos:note "OECD AI intensity: High" ;
+    skos:broader :information_and_communication .
 
-:financial_services :identifier "ISIC Rev.4 64-66" ;
-    skos:note "OECD AI intensity: High" .   # OECD: Finance & insurance
+:financial_services a :Domain ;
+    :name "Financial Services" ;
+    :description "Banking, insurance, payments, investment and other financial services." ;
+    :identifier "ISIC Rev.4 64-66" ;
+    skos:note "OECD AI intensity: High" ; 
+    skos:broader :economic_sector .
 
 :real_estate a :Domain ;
     :name "Real Estate" ;
+    :description "Buying, selling, renting and managing property." ;
     :identifier "ISIC Rev.4 68" ;
-    skos:note "OECD AI intensity: Medium" .
+    skos:note "OECD AI intensity: Medium" ;
+    skos:broader :economic_sector .
+
+:professional_scientific_and_technical a :Domain ;
+    :name "Professional, Scientific and Technical Activities" ;
+    :description "Legal, accounting, consulting, research and other specialised professional services." ;
+    :identifier "ISIC Rev.4 69-75" ;
+    skos:broader :economic_sector .
 
 :legal_and_accounting a :Domain ;
     :name "Legal and Accounting" ;
+    :description "Legal, accounting, management consulting, architecture and engineering services." ;
     :identifier "ISIC Rev.4 69-71" ;
-    skos:note "OECD AI intensity: High" .
+    skos:note "OECD AI intensity: High" ;
+    skos:broader :professional_scientific_and_technical .
 
 :scientific_research_and_development a :Domain ;
     :name "Scientific Research and Development" ;
+    :description "Research and experimental development in natural sciences, engineering, social sciences and humanities." ;
     :identifier "ISIC Rev.4 72" ;
-    skos:note "OECD AI intensity: High" .
+    skos:note "OECD AI intensity: High" ;
+    skos:broader :professional_scientific_and_technical .
 
 :other_business_services a :Domain ;
     :name "Other Business Services" ;
+    :description "Advertising, market research, design, photography, veterinary and other professional services." ;
     :identifier "ISIC Rev.4 73-75" ;
-    skos:note "OECD AI intensity: Medium" .
+    skos:note "OECD AI intensity: Medium" ;
+    skos:broader :professional_scientific_and_technical .
 
 :administrative_and_support_services a :Domain ;
     :name "Administrative and Support Services" ;
+    :description "Rental and leasing, employment agencies, travel agencies, security, building services and office support." ;
     :identifier "ISIC Rev.4 77-82" ;
-    skos:note "OECD AI intensity: Medium" .
-
-# --- Domains: EU AI Act Annex III areas (DPV) ---
-
-:law_enforcement a :Domain ;
-    :name "Law Enforcement" ;
-    skos:exactMatch eu-aiact:LawEnforcementSector .
-
-:justice a :Domain ;
-    :name "Justice" ;
-    skos:exactMatch eu-aiact:JusticeSector .
-
-:employment a :Domain ;
-    :name "Employment" ;
-    skos:exactMatch eu-aiact:EmploymentSector .  # workforce management, hiring
-
-:education a :Domain ;
-    :name "Education" ;
-    skos:exactMatch eu-aiact:EducationSector .
+    skos:note "OECD AI intensity: Medium" ;
+    skos:broader :economic_sector .
 
 :public_administration a :Domain ;
     :name "Public Administration" ;
-    skos:closeMatch eu-aiact:PublicSector .
+    :description "Government administration, defence, public order and compulsory social security." ;
+    :identifier "ISIC Rev.4 84" ;
+    skos:broader :economic_sector .
 
-:migration_and_border_control a :Domain ;
-    :name "Migration, Asylum and Border Control" ;
-    skos:closeMatch eu-aiact:MigrationSector , eu-aiact:AsylumSector , eu-aiact:BorderControlSector .
-
-:critical_infrastructure a :Domain ;
-    :name "Critical Infrastructure" ;
-    skos:exactMatch eu-aiact:CriticalInfrastructureSector .
-
-:democratic_processes a :Domain ;
-    :name "Democratic Processes" ;
-    skos:exactMatch eu-aiact:DemocraticProcessSector .   # elections, referendums
-
-# --- Domains: frequent in AIID incidents ---
+:education a :Domain ;
+    :name "Education" ;
+    :description "Teaching and training at any level, including admission, assessment and monitoring of students." ;
+    :identifier "ISIC Rev.4 85" ;
+    skos:closeMatch eu-aiact:EducationSector ;
+    skos:broader :economic_sector , :ai_act_area .
 
 :healthcare a :Domain ;
     :name "Healthcare" ;
-    :identifier "ISIC Rev.4 86" .          # human health activities; DPV 2.3 has no sector taxonomy
+    :description "Medical diagnosis, treatment, care and other human health activities." ;
+    :identifier "ISIC Rev.4 86" ;        
+    skos:broader :economic_sector .
 
 :arts_and_entertainment a :Domain ;
     :name "Arts, Entertainment and Recreation" ;
-    :identifier "ISIC Rev.4 90-93" .
+    :description "Creative arts, cultural institutions, gambling, sports and recreation." ;
+    :identifier "ISIC Rev.4 90-93" ;
+    skos:broader :economic_sector .
 
-# --- Tasks ---
-# Aadapted from OECD (2022) and DPV-AI 2.3.
-# Every task value below hangs under one of these with skos:broader, so a motif that requires a top-level task is
-# met by any narrower task. OECD tasks have no IRIs: the correspondence is stated in skos:note.
+# Domains: AI Act areas
+
+:critical_infrastructure a :Domain ;
+    :name "Critical Infrastructure" ;
+    :description "Safety components in the management and operation of critical digital infrastructure, road traffic, or the supply of water, gas, heating or electricity." ;
+    skos:exactMatch eu-aiact:CriticalInfrastructureSector ;
+    skos:broader :ai_act_area .
+
+:employment a :Domain ;
+    :name "Employment" ;
+    :description "Recruitment and selection, decisions on work relationships, task allocation and monitoring of workers." ;
+    skos:exactMatch eu-aiact:EmploymentSector ; 
+    skos:broader :ai_act_area .
+
+:essential_services a :Domain ;
+    :name "Essential Private and Public Services" ;
+    :description "Access to and use of essential private and public services and benefits, e.g. creditworthiness assessment, public assistance benefits, life and health insurance pricing, emergency call dispatch." ;
+    dct:source "Regulation (EU) 2024/1689, Annex III, point 5" ;
+    skos:broader :ai_act_area .
+
+:law_enforcement a :Domain ;
+    :name "Law Enforcement" ;
+    :description "Use by or on behalf of law enforcement authorities, e.g. risk assessment of persons, evaluation of evidence or profiling in criminal investigations." ;
+    skos:exactMatch eu-aiact:LawEnforcementSector ;
+    skos:broader :ai_act_area .
+
+:migration_and_border_control a :Domain ;
+    :name "Migration, Asylum and Border Control" ;
+    :description "Use by or on behalf of authorities in migration, asylum and border control, e.g. risk assessment of persons, examination of applications or identification of persons." ;
+    skos:exactMatch eu-aiact:BorderControlSector ;
+    skos:closeMatch eu-aiact:MigrationSector , eu-aiact:AsylumSector ;
+    skos:broader :ai_act_area .
+
+:justice a :Domain ;
+    :name "Justice" ;
+    :description "Assisting judicial authorities in researching and interpreting facts and law and in applying the law, including alternative dispute resolution." ;
+    skos:exactMatch eu-aiact:JusticeSector ;
+    skos:broader :ai_act_area .
+
+:democratic_processes a :Domain ;
+    :name "Democratic Processes" ;
+    :description "Influencing the outcome of an election or referendum or the voting behaviour of people." ;
+    skos:exactMatch eu-aiact:DemocraticProcessSector ;   # elections, referendums
+    skos:broader :ai_act_area .
+
+# Tasks
 
 :perception_and_recognition a :Task ;
     :name "Perception and Recognition" ;
     :description "Recognising patterns, objects or structure in unstructured input signals (images, audio, text, sensor data)." ;
     skos:relatedMatch ai:PatternRecognition ;
-    skos:note "OECD (2022) task: recognition (closeMatch)." ;
     dct:source "Adapted from OECD (2022) and DPV-AI 2.3" .
 
 :retrieval_and_ranking a :Task ;
     :name "Retrieval and Ranking" ;
     :description "Finding and ordering relevant items from a collection given an information need (search, retrieval, reranking, recommendation)." ;
     skos:closeMatch ai:InformationRetrieval ;
-    skos:note "Not an OECD (2022) task: own addition, backed by DPV-AI 2.3 ai:InformationRetrieval." ;
     dct:source "Adapted from OECD (2022) and DPV-AI 2.3" .
 
 :prediction_and_forecasting a :Task ;
     :name "Prediction and Forecasting" ;
     :description "Estimating unknown values or future states from historical or contextual data." ;
-    skos:note "OECD (2022) task: forecasting (closeMatch)." ;
     dct:source "Adapted from OECD (2022) and DPV-AI 2.3" .
 
 :anomaly_and_event_detection a :Task ;
     :name "Anomaly and Event Detection" ;
     :description "Detecting deviations, events or state changes in data streams or collections." ;
-    skos:note "OECD (2022) task: event detection (closeMatch)." ;
     dct:source "Adapted from OECD (2022) and DPV-AI 2.3" .
 
 :generation_and_transformation a :Task ;
     :name "Generation and Transformation" ;
     :description "Producing new content or transforming content between forms (text, code, images, audio, translations, summaries)." ;
     skos:relatedMatch ai:ContentGeneration ;
-    skos:note "Not an OECD (2022) task (OECD treats content generation as a composition of tasks): own addition, backed by DPV-AI 2.3 ai:ContentGeneration." ;
+    skos:note "backed by DPV-AI 2.3 ai:ContentGeneration." ;
     dct:source "Adapted from OECD (2022) and DPV-AI 2.3" .
 
 :decision_optimisation_and_control a :Task ;
     :name "Decision, Optimisation and Control" ;
     :description "Selecting actions, allocating resources or controlling processes towards goals under constraints." ;
-    skos:note "OECD (2022) task: goal-driven optimisation (closeMatch)." ;
     dct:source "Adapted from OECD (2022) and DPV-AI 2.3" .
 
 :reasoning_with_knowledge_structures a :Task ;
     :name "Reasoning with Knowledge Structures" ;
     :description "Inferring outcomes that are not in the data by applying knowledge structures (ontologies, knowledge graphs, rules, models or simulations)." ;
-    skos:note "OECD (2022) task: reasoning with knowledge structures; name and definition aligned with OECD." ;
     dct:source "Adapted from OECD (2022) and DPV-AI 2.3" .
 
 :interaction_and_dialogue a :Task ;
     :name "Interaction and Dialogue" ;
     :description "Conducting multi-turn interaction with users or other agents in natural language or other modalities." ;
     skos:relatedMatch ai:DialogueManagement ;
-    skos:note "OECD (2022) task: interaction support (closeMatch)." ;
     dct:source "Adapted from OECD (2022) and DPV-AI 2.3" .
 
 :personalisation_and_profiling a :Task ;
     :name "Personalisation and Profiling" ;
     :description "Adapting outputs to individuals or groups based on inferred characteristics, preferences or behaviour." ;
     skos:relatedMatch ai:Profiling ;
-    skos:note "OECD (2022) task: personalisation (closeMatch)." ;
     dct:source "Adapted from OECD (2022) and DPV-AI 2.3" .
 
-# Narrower tasks (DPV-AI 2.3 capabilities). Values that describe an application rather than a task have more than
-# one parent and a scope note.
+# Narrower tasks
 
-:question_answering skos:exactMatch ai:QuestionAnswering ;
-    skos:broader :reasoning_with_knowledge_structures , :interaction_and_dialogue ;
+:question_answering a :Task ;
+    :name "Question Answering" ;
+    skos:exactMatch ai:QuestionAnswering ;
+    skos:broader :interaction_and_dialogue ;
     :description "Answering questions posed in natural language, from documents, knowledge sources or a model." .
 
 :face_recognition a :Task ;
@@ -307,13 +514,18 @@
     :name "Text Generation" ;
     :description "Producing natural-language text." ;
     skos:closeMatch ai:NaturalLanguageGeneration ;
-    skos:broader :generation_and_transformation .
+    skos:broader :content_generation .
 
 :summarisation a :Task ;
     :name "Summarisation" ;
     :description "Producing a shorter text that keeps the main content of a longer one." ;
     skos:closeMatch ai:AutomaticSummarisation ;
     skos:broader :generation_and_transformation .
+
+:fraud_detection a :Task ;
+    :name "Fraud Detection" ;
+    :description "Detecting fraudulent transactions, claims, accounts or behaviour." ;
+    skos:broader :anomaly_and_event_detection .
 
 :content_generation a :Task ;
     :name "Content Generation" ;
@@ -325,25 +537,19 @@
     :name "Image Generation" ;
     :description "Producing images." ;
     skos:exactMatch ai:ImageGeneration ;
-    skos:broader :generation_and_transformation .
+    skos:broader :content_generation .
 
 :video_generation a :Task ;
     :name "Video Generation" ;
     :description "Producing video." ;
     skos:exactMatch ai:VideoGeneration ;
-    skos:broader :generation_and_transformation .
+    skos:broader :content_generation .
 
 :audio_generation a :Task ;
     :name "Audio Generation" ;
     :description "Producing audio, including synthetic speech." ;
     skos:exactMatch ai:AudioGeneration ;
-    skos:broader :generation_and_transformation .
-
-:chatbot a :Task ;
-    :name "Chatbot" ;
-    :description "Conversing with users in natural language." ;
-    skos:exactMatch ai:ChatbotCapability ;
-    skos:broader :interaction_and_dialogue .
+    skos:broader :content_generation .
 
 :profiling a :Task ;
     :name "Profiling and Scoring of People" ;
@@ -351,452 +557,353 @@
     skos:closeMatch ai:Profiling ;
     skos:broader :personalisation_and_profiling .
 
-:content_recommendation a :Task ;
-    :name "Content Recommendation" ;
-    :description "Selecting and ordering content for a user based on the user's characteristics or behaviour." ;
+:recommendation a :Task ;
+    :name "Recommendation" ;
+    :description "Selecting and ordering items for a user based on the user's characteristics or behaviour, e.g. a content feed, products or job offers." ;
     skos:broader :retrieval_and_ranking , :personalisation_and_profiling ;
-    skos:relatedMatch dpv:ProvidePersonalisedRecommendations ;     # a DPV purpose, not a task
-    skos:scopeNote "Application-level value: combines ranking with personalisation." .
+    skos:relatedMatch dpv:ProvidePersonalisedRecommendations .     # DPV purpose, not task
 
-:autonomous_driving a :Task ;
-    :name "Autonomous Driving" ;
-    :description "Perceiving the surroundings of a vehicle and controlling it without a human driver." ;
-    skos:broader :perception_and_recognition , :decision_optimisation_and_control ;
-    skos:scopeNote "Application-level value: combines perception with control. Prefer the narrower tasks for new systems." .
+:navigation a :Task ;
+    :name "Navigation" ;
+    :description "Planning and following a route or path for a vehicle, robot or person, e.g. route planning, path planning or steering." ;
+    skos:broader :decision_optimisation_and_control .
 
-# --- Data categories (DPV) ---
+# Deployment environments
 
-:PersonalData skos:exactMatch dpv:PersonalData ;
-    rdfs:comment "Data about an identified or identifiable person." .
-:SensitivePersonalData skos:exactMatch dpv:SensitivePersonalData ;
-    rdfs:comment "Personal data whose misuse can seriously harm the person, e.g. financial or location data." .
-:SpecialCategoryPersonalData skos:exactMatch dpv:SpecialCategoryPersonalData ;   # GDPR Art. 9: health, biometric, ...
-    rdfs:comment "Personal data in the special categories of GDPR Art. 9, e.g. health, biometric, genetic data, or racial or ethnic origin." .
-:PseudonymisedData skos:exactMatch dpv:PseudonymisedData ;
-    rdfs:comment "Personal data whose identifiers are replaced, so that the person can only be identified with extra information kept apart." .
-:AnonymisedData skos:exactMatch dpv:AnonymisedData ;
-    rdfs:comment "Data that was about people but from which no person can be identified any more." .
-:NonPersonalData skos:exactMatch dpv:NonPersonalData ;
-    rdfs:comment "Data that is not about a person, e.g. sensor readings of a machine or weather data." .
+:virtual_environment a :DeploymentEnvironment ;
+    :name "Virtual Environment" ;
+    :description "The system runs in software and interacts with users or other systems through digital channels." ;
+    skos:closeMatch dpv:WithinVirtualEnvironment .
 
-# --- Element vocabulary: narrower kinds of Data, Model and Process (2026-12-03) ---
-# Lets a profile say "Prediction" or "TrainingData" instead of only "Infer" or "Data".
-# Selected and merged from the authors' component vocabulary; process names without "Step".
-# A term with an external counterpart links to it (dct:source or a SKOS match); a term without one is defined by the authors.
-# Two views of data: what it does (TrainingData, UserInput, Output, ...) and what form it has (Text, Image, ...).
-# The implementation type of a model (NeuralNetwork, LLM) stays as in airkg.ttl.
+:physical_environment a :DeploymentEnvironment ;
+    :name "Physical Environment" ;
+    :description "The system senses or acts in the physical world." ;
+    skos:closeMatch dpv:WithinPhysicalEnvironment .
 
-# Definitions of the base element classes of airkg.ttl (process classes after the BEAM boxology).
-:Data rdfs:comment "Information that a process uses or produces, e.g. inputs, records, documents or outputs." .
-:Model rdfs:comment "A representation that a process applies to input to infer something, built by training on data or by engineering knowledge." ;
-    skos:closeMatch ai:Model .
-:NeuralNetwork rdfs:comment "A model made of layers of connected artificial neurons whose weights are learned from data." ;
-    skos:exactMatch ai:NeuralNetwork .
-:LLM rdfs:comment "A large neural language model trained on large amounts of text, used to understand and generate language." ;
-    skos:exactMatch ai:LLM .
-:StatisticalModel rdfs:comment "A model learned from data with statistical or classical machine learning methods, e.g. regression or a decision tree." .
-:SemanticModel rdfs:comment "A model built from explicit knowledge, e.g. an ontology, a knowledge base or a set of logical rules." .
-:Process rdfs:comment "An activity that uses data or models and produces data or models." .
-:Generate rdfs:comment "A process that produces a model." .
-:Train rdfs:comment "Generating a model by learning from data." ;
-    skos:closeMatch ai:ModelTraining .
-:Engineer rdfs:comment "Generating a model by people writing down knowledge, e.g. building an ontology or a rule base." .
-:Infer rdfs:comment "Applying a model to input data to derive new information, e.g. a prediction, a decision or generated content." .
-:Transform rdfs:comment "Changing data into another form or selection without deriving new information from it, e.g. filtering, merging, converting or looking it up." .
-:Agent rdfs:comment "A person or organisation that takes part in a process, e.g. a user, an operator or a reviewer." .
-
-## Data: what it does
-
-:TrainingData a owl:Class ;
-    rdfs:subClassOf :Data ;
-    rdfs:comment "Data used to train or fine-tune a model." ;
-    skos:exactMatch ai:TrainingData .
-
-:FineTuningData a owl:Class ;
-    rdfs:subClassOf :TrainingData ;
-    rdfs:comment "Data used to adapt an already trained model to a task or domain." .
-
-:UserInput a owl:Class ;
-    rdfs:subClassOf :Data ;
-    rdfs:comment "Data a user gives the system while using it, e.g. a prompt, a query, an uploaded image or a filled form." ;
-    skos:relatedMatch dpv:ProvidedData .
-
-:PromptTemplate a owl:Class ;
-    rdfs:subClassOf :Data ;
-    rdfs:comment "Fixed instructions that are combined with user input before it is sent to a model." .
-
-:SystemPrompt a owl:Class ;
-    rdfs:subClassOf :PromptTemplate ;
-    rdfs:comment "Instructions set by the developer or deployer that steer a language model and are normally hidden from users." .
-
-:KnowledgeSource a owl:Class ;
-    rdfs:subClassOf :Data ;
-    rdfs:comment "A store of information the system looks up while running, e.g. a database, a document collection or a knowledge graph." .
-
-:Database a owl:Class ;
-    rdfs:subClassOf :KnowledgeSource ;
-    rdfs:comment "Structured records the system stores and queries, e.g. a watch list or a face database." ;
-    dct:source <https://kastle-lab.org/easy-ai2/> .
-
-:KnowledgeGraph a owl:Class ;
-    rdfs:subClassOf :KnowledgeSource ;
-    rdfs:comment "Entities and their relations stored as a graph." ;
-    dct:source <https://kastle-lab.org/easy-ai2/> .
-
-:RetrievedContext a owl:Class ;
-    rdfs:subClassOf :Data ;
-    rdfs:comment "Information taken from a knowledge source and passed to a model together with the input." .
-
-:EmbeddingVector a owl:Class ;
-    rdfs:subClassOf :Data ;
-    rdfs:comment "Numeric vector that represents an input, produced by an embedding model." .
-
-:Label a owl:Class ;
-    rdfs:subClassOf :Data ;
-    rdfs:comment "Annotation attached to data, e.g. the class labels a model is trained to predict." ;
-    dct:source <https://kastle-lab.org/easy-ai2/> .
-
-:Rules a owl:Class ;
-    rdfs:subClassOf :Data ;
-    rdfs:comment "Explicit rules or criteria a process applies, e.g. eligibility rules or a content policy." ;
-    dct:source <https://kastle-lab.org/easy-ai2/> .
-
-:Credential a owl:Class ;
-    rdfs:subClassOf :Data ;
-    rdfs:comment "A secret that grants access to a system or service, e.g. an API key or a password." .
-
-:GuardrailDecision a owl:Class ;
-    rdfs:subClassOf :Data ;
-    rdfs:comment "The verdict of a guardrail on an input or output: allow, block or change it." .
-
-:EvaluationResult a owl:Class ;
-    rdfs:subClassOf :Data ;
-    rdfs:comment "The result of evaluating a model or its outputs, e.g. a benchmark score or a judge's verdict." .
-
-## Data: what the system returns
-
-:Output a owl:Class ;
-    rdfs:subClassOf :Data ;
-    rdfs:comment "Data the system returns to a user or passes on to another system as its result." ;
-    skos:closeMatch tech:Output .
-
-:PredictionResult a owl:Class ;
-    rdfs:subClassOf :Output ;
-    rdfs:comment "A predicted value, class or score about a case or a person, e.g. a risk score, a classification or a match." ;
-    skos:closeMatch dpv:InferredData .
-
-:GeneratedContent a owl:Class ;
-    rdfs:subClassOf :Output ;
-    rdfs:comment "New text, images, audio, video or code produced by a generative model." ;
-    skos:closeMatch dpv:GeneratedData .
-
-:Alert a owl:Class ;
-    rdfs:subClassOf :Output ;
-    rdfs:comment "A notice that the system has detected an event or condition, e.g. a fraud alert or a gunshot alert." .
-
-## Data: what form it has (BEAM data classes)
-
-:Text a owl:Class ;
-    rdfs:subClassOf :Data ;
-    rdfs:comment "Written language." ;
-    dct:source <https://kastle-lab.org/easy-ai2/> .
-
-:Image a owl:Class ;
-    rdfs:subClassOf :Data ;
-    rdfs:comment "Still pictures, e.g. photos or scans." ;
-    dct:source <https://kastle-lab.org/easy-ai2/> .
-
-:Audio a owl:Class ;
-    rdfs:subClassOf :Data ;
-    rdfs:comment "Recorded sound, e.g. speech." ;
-    dct:source <https://kastle-lab.org/easy-ai2/> .
-
-:Video a owl:Class ;
-    rdfs:subClassOf :Data ;
-    rdfs:comment "Moving pictures, e.g. camera footage." ;
-    dct:source <https://kastle-lab.org/easy-ai2/> .
-
-:TimeSeries a owl:Class ;
-    rdfs:subClassOf :Data ;
-    rdfs:comment "Measurements ordered in time, e.g. sensor readings or transactions." ;
-    dct:source <https://kastle-lab.org/easy-ai2/> .
-
-## Models: what they do
-
-:GenerativeModel a owl:Class ;
-    rdfs:subClassOf :Model ;
-    rdfs:comment "A model that produces new content such as text, images or audio." ;
-    skos:relatedMatch ai:GenAI .
-
-:PretrainedModel a owl:Class ;
-    rdfs:subClassOf :Model ;
-    rdfs:comment "A model trained beforehand, often by another party, and reused as it is or as the base for fine-tuning." ;
-    skos:broadMatch ai:TrainedModel ;
-    skos:relatedMatch ai:GPAIModel .
-
-:FineTunedModel a owl:Class ;
-    rdfs:subClassOf :Model ;
-    rdfs:comment "A trained model adapted further to a task or domain with additional data." ;
-    skos:closeMatch ai:FineTunedModel .
-
-:EmbeddingModel a owl:Class ;
-    rdfs:subClassOf :Model ;
-    rdfs:comment "A model that turns an input into an embedding vector, e.g. for search or retrieval." .
-
-:RankingModel a owl:Class ;
-    rdfs:subClassOf :Model ;
-    rdfs:comment "A model that orders items by relevance, e.g. for a feed, search results or job candidates." .
-
-## Processes
-
-:Prediction a owl:Class ;
-    rdfs:subClassOf :Infer ;
-    rdfs:comment "Applying a model to an input to estimate a value, class or score, e.g. risk prediction, classification or recognition." .
-
-:ContentGeneration a owl:Class ;
-    rdfs:subClassOf :Infer ;
-    rdfs:comment "Applying a generative model to produce new content." ;
-    skos:relatedMatch ai:ContentGeneration , ai:NaturalLanguageGeneration .
-
-:Ranking a owl:Class ;
-    rdfs:subClassOf :Infer ;
-    rdfs:comment "Applying a model to order items by relevance or priority." .
-
-:Evaluation a owl:Class ;
-    rdfs:subClassOf :Infer ;
-    rdfs:comment "Measuring the quality or behaviour of a model or its outputs, e.g. testing, benchmarking or judging outputs." ;
-    skos:relatedMatch ai:Benchmarking .
-
-:Planning a owl:Class ;
-    rdfs:subClassOf :Infer ;
-    rdfs:comment "A model or agent deciding a sequence of actions to reach a goal." .
-
-:Retrieval a owl:Class ;
-    rdfs:subClassOf :Transform ;
-    rdfs:comment "Looking up information in a knowledge source for a query." ;
-    skos:relatedMatch ai:InformationRetrieval .
-
-:Embedding a owl:Class ;
-    rdfs:subClassOf :Transform ;
-    rdfs:comment "Turning an input into an embedding vector." ;
-    skos:closeMatch t4b:Embed .
-
-:Preprocessing a owl:Class ;
-    rdfs:subClassOf :Transform ;
-    rdfs:comment "Cleaning, labelling, filtering or otherwise preparing data before training or inference." ;
-    skos:relatedMatch ai:DataPreparation .
-
-:PromptConstruction a owl:Class ;
-    rdfs:subClassOf :Transform ;
-    rdfs:comment "Combining a prompt template, retrieved context and user input into the input sent to a language model." .
-
-:FineTuning a owl:Class ;
-    rdfs:subClassOf :Train ;
-    rdfs:comment "Training an already trained model further on new data." ;
-    skos:closeMatch ai:ModelFineTuning .
-
-:Monitoring a owl:Class ;
-    rdfs:subClassOf :Process ;
-    rdfs:comment "Observing a system's inputs, outputs or performance while it runs, to detect problems." .
-
-:ToolInvocation a owl:Class ;
-    rdfs:subClassOf :Process ;
-    rdfs:comment "A model or agent calling an external tool, API or function, e.g. running code or sending an email." .
-
-:AgentHandoff a owl:Class ;
-    rdfs:subClassOf :Process ;
-    rdfs:comment "One agent passing a task or message to another agent." ;
-    dct:source "OWASP Top 10 for Agentic Applications (2026), ASI07 Insecure Inter-Agent Communication" .
-
-:Control a owl:Class ;
-    rdfs:subClassOf :Process ;
-    rdfs:comment "A process that checks, limits or changes what the system takes in or puts out, to reduce risk." ;
-    skos:relatedMatch dpv:RiskMitigationMeasure .
-
-:Guardrail a owl:Class ;
-    rdfs:subClassOf :Control ;
-    rdfs:comment "An automatic check that blocks or changes unsafe inputs or outputs of a model." .
-
-:InputGuardrail a owl:Class ;
-    rdfs:subClassOf :Guardrail ;
-    rdfs:comment "A guardrail on what goes into a model, e.g. a filter for prompt injection." .
-
-:OutputGuardrail a owl:Class ;
-    rdfs:subClassOf :Guardrail ;
-    rdfs:comment "A guardrail on what a model returns, e.g. a filter for harmful content." .
-
-:HumanApproval a owl:Class ;
-    rdfs:subClassOf :Control ;
-    rdfs:comment "A person reviews a system output and approves, changes or rejects it before it takes effect." ;
-    skos:relatedMatch dpv:HumanInvolvementForDecision , dpv:HumanInvolvementForVerification .
-
-:Redaction a owl:Class ;
-    rdfs:subClassOf :Control ;
-    rdfs:comment "Removing or masking sensitive parts of data, e.g. personal details or secrets." ;
-    skos:closeMatch dpv:DataRedaction .
-
-:Anonymisation a owl:Class ;
-    rdfs:subClassOf :Redaction ;
-    rdfs:comment "Changing personal data so that no person can be identified from it." ;
-    skos:relatedMatch dpv:Anonymisation .
-
-:Pseudonymisation a owl:Class ;
-    rdfs:subClassOf :Control ;
-    rdfs:comment "Replacing identifiers in personal data so that a person can only be identified with extra information kept apart." ;
-    skos:relatedMatch dpv:Pseudonymisation .
-
-# --- Deployment environments ---
+:public_website a :DeploymentEnvironment ;
+    :name "Public Website" ;
+    :description "A website open to the public, where anyone can use the system through a browser." ;
+    skos:broader :virtual_environment .
 
 :mobile_app a :DeploymentEnvironment ;
     :name "Mobile App" ;
-    skos:closeMatch tech:SmartphoneApplication .     # close: a mobile app can also run on a tablet
-
-:internal_enterprise_system a :DeploymentEnvironment ;
-    :name "Internal Enterprise System" ;
-    :description "Software used inside one organisation by its own staff, not offered to the public." .
+    :description "An application installed on a smartphone or tablet." ;
+    skos:closeMatch tech:SmartphoneApplication ;   
+    skos:broader :virtual_environment .
 
 :cloud_service a :DeploymentEnvironment ;
     :name "Cloud Service" ;
-    skos:closeMatch dpv:CloudLocation .
+    :description "A service hosted by a cloud provider and used over the internet, e.g. through an API." ;
+    skos:closeMatch dpv:CloudLocation ;
+    skos:broader :virtual_environment .
+
+:internal_enterprise_system a :DeploymentEnvironment ;
+    :name "Internal Enterprise System" ;
+    :description "Software used inside one organisation by its own staff, not offered to the public." ;
+    skos:broader :virtual_environment .
 
 :public_physical_space a :DeploymentEnvironment ;
     :name "Public Physical Space" ;
-    skos:closeMatch dpv:PublicLocation .         # e.g. cameras in streets, shops, stations
+    :description "A place open to the public, e.g. a street, station, shop or stadium, where the system senses or acts." ;
+    skos:closeMatch dpv:PublicLocation ;      
+    skos:broader :physical_environment .
 
 :vehicle a :DeploymentEnvironment ;
     :name "Vehicle" ;
-    skos:broadMatch dpv:WithinPhysicalEnvironment .  
+    :description "A road vehicle, aircraft, drone or vessel that carries the system." ;
+    skos:broader :physical_environment .
 
-# --- Lifecycle stages (DPV-AI, ISO/IEC 22989) ---
+# Lifecycle stages
 
-:operation skos:exactMatch ai:OperationStage .
+:operation a :LifecycleStage ;
+    :name "Operation" ;
+    :description "Running the system in use, including monitoring, maintenance and updates." ;
+    skos:exactMatch ai:OperationStage .
 
 :inception a :LifecycleStage ;
     :name "Inception" ;
+    :description "Defining the purpose, requirements and feasibility of the system." ;
     skos:exactMatch ai:InceptionStage .
 
 :design a :LifecycleStage ;
     :name "Design" ;
+    :description "Specifying the architecture, data, models and other components of the system." ;
     skos:exactMatch ai:DesignStage .
 
 :development a :LifecycleStage ;
     :name "Development" ;
+    :description "Building, training and testing the data, models and components of the system." ;
     skos:exactMatch ai:DevelopmentStage .
 
 :deployment a :LifecycleStage ;
     :name "Deployment" ;
+    :description "Installing, configuring and releasing the system in its target environment." ;
     skos:exactMatch ai:DeploymentStage .
 
 :retirement a :LifecycleStage ;
     :name "Retirement" ;
+    :description "Taking the system out of use and disposing of its data and models." ;
     skos:exactMatch ai:RetirementStage .
 
-# --- Autonomy levels (DPV automation levels = ISO/IEC 22989 levels 0-6) ---
+# Autonomy levels
 
-:assistive skos:exactMatch dpv:AssistiveAutomation .
+:no_action_autonomy a :AutonomyLevel ;
+    :name "No Action Autonomy (Human Support)" ;
+    :level 0 ;
+    :description "The system supports a person, who stays in control and takes every action." ;
+    dct:source "OECD (2022), OECD Framework for the Classification of AI Systems, Task & Output: action autonomy" .
+
+:low_action_autonomy a :AutonomyLevel ;
+    :name "Low Action Autonomy (Human in the Loop)" ;
+    :level 2 ;
+    :description "A person decides and acts; the system automates part of the work." ;
+    dct:source "OECD (2022), OECD Framework for the Classification of AI Systems, Task & Output: action autonomy" .
+
+:medium_action_autonomy a :AutonomyLevel ;
+    :name "Medium Action Autonomy (Human on the Loop)" ;
+    :level 3 ;
+    :description "The system acts on its own while a person monitors it and is ready to take over." ;
+    dct:source "OECD (2022), OECD Framework for the Classification of AI Systems, Task & Output: action autonomy" .
+
+:high_action_autonomy a :AutonomyLevel ;
+    :name "High Action Autonomy (Human out of the Loop)" ;
+    :level 4 ;
+    :description "The system acts without a person being involved." ;
+    dct:source "OECD (2022), OECD Framework for the Classification of AI Systems, Task & Output: action autonomy" .
 
 :not_automated a :AutonomyLevel ;
     :name "Not Automated" ;
+    :description "A person performs and controls the whole task; the system does not act." ;
     :level 0 ;
-    skos:exactMatch dpv:NotAutomated .
+    skos:exactMatch dpv:NotAutomated ;
+    skos:broader :no_action_autonomy .
+
+:assistive a :AutonomyLevel ;
+    :name "Assistive" ;
+    :description "The system assists a person, who performs the task and keeps full control." ;
+    :level 1 ;
+    skos:exactMatch dpv:AssistiveAutomation ;
+    skos:broader :no_action_autonomy .
 
 :partial_automation a :AutonomyLevel ;
     :name "Partial Automation" ;
+    :description "The system automates parts of the task while a person keeps control of the system." ;
     :level 2 ;
-    skos:exactMatch dpv:PartialAutomation .
+    skos:exactMatch dpv:PartialAutomation ;
+    skos:broader :low_action_autonomy .
 
 :conditional_automation a :AutonomyLevel ;
     :name "Conditional Automation" ;
+    :description "The system performs the task on its own under set conditions; a person is present to take over when needed." ;
     :level 3 ;
-    skos:exactMatch dpv:ConditionalAutomation .
+    skos:exactMatch dpv:ConditionalAutomation ;
+    skos:broader :medium_action_autonomy .
 
 :high_automation a :AutonomyLevel ;
     :name "High Automation" ;
+    :description "The system performs the task on its own and handles exceptions within its operating conditions, without a person being involved." ;
     :level 4 ;
-    skos:exactMatch dpv:HighAutomation .
+    skos:exactMatch dpv:HighAutomation ;
+    skos:broader :high_action_autonomy .
 
 :full_automation a :AutonomyLevel ;
     :name "Full Automation" ;
+    :description "The system performs the task on its own under all conditions, without a person being involved." ;
     :level 5 ;
-    skos:exactMatch dpv:FullAutomation .
+    skos:exactMatch dpv:FullAutomation ;
+    skos:broader :high_action_autonomy .
 
 :autonomous a :AutonomyLevel ;
     :name "Autonomous" ;
+    :description "The system sets or changes its own goals and acts on them without a person being involved." ;
     :level 6 ;
-    skos:exactMatch dpv:Autonomous .
+    skos:exactMatch dpv:Autonomous ;
+    skos:broader :high_action_autonomy .
 
-# --- Stakeholders (DPV) ---
+# Stakeholders: AI roles
 
-:ai_customer skos:closeMatch dpv:Customer .
-:ai_subject skos:closeMatch dpv:HumanSubject .
-
-:ai_user a :Stakeholder ;
-    :name "AI User" ;
-    skos:closeMatch dpv:User .
-
-:employee a :Stakeholder ;
-    :name "Employee" ;
-    skos:exactMatch dpv:Employee .
-
-:job_applicant a :Stakeholder ;
-    :name "Job Applicant" ;
-    skos:exactMatch dpv:JobApplicant .
-
-:patient a :Stakeholder ;
-    :name "Patient" ;
-    skos:exactMatch dpv:Patient .
-
-:student a :Stakeholder ;
-    :name "Student" ;
-    skos:exactMatch dpv:Student .
-
-:child a :Stakeholder ;
-    :name "Child" ;
-    skos:exactMatch dpv:Child .
-
-:consumer a :Stakeholder ;
-    :name "Consumer" ;
-    skos:exactMatch dpv:Consumer .
-
-:citizen a :Stakeholder ;
-    :name "Citizen" ;
-    skos:exactMatch dpv:Citizen .
-
-:vulnerable_person a :Stakeholder ;
-    :name "Vulnerable Person" ;
-    skos:closeMatch dpv:VulnerableDataSubject .
+:ai_role a :Stakeholder ;
+    :name "AI Role" ;
+    :description "Grouping node for the role a party has towards the AI system." ;
+    skos:closeMatch tech:Actor ;
+    dct:source "DPV TECH 2.3; ISO/IEC 22989:2022, AI stakeholder roles" .
 
 :ai_developer a :Stakeholder ;
     :name "AI Developer" ;
-    skos:exactMatch tech:Developer .
+    :description "Develops the AI system or its model." ;
+    skos:exactMatch tech:Developer ;
+    skos:closeMatch eu-aiact:AIProvider ;
+    skos:broader :ai_role .
 
 :ai_deployer a :Stakeholder ;
     :name "AI Deployer" ;
-    skos:exactMatch tech:Deployer .
+    :description "Uses the AI system under its own authority, e.g. a company offering it to its customers." ;
+    skos:exactMatch tech:Deployer ;
+    skos:closeMatch eu-aiact:AIDeployer ;
+    skos:broader :ai_role .
 
-# --- Regulatory contexts ---
+:ai_customer a :Stakeholder ;
+    :name "AI Customer" ;
+    :description "Obtains the AI system for itself or to provide it to users." ;
+    skos:exactMatch tech:Customer ;
+    skos:closeMatch dpv:Customer ;
+    skos:broader :ai_role .
+
+:ai_user a :Stakeholder ;
+    :name "AI User" ;
+    :description "Interacts with the AI system directly, e.g. by giving input or reading its output." ;
+    skos:exactMatch tech:User ;
+    skos:closeMatch dpv:User ;
+    skos:broader :ai_role .
+
+:ai_subject a :Stakeholder ;
+    :name "AI Subject" ;
+    :description "Is affected by the use or output of the AI system without necessarily using it, e.g. a person who is scored or recognised." ;
+    skos:exactMatch tech:Subject ;
+    skos:broader :ai_role .
+
+# Stakeholders: affected groups
+
+:affected_group a :Stakeholder ;
+    :name "Affected Group" ;
+    :description "Grouping node for who the affected people are, independent of their role towards the AI system." ;
+    skos:closeMatch dpv:HumanSubject ;
+    dct:source "DPV 2.3" .
+
+:employee a :Stakeholder ;
+    :name "Employee" ;
+    :description "People employed by an organisation." ;
+    skos:exactMatch dpv:Employee ;
+    skos:broader :affected_group .
+
+:job_applicant a :Stakeholder ;
+    :name "Job Applicant" ;
+    :description "People applying for a job." ;
+    skos:exactMatch dpv:JobApplicant ;
+    skos:broader :affected_group .
+
+:student a :Stakeholder ;
+    :name "Student" ;
+    :description "People in education or training." ;
+    skos:exactMatch dpv:Student ;
+    skos:broader :affected_group .
+
+:patient a :Stakeholder ;
+    :name "Patient" ;
+    :description "People receiving medical care or health services." ;
+    skos:exactMatch dpv:Patient ;
+    skos:broader :affected_group .
+
+:consumer a :Stakeholder ;
+    :name "Consumer" ;
+    :description "People buying or using goods or services for private use." ;
+    skos:exactMatch dpv:Consumer ;
+    skos:broader :affected_group .
+
+:citizen a :Stakeholder ;
+    :name "Citizen" ;
+    :description "People as members of the public dealing with a state or public body." ;
+    skos:exactMatch dpv:Citizen ;
+    skos:broader :affected_group .
+
+:vulnerable_person a :Stakeholder ;
+    :name "Vulnerable Person" ;
+    :description "People who need extra protection in the context, e.g. children, elderly people, people with disabilities or minorities." ;
+    skos:exactMatch dpv:VulnerableHuman ;
+    skos:closeMatch dpv:VulnerableDataSubject ;
+    skos:broader :affected_group .
+
+:child a :Stakeholder ;
+    :name "Child" ;
+    :description "People below the legal age of adulthood." ;
+    skos:exactMatch dpv:Child ;
+    skos:broader :vulnerable_person .
+
+# Regulatory contexts
 
 :eu_ai_act a :RegulatoryContext ;
     :name "EU AI Act" ;
+    :description "EU regulation laying down harmonised rules on artificial intelligence, including obligations for high-risk AI systems." ;
     :identifier "Regulation (EU) 2024/1689" ;
     skos:exactMatch legal-eu:law-AIAct .
 
 :gdpr a :RegulatoryContext ;
     :name "General Data Protection Regulation" ;
+    :description "EU regulation on the protection of natural persons with regard to the processing of personal data." ;
     :identifier "Regulation (EU) 2016/679" ;
     skos:exactMatch legal-eu:law-GDPR .
 
 
-# --- Review provenance of accepted motifs (2026-12-03) ---
-# A motif in the KG was proposed by an LLM and accepted by people; the KG records who accepted it (by name),
-# instead of the LLM run that proposed it. The LLM run is kept in the review log (staging/motif_versions.jsonl).
+#################################################################
+#    Individuals: architectural patterns
+#################################################################
 
-:reviewedBy a owl:AnnotationProperty ;
-    rdfs:subPropertyOf dct:contributor ;
-    rdfs:label "reviewed by"@en ;
-    rdfs:comment "A person who reviewed the resource and accepted it, given by name." .
 
-:adjudicatedBy a owl:AnnotationProperty ;
-    rdfs:subPropertyOf :reviewedBy ;
-    rdfs:label "adjudicated by"@en ;
-    rdfs:comment "The person who decided on the resource when its reviewers disagreed, given by name." .
+# RAG
+
+:rag_pattern a :ArchitecturalContext ;
+    :name "Retrieval-Augmented Generation" ;
+    :description "A model generates content from the user input together with information retrieved from a knowledge source." ;
+    dct:source "Lewis et al. (2020), Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks" ;
+    :hasElement :rag_input , :rag_knowledge_source , :rag_retrieval , :rag_retrieved_context ,
+        :rag_model , :rag_generation , :rag_output .
+
+:rag_input a :UserInput ;
+    :name "User query" .
+
+:rag_knowledge_source a :KnowledgeSource ;
+    :name "Document collection" .
+
+:rag_retrieval a :Retrieval ;
+    :name "Retrieve relevant passages" ;
+    :uses :rag_input , :rag_knowledge_source ;
+    :produces :rag_retrieved_context .
+
+:rag_retrieved_context a :RetrievedContext ;
+    :name "Retrieved passages" .
+
+:rag_model a :LLM ;
+    :name "Language model" .
+
+:rag_generation a :ContentGeneration ;
+    :name "Generate answer" ;
+    :uses :rag_input , :rag_retrieved_context , :rag_model ;
+    :produces :rag_output .
+
+:rag_output a :GeneratedContent ;
+    :name "Generated answer" .
+
+# Agentic tool use
+
+:agentic_tool_use_pattern a :ArchitecturalContext ;
+    :name "Agentic Tool Use" ;
+    :description "An AI agent plans the next action with a model, calls an external tool and receives the tool result." ;
+    dct:source "Yao et al. (2023), ReAct: Synergizing Reasoning and Acting in Language Models" ;
+    :hasElement :agentic_input , :agentic_model , :agentic_agent , :agentic_planning , :agentic_tool_call ,
+        :agentic_tool_invocation , :agentic_tool_result .
+
+:agentic_input a :UserInput ;
+    :name "User goal" .
+
+:agentic_model a :LLM ;
+    :name "Language model" .
+
+:agentic_agent a :Agent ;
+    :name "AI agent" ;
+    :participatedIn :agentic_planning , :agentic_tool_invocation .
+
+:agentic_planning a :Planning ;
+    :name "Plan next action" ;
+    :uses :agentic_input , :agentic_model ;
+    :produces :agentic_tool_call .
+
+:agentic_tool_call a :Data ;
+    :name "Tool call" .
+
+:agentic_tool_invocation a :ToolInvocation ;
+    :name "Run tool" ;
+    :uses :agentic_tool_call ;
+    :produces :agentic_tool_result .
+
+:agentic_tool_result a :Data ;
+    :name "Tool result" .
