@@ -5,6 +5,6 @@
 @base <http://example.org/airkg/mapping/manual_mitigation_links#> .
 
 <#ManualLink>
-  rml:logicalSource [ rml:source "staging/manual_mitigation_links.csv" ; rml:referenceFormulation ql:CSV ] ;
+  rml:logicalSource [ rml:source "staging/mitigations/manual_mitigation_links.csv" ; rml:referenceFormulation ql:CSV ] ;
   rr:subjectMap [ rml:reference "mitigation_iri" ; rr:termType rr:IRI ] ;
   rr:predicateObjectMap [ rr:predicate ak:mitigates ; rr:objectMap [ rml:reference "risk_iri" ; rr:termType rr:IRI ] ] .
