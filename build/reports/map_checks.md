@@ -8,17 +8,17 @@ Computed from sources fetched 2026-11-30, Nexus commit `54fcc4e935150004dfec483d
 | `crosswalks.rml.ttl` | 108 |
 | `mitigations.rml.ttl` | 8299 |
 | `manual_mitigation_links.rml.ttl` | 156 |
-| `staging/accepted_motifs.ttl (RDF from llm-motif apply)` | 2864 |
+| `staging/motifs/accepted_motifs.ttl (RDF from llm-motif apply)` | 5161 |
 
 | Output file | Triples | Licence |
 |---|---|---|
-| `build/accepted_motifs.nt` | 2864 | https://creativecommons.org/licenses/by-sa/4.0/ |
-| `build/imported_crosswalks.nt` | 108 | https://www.apache.org/licenses/LICENSE-2.0 |
-| `build/imported_mitigations.nt` | 8299 | https://creativecommons.org/licenses/by/4.0/ |
-| `build/imported_risks_ibm.nt` | 990 | https://www.apache.org/licenses/LICENSE-2.0 |
-| `build/imported_risks_mit.nt` | 240 | https://creativecommons.org/licenses/by/4.0/ |
-| `build/imported_risks_owasp.nt` | 90 | https://creativecommons.org/licenses/by-sa/4.0/ |
-| `build/manual_mitigation_links.nt` | 156 | https://creativecommons.org/licenses/by/4.0/ |
+| `build/parts/accepted_motifs.nt` | 5161 | https://creativecommons.org/licenses/by-sa/4.0/ |
+| `build/parts/imported_crosswalks.nt` | 108 | https://www.apache.org/licenses/LICENSE-2.0 |
+| `build/parts/imported_mitigations.nt` | 8299 | https://creativecommons.org/licenses/by/4.0/ |
+| `build/parts/imported_risks_ibm.nt` | 990 | https://www.apache.org/licenses/LICENSE-2.0 |
+| `build/parts/imported_risks_mit.nt` | 240 | https://creativecommons.org/licenses/by/4.0/ |
+| `build/parts/imported_risks_owasp.nt` | 90 | https://creativecommons.org/licenses/by-sa/4.0/ |
+| `build/parts/manual_mitigation_links.nt` | 156 | https://creativecommons.org/licenses/by/4.0/ |
 
 Imported risks per catalogue: {'ibm': 99, 'mit': 24, 'owasp': 10}; mitigations: 831.
 
