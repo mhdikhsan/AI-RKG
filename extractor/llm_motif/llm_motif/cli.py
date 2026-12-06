@@ -1,4 +1,3 @@
-"""llm-motif command-line tool."""
 from __future__ import annotations
 
 import json
@@ -8,9 +7,10 @@ import click
 from llm_mitigation.env import load_env
 
 from . import check as check_mod
+from . import evaluate as evaluate_mod
 from . import review as review_mod
 from . import stages
-from .core import Vocab, load_cfg, stage_cfg
+from .core import APP, ARCH, Vocab, load_cfg, stage_cfg
 from .fake import get_provider
 
 STAGES = click.Choice(["profile", "abstract"])
@@ -19,17 +19,20 @@ STAGES = click.Choice(["profile", "abstract"])
 @click.group()
 @click.option("--config", "config_path", type=click.Path(exists=True, dir_okay=False), default=None,
               help="config.yaml (default: the one next to this package)")
-@click.option("--model", default=None, help="override the model in config.yaml (e.g. claude-opus-5-5, claude-haiku-5-5)")
+@click.option("--model", default=None, help="use this model for both stages instead of model.profile and model.abstract in config.yaml")
 @click.option("--source", type=click.Choice(["aiid", "avid"]), default=None,
               help="only this source (default: scope.sources in config.yaml)")
 @click.option("--record-class", "record_classes", multiple=True,
               help="AVID record classes to use, repeatable (default: scope.avid_record_classes)")
 @click.option("--per-source", "per_source", multiple=True, metavar="SOURCE=N",
-              help="take the first N incidents of a source, repeatable, e.g. --per-source aiid=20 --per-source avid=10")
+              help="take N incidents of a source or subset (aiid, avid, aiid-gmf, aiid-nogmf), repeatable, "
+                   "e.g. --per-source aiid-gmf=80 --per-source aiid-nogmf=80 --per-source avid=40")
+@click.option("--replay", is_flag=True, help="answer from the cache only; stop at the first cache miss (no API key, no cost)")
 @click.pass_context
-def main(ctx, config_path, model, source, record_classes, per_source):
-    load_env()                                 
+def main(ctx, config_path, model, source, record_classes, per_source, replay):
+    load_env()
     ctx.obj = load_cfg(config_path, {"model": model})
+    ctx.obj["replay"] = replay
     if source:
         ctx.obj["scope"]["sources"] = [source]
     if record_classes:
@@ -38,10 +41,11 @@ def main(ctx, config_path, model, source, record_classes, per_source):
         per = {}
         for item in per_source:
             src, _, n = item.partition("=")
-            if src not in ("aiid", "avid") or not n.isdigit():
-                raise click.BadParameter(f"{item!r}: expected aiid=N or avid=N", param_hint="--per-source")
+            if src not in stages.SUBSETS or not n.isdigit():
+                raise click.BadParameter(f"{item!r}: expected SOURCE=N with SOURCE one of {', '.join(stages.SUBSETS)}",
+                                         param_hint="--per-source")
             per[src] = int(n)
-        ctx.obj["scope"]["sources"] = sorted(per)
+        ctx.obj["scope"]["sources"] = sorted({k.split("-")[0] for k in per})
         ctx.obj["scope"]["per_source"] = per
 
 
@@ -73,7 +77,7 @@ def run(cfg, stage, dry_run, limit):
 @click.pass_obj
 def group(cfg):
     rows = stages.group_profiles(cfg)
-    for level in ("general", "specific"):
+    for level in (ARCH, APP):
         lv = [r for r in rows if r["motif_level"] == level]
         kept = [r for r in lv if r["sent_to_llm"] == "yes"]
         hidden = [r for r in lv if r["sent_to_llm"].startswith("no (rejected")]
@@ -89,10 +93,16 @@ def check(cfg):
     click.echo(f"check: {json.dumps(check_mod.run_check(cfg))}")
 
 
-@main.command("export-systems")
+@main.command(help="Ground-truth evaluation: motif detections on held-out test incidents against their MIT labels.")
+@click.option("--accepted", "accepted_only", is_flag=True, help="evaluate the accepted motifs (default: all candidates)")
+@click.pass_obj
+def evaluate(cfg, accepted_only):
+    click.echo(json.dumps(evaluate_mod.run_evaluate(cfg, accepted_only=accepted_only), indent=2))
+
+
+@main.command("export-systems", help="All profiled incidents as AI systems + workflows (not reviewed, not in the KG).")
 @click.pass_obj
 def export_systems(cfg):
-    """All profiled incidents as AI systems + workflows (evaluation dataset, not reviewed, not in the KG)."""
     click.echo(f"systems: {check_mod.export_systems(cfg)}")
 
 
@@ -100,7 +110,7 @@ def export_systems(cfg):
 @click.option("--xlsx", is_flag=True, help="write an .xlsx sheet (with an accept/reject dropdown)")
 @click.option("--force", is_flag=True, help="overwrite a sheet that already holds decisions")
 @click.option("--reviewer", default=None,
-              help="write this reviewer's own sheet, output/review_sheet_<name>.csv, with the reviewer column filled")
+              help="write this reviewer's own sheet, output/review/review_sheet_<name>.csv, with the reviewer column filled")
 @click.option("--include-accepted", is_flag=True,
               help="also list every motif in the KG (active or deprecated): accept = keep or reinstate, reject = deprecate")
 @click.pass_obj
@@ -122,7 +132,7 @@ def review_status(cfg, review_paths):
 @main.command()
 @REVIEWS
 @click.option("--adjudication", type=click.Path(dir_okay=False), default=None,
-              help="adjudicated conflicts (default: output/adjudication.csv, written by review-status/apply)")
+              help="adjudicated conflicts (default: output/review/adjudication.csv, written by review-status/apply)")
 @click.pass_obj
 def apply(cfg, review_paths, adjudication):
     res = review_mod.apply(cfg, [Path(p) for p in review_paths], adjudication=Path(adjudication) if adjudication else None)
@@ -140,8 +150,8 @@ def all_(ctx, limit, yes):
             ctx.invoke(group)
         e = stages.estimate(cfg, vocab, stage, limit if stage == "profile" else None)
         click.echo(json.dumps(e, indent=2))
-        if e["calls"] and not yes and cfg["provider"] != "fake":
-            click.confirm(f"Stage {stage}: make {e['calls']} API calls with {cfg['model']} "
+        if e["calls"] and not yes and cfg["provider"] != "fake" and not cfg.get("replay"):
+            click.confirm(f"Stage {stage}: make {e['calls']} API calls with {e['model']} "
                           f"(about ${e['cost_usd_configured_model']})?", abort=True)
         provider = get_provider(stage_cfg(cfg, stage))  
         fn = stages.run_profiles if stage == "profile" else stages.run_motifs

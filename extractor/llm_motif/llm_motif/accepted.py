@@ -1,26 +1,3 @@
-"""Review state in staging/.
-
-Continuous review as an event log.
-
-Source of truth (both in staging/, append-only):
-  review_votes.csv     every vote ever cast: (kind, item, version, reviewer, role, decision, time, evidence, ...)
-  motif_versions.jsonl every reviewed version of a motif (content is never changed; a change is a new version)
-
-Everything else is derived by a deterministic status function and rewritten on every `apply`:
-staging/accepted_motifs.ttl (the reviewed knowledge as RDF), deprecations, rejections, the adjudication worklist.
-
-Status of an item (kind, item) at its current version v and current evidence E, with quorum q and threshold θ:
-  1. per reviewer, the latest vote on v counts (reviewers may change their mind);
-     a reject vote is void once E holds incidents the voter did not see (new evidence reopens the item);
-  2. the latest adjudicator vote on v, if newer than every counted reviewer vote, decides;
-  3. else n counted votes, a accept, j reject:  n < q -> pending;  a/n >= θ -> accepted;
-     j/n >= θ -> rejected;  otherwise contested.
-Hysteresis: an item that is active (in the KG) stays active while its own version is merely contested.
-An item that was active and is not any more stays in the KG as deprecated (never deleted).
-
-staging/accepted_motifs.ttl is DERIVED: `derive()` rewrites it from the review log on every apply (motifs were
-already reviewed, so they are written as RDF directly). Do not edit it by hand; a change goes through review.
-"""
 from __future__ import annotations
 import datetime as dt
 import hashlib
@@ -33,17 +10,15 @@ from llm_mitigation.config import Config, read_csv, write_csv
 from .core import element_types, elements_text, located_at, structure_text
 
 
-# ====================================================================== review log and status function
+# review log and status
 VOTES, VERSIONS = "review_votes.csv", "motif_versions.jsonl"
 VOTE_COLS = ["kind", "item", "version", "reviewer", "role", "decision", "voted_at", "evidence",
              "risk_located_at_ids", "replaced_by", "reasons", "url", "note", "broader"]
-# item ids:  motif -> "M-0001";  source -> "M-0001 aiid-12" (url in `url`);  affects -> "<risk_id> <stakeholder>"
-#            leads -> "<cause risk_id> <effect risk_id>";  context -> "<Class>=<value>" (a new context value; parent in `broader`)
 MOTIF, SOURCE, AFFECTS, LEADS, CONTEXT = "motif", "source", "affects", "leads", "context"
 ACCEPTED, REJECTED, CONTESTED, PENDING = "accepted", "rejected", "contested", "pending"
 
 
-# ------------------------------------------------------------------ storage
+# storage
 def votes_path(cfg: Config) -> Path:
     return Path(cfg.path("accepted_dir")) / VOTES
 
@@ -58,8 +33,6 @@ def _same(a: dict, b: dict) -> bool:
 
 
 def append_votes(cfg: Config, new: list[dict]) -> int:
-    """Append votes; a vote identical (except its time) to the reviewer's latest vote on that item version is
-    skipped, so applying the same sheet twice changes nothing."""
     log = read_votes(cfg)
     latest: dict[tuple, dict] = {}
     for v in sorted(log, key=lambda x: x["voted_at"]):
@@ -77,7 +50,6 @@ def append_votes(cfg: Config, new: list[dict]) -> int:
 
 
 def motif_version(answer: dict) -> str:
-    """Content hash of what a motif claims (wording excluded): risk, structure, contexts, risk location."""
     core = {"risk": answer["risk_id"],
             "elements": sorted((e["id"], "+".join([e["class"]] + sorted(element_types(e)[1:])))
                                for e in answer["elements"]),
@@ -89,7 +61,6 @@ def motif_version(answer: dict) -> str:
 
 
 def read_versions(cfg: Config) -> dict[str, list[dict]]:
-    """motif_id -> its versions in the order they were first seen."""
     p = Path(cfg.path("accepted_dir")) / VERSIONS
     out: dict[str, list[dict]] = defaultdict(list)
     if p.exists():
@@ -103,7 +74,6 @@ def read_versions(cfg: Config) -> dict[str, list[dict]]:
 
 
 def store_versions(cfg: Config, records: list[dict]) -> int:
-    """Add new motif versions (never rewrites one). The evidence of a stored version grows with new incidents."""
     cur = read_versions(cfg)
     added = 0
     for r in records:
@@ -122,7 +92,7 @@ def store_versions(cfg: Config, records: list[dict]) -> int:
     return added
 
 
-# ------------------------------------------------------------------ status function
+# status function
 def policy(cfg: Config) -> tuple[int, Fraction]:
     rc = cfg.get("review") or {}
     q = max(1, int(rc.get("min_reviewers", 1)))
@@ -135,9 +105,9 @@ def policy(cfg: Config) -> tuple[int, Fraction]:
 @dataclass
 class Status:
     status: str = PENDING
-    counted: dict = field(default_factory=dict)       # reviewer -> vote that counts
-    void: dict = field(default_factory=dict)          # reviewer -> reject vote made void by new evidence
-    adjudicator: dict | None = None                   # the adjudicator vote that decided, if any
+    counted: dict = field(default_factory=dict)  # vote that counts per reviewer
+    void: dict = field(default_factory=dict)
+    adjudicator: dict | None = None
 
 
 def status_of(votes: list[dict], version: str, evidence, q: int, theta: Fraction) -> Status:
@@ -169,18 +139,16 @@ def status_of(votes: list[dict], version: str, evidence, q: int, theta: Fraction
 
 @dataclass
 class Timeline:
-    """Replay of one item over time: is it in the KG now, since when, and which version is in the KG."""
     status: Status
-    version: str                 # current version
+    version: str  # current version
     active: bool = False
     ever_active: bool = False
-    active_version: str = ""     # version whose content is (or was last) in the KG
-    since: str = ""              # became active (last time)
-    ended: str = ""              # stopped being active (if not active now)
+    active_version: str = ""  # version last in the KG
+    since: str = ""  # became active
+    ended: str = ""  # stopped being active
 
 
 def replay(votes: list[dict], versions: list[tuple[str, str, list]], q: int, theta: Fraction) -> Timeline:
-    """`versions`: (version, first_seen, evidence) in order. Status is evaluated after every event."""
     events = sorted({v["voted_at"] for v in votes} | {t for _, t, _ in versions})
     cur, active, ever, active_v, since, ended, st = "", False, False, "", "", "", Status()
     for t in events:
@@ -188,14 +156,23 @@ def replay(votes: list[dict], versions: list[tuple[str, str, list]], q: int, the
         if not known:
             continue
         cur, _, ev = known[-1]
-        st = status_of([v for v in votes if v["voted_at"] <= t], cur, ev, q, theta)
-        now = st.status == ACCEPTED or (st.status == CONTESTED and active and active_v == cur)   # hysteresis
-        if now and (not active or active_v != cur):
+        seen = [v for v in votes if v["voted_at"] <= t]
+        st = status_of(seen, cur, ev, q, theta)
+        if st.status == ACCEPTED or (st.status == CONTESTED and active and active_v == cur):  # hysteresis
+            now_v = cur
+        elif active and active_v != cur:  # newer version not accepted
+            old_ev = next(e for v, _, e in versions if v == active_v)
+            old = status_of(seen, active_v, old_ev, q, theta)
+            now_v = active_v if old.status in (ACCEPTED, CONTESTED) else ""
+        else:
+            now_v = ""
+        now = bool(now_v)
+        if now and (not active or active_v != now_v):
             since, ended = t, ""
         if active and not now:
             ended = t
         if now:
-            active_v, ever = cur, True
+            active_v, ever = now_v, True
         active = now
     if versions and not events:
         cur = versions[-1][0]
@@ -203,7 +180,7 @@ def replay(votes: list[dict], versions: list[tuple[str, str, list]], q: int, the
                     since=since, ended=ended)
 
 
-# ------------------------------------------------------------------ views used by the pipeline
+# views used by the pipeline
 def by_item(votes: list[dict]) -> dict[tuple[str, str], list[dict]]:
     out: dict[tuple[str, str], list[dict]] = defaultdict(list)
     for v in votes:
@@ -221,14 +198,12 @@ def motif_timelines(cfg: Config, votes: list[dict] | None = None, versions: dict
 
 
 def simple_status(cfg: Config, kind: str, item: str, evidence, votes: list[dict] | None = None) -> Status:
-    """Status of a source or affects item (no versions)."""
     q, theta = policy(cfg)
     votes = read_votes(cfg) if votes is None else votes
     return status_of([v for v in votes if v["kind"] == kind and v["item"] == item], "", evidence, q, theta)
 
 
 def rejection_text(st: Status) -> str:
-    """For the review sheet: earlier rejections that new evidence made void."""
     if not st.void:
         return ""
     return "; ".join(f"rejected by {r} {v['voted_at'][:10]}" + (f" ({v['note']})" if v["note"] else "")
@@ -236,8 +211,6 @@ def rejection_text(st: Status) -> str:
 
 
 def majority_location(st: Status, default: list[str]) -> list[str]:
-    """Risk location of an accepted motif: the adjudicator's, else the most frequent among the accepting votes
-    (each vote carries the full list; a tie keeps the LLM's)."""
     if st.adjudicator and st.adjudicator["risk_located_at_ids"].split():
         return st.adjudicator["risk_located_at_ids"].split()
     given = Counter(tuple(v["risk_located_at_ids"].split()) for v in st.counted.values() if v["decision"] == "accept"
@@ -251,7 +224,6 @@ def majority_location(st: Status, default: list[str]) -> list[str]:
 
 
 def replacement(st: Status) -> str:
-    """The motif that replaces a rejected (deprecated) one: the adjudicator's, or the one all rejecting votes name."""
     if st.adjudicator:
         return st.adjudicator["replaced_by"]
     named = {v["replaced_by"] for v in st.counted.values() if v["decision"] == "reject"}
@@ -259,7 +231,6 @@ def replacement(st: Status) -> str:
 
 
 def fleiss_kappa(groups: list[dict]) -> tuple[float | None, int, int]:
-    """Agreement among reviewers over items decided by the largest number of reviewers. `groups`: reviewer -> decision."""
     rows = [g for g in groups if len(g) >= 2]
     if not rows:
         return None, 0, 0
@@ -273,22 +244,22 @@ def fleiss_kappa(groups: list[dict]) -> tuple[float | None, int, int]:
     return (None if p_e == 1 else round((p_bar - p_e) / (1 - p_e), 3)), len(rows), n
 
 
-# ====================================================================== the reviewed knowledge, derived as RDF
-ACCEPTED_TTL = "accepted_motifs.ttl"   # staging/: everything the review log puts in the KG (derived; build/ maps it)
+# reviewed knowledge as RDF
+ACCEPTED_TTL = "accepted_motifs.ttl"  # derived from the review log
 SYSTEM_NOTE = "Extracted by an LLM from an incident report; not a verified architecture."
 LEDGER = "profiled_incidents.csv"
 LEDGER_COLS = ["incident_id", "first_profiled"]
 
 
 def now() -> str:
-    return dt.datetime.now().isoformat(timespec="microseconds")   # orders votes of quick successive applies
+    return dt.datetime.now().isoformat(timespec="microseconds")  # orders votes of quick applies
 
 
 def accepted_path(cfg: Config) -> Path:
     return Path(cfg.path("accepted_dir")) / ACCEPTED_TTL
 
 
-# ------------------------------------------------------------------ incident ledger (baseline for extensions)
+# incident ledger
 def read_ledger(cfg: Config) -> dict[str, str]:
     p = Path(cfg.path("accepted_dir")) / LEDGER
     return {r["incident_id"]: r["first_profiled"] for r in read_csv(p)} if p.exists() else {}
@@ -305,10 +276,8 @@ def update_ledger(cfg: Config, incident_ids) -> int:
     return len(new)
 
 
-# ------------------------------------------------------------------ what the review log puts in the KG
+# what goes into the KG
 def reviewed_state(cfg: Config, vocab) -> dict:
-    """The reviewed knowledge, computed from the review log and the motif versions (the only stored state):
-    motifs that are or were in the KG, their sources, new context values, risk links and evidence systems."""
     q, theta = policy(cfg)
     log, versions = read_votes(cfg), read_versions(cfg)
     tl = motif_timelines(cfg, log, versions)
@@ -325,24 +294,21 @@ def reviewed_state(cfg: Config, vocab) -> dict:
         acc_view = status_of([v for v in mv if v["decision"] == "accept"], x.active_version, rec["evidence"], q, theta)
         m = {"id": mid, "tl": x, "rec": rec, "located": majority_location(acc_view, located_at(a)),
              "replaced_by": "", "deprecation_note": ""}
-        # who accepted the version in the KG: the reviewers whose vote on it counts as accept, plus the adjudicator if
-        # an accept by the adjudicator decided it (for a deprecated motif: those who had accepted it)
         view = status_of(mv, x.active_version, rec["evidence"], q, theta) if x.active else acc_view
         adj = view.adjudicator if view.adjudicator and view.adjudicator["decision"] == "accept" else None
         m["reviewers"] = sorted(r for r, v in view.counted.items() if v["decision"] == "accept")
         m["adjudicator"] = adj["reviewer"] if adj else ""
         if not x.active:
-            st = x.status
+            st = status_of(mv, x.active_version, rec["evidence"], q, theta)
             repl = replacement(st) if st.status == REJECTED else ""
             m["replaced_by"] = repl if repl in active and repl != mid else ""
             why = [v["note"] for v in st.counted.values() if v["decision"] == "reject" and v["note"]]
             if st.adjudicator and st.adjudicator["note"]:
                 why.append(st.adjudicator["note"])
-            m["deprecation_note"] = "; ".join(why) or ("a newer version is under review" if x.version != x.active_version
-                                                        else st.status)
+            m["deprecation_note"] = "; ".join(why) or st.status
         motifs.append(m)
         for c in a["contexts"]:
-            if c["existing"] == "new":                     # a new value the motif needs (unless reviewers rejected it)
+            if c["existing"] == "new":
                 motif_values.setdefault(vocab.context_iri(c), (c["class"], c["value"], c.get("broader", ""),
                                                                c.get("rationale", "")))
     sources, rejected_sources, links, values = defaultdict(set), defaultdict(set), [], {}
@@ -356,13 +322,13 @@ def reviewed_state(cfg: Config, vocab) -> dict:
                 sources[mid].add(vs[-1]["url"])
             elif st.status == REJECTED:
                 rejected_sources[mid].add(inc)
-        elif kind in (AFFECTS, LEADS):                     # risk ak:affects stakeholder / risk ak:leadsTo risk
+        elif kind in (AFFECTS, LEADS):
             risk, other = item.split(" ", 1)
             st = status_of(vs, "", sorted({i for v in vs for i in v["evidence"].split()}), q, theta)
             obj = vocab.ns + other if kind == AFFECTS else risks.get(other, {}).get("iri")
-            if st.status == ACCEPTED and risk in risks and obj:   # a risk that left the catalogues drops its links
+            if st.status == ACCEPTED and risk in risks and obj:
                 links.append((risks[risk]["iri"], vocab.ns + ("affects" if kind == AFFECTS else "leadsTo"), obj))
-        elif kind == CONTEXT:                              # a new context value, reviewed on its own
+        elif kind == CONTEXT:
             cls, name = item.split("=", 1)
             iri = vocab.context_iri({"class": cls, "existing": "new", "value": name})
             st = status_of(vs, "", sorted({i for v in vs for i in v["evidence"].split()}), q, theta)
@@ -381,9 +347,6 @@ def reviewed_state(cfg: Config, vocab) -> dict:
 
 
 def to_graph(s: dict, vocab) -> "Graph":
-    """The reviewed knowledge as RDF. A motif names who accepted it (ak:reviewedBy, ak:adjudicatedBy; names as text)
-    in place of the LLM run that proposed it. The LLM run (model, prompt hash, date), rejecting votes, review notes
-    and supporting-incident lists stay in the review log."""
     from rdflib import Graph, Literal, Namespace, URIRef
     from rdflib.namespace import DCTERMS, OWL, PROV, RDF, RDFS, SKOS, XSD
     AK, base, ns = Namespace(vocab.ns), vocab.base, vocab.ns
@@ -406,17 +369,18 @@ def to_graph(s: dict, vocab) -> "Graph":
         g.add((motif, AK.requiresContext, arch))
         g.add((motif, DCTERMS.dateAccepted, L(x.since, datatype=XSD.dateTime)))
         why = ([f"Generalisation: {a['generalisation_rationale']}"] if a.get("generalisation_rationale") else []) \
+            + [f"{e['label']} ({e['class']}): {e['rationale']}" for e in a["elements"] if e.get("rationale")] \
             + [f"Requires {c['class']} {c['value']}: {c['rationale']}" for c in a["contexts"] if c.get("rationale")] \
             + ([f"Risk location: {a['manifests_rationale']}"] if a.get("manifests_rationale") else [])
-        if why:                                            # the LLM's reasons: for readers, not facts
+        if why:  # LLM reasons, not facts
             g.add((motif, RDFS.comment, L(" ".join(why), lang="en")))
-        if not x.active:                                   # never deleted: deprecated, possibly replaced
+        if not x.active:  # never deleted, only deprecated
             g.add((motif, OWL.deprecated, L(True)))
             g.add((motif, PROV.invalidatedAtTime, L(x.ended, datatype=XSD.dateTime)))
             if m["replaced_by"]:
                 g.add((motif, DCTERMS.isReplacedBy, U(f"{base}motif/{m['replaced_by']}")))
                 g.add((U(f"{base}motif/{m['replaced_by']}"), DCTERMS.replaces, motif))
-        for n in m["reviewers"]:                           # who accepted it (instead of the LLM run that proposed it)
+        for n in m["reviewers"]:  # who accepted it
             g.add((motif, AK.reviewedBy, L(n, datatype=XSD.string)))
         if m["adjudicator"]:
             g.add((motif, AK.adjudicatedBy, L(m["adjudicator"], datatype=XSD.string)))
@@ -440,7 +404,7 @@ def to_graph(s: dict, vocab) -> "Graph":
             g.add((motif, AK.requiresContext, U(vocab.context_iri(c))))
         for url in sorted(s["sources"][mid]):
             g.add((motif, AK.source, L(url, datatype=XSD.anyURI)))
-        if x.active:                                       # evidence: the AI systems of its incidents
+        if x.active:
             for iid, sysrec in sorted((rec.get("systems") or {}).items()):
                 sys_iri = U(f"{base}system/{iid}")
                 g.add((motif, PROV.wasDerivedFrom, sys_iri))
@@ -492,13 +456,12 @@ def _system_triples(g, vocab, sys_iri, iid: str, sysrec: dict, values: dict) -> 
     for c in a["contexts"]:
         iri = vocab.context_iri(c)
         if c["existing"] == "new" and iri not in values:
-            continue                                       # unreviewed new value: not in the KG
+            continue
         prop, level = vocab.context_property(c["class"])
         g.add((sys_iri if level == "system" else wf, AK[prop], URIRef(iri)))
 
 
 def derive(cfg: Config, vocab) -> dict:
-    """Write the reviewed knowledge as RDF to staging/accepted_motifs.ttl (rewritten on every apply)."""
     s = reviewed_state(cfg, vocab)
     g = to_graph(s, vocab)
     path = accepted_path(cfg)
@@ -511,9 +474,8 @@ def derive(cfg: Config, vocab) -> dict:
             "new_context_values": len(s["values"]), "evidence_systems": len(systems), "rdf_triples": len(g)}
 
 
-# ------------------------------------------------------------------ reading accepted motifs back (check, stages, export)
+# reading accepted motifs
 def load(cfg: Config, vocab, incident_by_url: dict[str, str]) -> list[dict]:
-    """Motifs that are or were in the KG, in the answer format of the pipeline (from the review log, not the RDF)."""
     s = reviewed_state(cfg, vocab)
     risk_id = {r["iri"]: r["nexus_id"] for r in read_csv(cfg.path("risks"))}
     out = []

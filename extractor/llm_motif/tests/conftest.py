@@ -47,10 +47,14 @@ def cfg(tmp_path):
          "description": "Skipped by scope (aiid_require_gmf).", "url": "https://incidentdatabase.ai/cite/3/"}])
     conf = yaml.safe_load((PKG_ROOT / "config.yaml").read_text(encoding="utf-8"))
     conf["provider"] = "fake"
+    conf["concurrency"] = 1
     conf["shortlist"]["k_risks"] = 2
-    conf["group"]["min_support"] = 1          # two test incidents: abstract every group
-    conf["affects"] = {"min_support": 99}     # no risk -> stakeholder rows unless a test lowers it
-    conf["leads_to"] = {"min_support": 99}    # no risk -> risk rows unless a test lowers it
+    conf["group"]["min_support"] = 1
+    conf["affects"] = {"min_support": 99}
+    conf["leads_to"] = {"min_support": 99}
+    conf["new_context"] = {"min_support": 2}
+    conf["evaluation"] = {"test_fraction": 0}
+    conf["motif_checks"] = {"max_match_share": 1, "min_group_matched": 0}
     (tmp_path / "staging").mkdir()
     conf["paths"].update({"incidents": "data/incidents.csv", "risks": "data/risks.csv", "output_dir": "output",
                           "cache_dir": "cache", "accepted_dir": "staging"})
