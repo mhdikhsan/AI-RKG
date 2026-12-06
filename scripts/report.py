@@ -6,7 +6,7 @@ from collections import Counter
 from rdflib import OWL, RDF, RDFS, Graph, Namespace, URIRef
 from rdflib.namespace import SKOS
 
-from scripts.common import BUILD, REPORTS, ROOT, STAGING, load_config, log, provenance_line, read_csv, write_text
+from scripts.common import STG_RISKS, STG_CROSSWALKS, STG_MITIGATIONS, BUILD, REPORTS, ROOT, STAGING, load_config, log, provenance_line, read_csv, write_text
 
 LLM_OUT = ROOT / "extractor" / "llm_mitigation" / "output"
 MATCH = [SKOS.exactMatch, SKOS.closeMatch, SKOS.relatedMatch, SKOS.broadMatch, SKOS.narrowMatch]
@@ -26,7 +26,7 @@ def main() -> None:
     base, ak = cfg["base_iri"], cfg["ak_namespace"]
     AK = Namespace(ak)
     g = Graph().parse(kg)
-    L =["# AI-RKG core knowledge graph: statistics", "", provenance_line(),
+    L =["# AIRiMO-KG: statistics", "", provenance_line(),
          f"Merged graph: `build/airkg-core-kg.ttl`, {len(g)} triples.", ""]
 
     onto = Graph().parse(ROOT / cfg["ontology"]["core"])
@@ -44,11 +44,11 @@ def main() -> None:
     L += table(["Class", "Authored", "Pipeline", "Blank", "Total"], rows) + [""]
 
     # per catalogue
-    risks = read_csv(STAGING / "risks.csv")
+    risks = read_csv(STG_RISKS / "risks.csv")
     by_cat = Counter(r["catalogue"] for r in risks)
     with_desc = Counter(r["catalogue"] for r in risks if r["description"])
-    cats = {c["catalogue"]: c for c in read_csv(STAGING / "catalogues.csv")}
-    excl = Counter(r["catalogue"] for r in read_csv(STAGING / "excluded_risks.csv"))
+    cats = {c["catalogue"]: c for c in read_csv(STG_RISKS / "catalogues.csv")}
+    excl = Counter(r["catalogue"] for r in read_csv(STG_RISKS / "excluded_risks.csv"))
     L += ["## Imported risks per catalogue", ""]
     L += table(["Catalogue", "Risks", "With description", "Excluded", "Licence"],
                [[cats[c]["title"], by_cat[c], with_desc[c], excl.get(c, 0), cats[c]["license_name"]]
@@ -56,7 +56,7 @@ def main() -> None:
                                               sum(excl.values()), ""]]) + [""]
 
     # crosswalks
-    xw = read_csv(STAGING / "crosswalks.csv")
+    xw = read_csv(STG_CROSSWALKS / "crosswalks.csv")
     summ = json.loads((STAGING / "stage_summary.json").read_text(encoding="utf-8"))
     L += ["## Crosswalks between imported risks", ""]
     L += table(["Predicate", "Links"], [[f"`skos:{p}`", n] for p, n in sorted(Counter(r["predicate"] for r in xw).items())]
@@ -67,14 +67,14 @@ def main() -> None:
                 for f, s in summ["crosswalks_per_file"].items()]) + [""]
 
     # mitigations with candidate links
-    ctl = read_csv(STAGING / "mit_controls.csv")
+    ctl = read_csv(STG_MITIGATIONS / "mit_controls.csv")
     L += ["## Mitigations", ""]
     L += table(["Type rule result (MIT top category)", "Controls"],
                [[f"`ak:{k}`", v] for k, v in sorted(Counter(c["mitigation_class"] for c in ctl).items())]
                + [["**Total MIT controls**", len(ctl)]]) + [""]
     proposed = read_csv(LLM_OUT / "candidates.csv") if (LLM_OUT / "candidates.csv").exists() else []
-    accepted = read_csv(STAGING / "accepted_mitigation_links.csv") if (STAGING / "accepted_mitigation_links.csv").exists() else []
-    manual = read_csv(STAGING / "manual_mitigation_links.csv") if (STAGING / "manual_mitigation_links.csv").exists() else []
+    accepted = read_csv(STG_MITIGATIONS / "accepted_mitigation_links.csv") if (STG_MITIGATIONS / "accepted_mitigation_links.csv").exists() else []
+    manual = read_csv(STG_MITIGATIONS / "manual_mitigation_links.csv") if (STG_MITIGATIONS / "manual_mitigation_links.csv").exists() else []
     mitigates = list(g.triples((None, AK.mitigates, None)))
     L += ["Mitigation→risk links (`ak:mitigates`):", "",
           f"- curated and reviewed by the authors: {len(manual)} "

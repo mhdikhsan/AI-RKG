@@ -9,10 +9,10 @@ from collections import Counter
 from pathlib import Path
 
 from pyshacl import validate as shacl_validate
-from rdflib import OWL, RDF, XSD, Graph, Literal, Namespace, URIRef
+from rdflib import OWL, RDF, XSD, BNode, Graph, Literal, Namespace, URIRef
 from rdflib.namespace import SH
 
-from scripts.common import BUILD, QUERIES, REPORTS, ROOT, load_config, log, provenance_line, write_csv, write_text
+from scripts.common import TEST_DIR, BUILD, QUERIES, REPORTS, ROOT, load_config, log, provenance_line, write_csv, write_text
 
 KG = BUILD / "airkg-core-kg.ttl"
 
@@ -53,6 +53,61 @@ def owl_self_test(g: Graph, ak: str) -> bool:
     return not owl_check(probe)[0]
 
 
+def closure(g: Graph, node, out: Graph) -> Graph:
+    for p, o in g.predicate_objects(node):
+        out.add((node, p, o))
+        if isinstance(o, BNode) or (p == SH.prefixes and (o, None, None) not in out):
+            closure(g, o, out)
+    return out
+
+
+def split_shapes(shapes: Graph, detect: URIRef) -> tuple[Graph, Graph]:
+    only = closure(shapes, detect, Graph())
+    rest = Graph()
+    for t in shapes:
+        rest.add(t)
+    rest.remove((detect, SH.targetClass, None))
+    return rest, only
+
+
+def detect_job(data_nt: str, shapes_ttl: str, motif_type: str, keep: list[str]) -> list[tuple]:
+    g = Graph().parse(data=data_nt, format="nt")
+    keep_set = {URIRef(k) for k in keep}
+    for m in list(g.subjects(RDF.type, URIRef(motif_type))):
+        if m not in keep_set:
+            g.remove((m, RDF.type, URIRef(motif_type)))
+    _, res, _ = shacl_validate(g, shacl_graph=Graph().parse(data=shapes_ttl, format="turtle"), inference="none",
+                               advanced=True, allow_warnings=True)
+    if not isinstance(res, Graph):
+        raise SystemExit(f"validate: SHACL engine failed: {res}")
+    return [(str(res.value(r, SH.resultSeverity)), str(res.value(r, SH.resultMessage) or ""),
+             str(res.value(r, SH.focusNode)), str(res.value(r, SH.value)))
+            for r in res.subjects(RDF.type, SH.ValidationResult)]
+
+
+def run_shacl(data: Graph, shapes: Graph, ak: str) -> list[tuple]:
+    detect = URIRef(ak + "MotifDetectionShape")
+    if (detect, None, None) not in shapes:
+        return detect_job(data.serialize(format="nt"), shapes.serialize(format="turtle"), ak + "RiskMotif", [])
+    rest, only = split_shapes(shapes, detect)
+    nt = data.serialize(format="nt")
+    out = detect_job(nt, rest.serialize(format="turtle"), ak + "RiskMotif",
+                     [str(m) for m in data.subjects(RDF.type, URIRef(ak + "RiskMotif"))])
+    motifs = sorted(str(m) for m in data.subjects(RDF.type, URIRef(ak + "RiskMotif")))
+    if not motifs:
+        return out
+    n = max(1, min(len(motifs), (os.cpu_count() or 2) - 1))
+    chunks = [motifs[i::n] for i in range(n)]
+    only_ttl = only.serialize(format="turtle")
+    if n == 1:
+        found = [detect_job(nt, only_ttl, ak + "RiskMotif", chunks[0])]
+    else:
+        from concurrent.futures import ProcessPoolExecutor
+        with ProcessPoolExecutor(max_workers=n) as pool:
+            found = list(pool.map(detect_job, [nt] * n, [only_ttl] * n, [ak + "RiskMotif"] * n, chunks))
+    return out + [r for part in found for r in part]
+
+
 # main
 def main() -> None:
     cfg = load_config()
@@ -80,33 +135,31 @@ def main() -> None:
           f"Self-test (planted contradiction: a second `ak:level` on an `ak:AutonomyLevel`): "
           f"{'detected - check is effective' if self_test else '**NOT detected**'}.", ""]
 
-    # 3 SHACL (integrity plus motif detection, same shapes file)
+    # SHACL integrity and motif detection
     shapes_rel = cfg["ontology"].get("shapes")
     if not shapes_rel:
         raise SystemExit("validate: config/pipeline.yaml has no ontology.shapes (path of the SHACL shapes file)")
     shapes_text = (ROOT / shapes_rel).read_text(encoding="utf-8").replace("__BASE_IRI__", base)
     shapes = Graph().parse(data=shapes_text, format="turtle")
-    test_file = BUILD / "authored_test_data.ttl"      # authored example workflows: not in the KG, only tested here
+    test_file = TEST_DIR / "authored_test_data.ttl"  # authored example workflows tested here
     test_g = Graph().parse(test_file, format="turtle") if test_file.exists() else Graph()
-    _, results, text = shacl_validate(g + test_g, shacl_graph=shapes, inference="none", advanced=True,
-                                      allow_warnings=True)
-    if not isinstance(results, Graph):
-        raise SystemExit(f"validate: SHACL engine failed: {results}")
+    examples_rel = cfg["ontology"].get("examples")  # example file is test data
+    if examples_rel and (ROOT / examples_rel).exists():
+        test_g.parse(ROOT / examples_rel, format="turtle")
     by_sev, by_msg, detections = Counter(), Counter(), []
-    for r in results.subjects(RDF.type, SH.ValidationResult):
-        sev = str(results.value(r, SH.resultSeverity)).split("#")[-1]
-        msg = str(results.value(r, SH.resultMessage) or "")
+    for sev, msg, focus, value in run_shacl(g + test_g, shapes, ak):
+        sev = sev.split("#")[-1]
         by_sev[sev] += 1
         if sev == "Info":   # risk-motif detection
-            at = re.search(r"manifests at (\S+?)\.?$", msg)   # the element where the motif locates its risk
-            detections.append({"workflow": str(results.value(r, SH.focusNode)), "motif": str(results.value(r, SH.value)),
-                               "location": at.group(1) if at else "", "message": msg})
+            at = re.search(r"manifests at (\S+?)\.?$", msg)  # element where risk is located
+            detections.append({"workflow": focus, "motif": value, "location": at.group(1) if at else "", "message": msg})
             continue
         by_msg[(sev, msg)] += 1
     for (sev, msg), n in sorted(by_msg.items()):
         (errors if sev == "Violation" else warnings).append(f"SHACL {sev}: {msg} ({n})")
     L += [f"## 3. SHACL (`{shapes_rel}`)", "",
-          f"Run on the KG plus `build/authored_test_data.ttl` ({len(test_g)} triples: authored example workflows, "
+          f"Run on the KG plus `build/test/authored_test_data.ttl`"
+          f"{f' and `{examples_rel}`' if examples_rel else ''} ({len(test_g)} triples: authored example workflows, "
           f"not part of the KG, used to test motif detection).", "",
           f"{'PASS' if not by_sev.get('Violation') else 'FAIL'}: {by_sev.get('Violation', 0)} violations, "
           f"{by_sev.get('Warning', 0)} warnings.", "", "| Severity | Message | Count |", "|---|---|---|"]

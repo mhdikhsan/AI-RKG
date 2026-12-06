@@ -136,7 +136,7 @@ def fetch_aiid(cfg: dict, prev: dict) -> dict:
     with tarfile.open(archive, "r:bz2") as tf:
         for m in tf.getmembers():
             name = m.name.rsplit("/", 1)[-1]
-            # top-level CSV exports only (the archive also holds BSON dumps and translations)
+            # top level CSV exports only
             if m.isfile() and name in want and m.name.count("/") == 1:
                 with tf.extractfile(m) as src, open(out / name, "wb") as dst:
                     shutil.copyfileobj(src, dst)
@@ -161,7 +161,7 @@ def fetch_avid(cfg: dict, prev: dict) -> dict:
         for f in sorted((AVID_DIR / p).rglob("*.json")):
             files[f.relative_to(AVID_DIR).as_posix()] = sha256_file(f)
     log(f"avid: {len(files)} JSON records at {v['commit'][:7]}")
-    # one checksum over all record checksums (the manifest stays small)
+    # one checksum over all records
     digest = hashlib.sha256("\n".join(f"{k} {h}" for k, h in sorted(files.items())).encode()).hexdigest()
     p = prev.get("avid", {})
     same = p.get("commit") == v["commit"] and p.get("files_sha256") == digest and p.get("fetched")
