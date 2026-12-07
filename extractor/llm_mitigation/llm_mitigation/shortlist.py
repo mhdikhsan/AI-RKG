@@ -72,6 +72,26 @@ class TfIdf:
             a, b = b, a
         return sum(x * b.get(t, 0.0) for t, x in a.items())
 
+    def scores(self, toks: list[str]) -> dict[str, float]:
+        q = self.vector(toks)
+        return {k: self.cosine(q, v) for k, v in self.vecs.items()}
+
+
+class Bm25:
+    def __init__(self, docs: dict[str, list[str]], k1: float = 1.5, b: float = 0.75):
+        n = len(docs)
+        avg = sum(map(len, docs.values())) / max(n, 1) or 1.0
+        df = Counter(t for toks in docs.values() for t in set(toks))
+        self.idf = {t: math.log(1 + (n - d + 0.5) / (d + 0.5)) for t, d in df.items()}
+        self.tf = {k: Counter(v) for k, v in docs.items()}
+        self.norm = {k: k1 * (1 - b + b * len(v) / avg) for k, v in docs.items()}
+        self.k1 = k1
+
+    def scores(self, toks: list[str]) -> dict[str, float]:
+        q = set(toks) & self.idf.keys()
+        return {k: sum(self.idf[t] * tf[t] * (self.k1 + 1) / (tf[t] + self.norm[k]) for t in q if tf[t])
+                for k, tf in self.tf.items()}
+
 
 def build_shortlist(risks: list[dict], controls: dict[str, dict], groups: dict, k: int,
                     fields: list[str], exclude: set[tuple[str, str]] | None = None) -> list[dict]:

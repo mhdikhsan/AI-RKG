@@ -1,3 +1,4 @@
+<http://example.org/airkg/risk/llm01-prompt-injection> <http://example.org/airkg#description> "A Prompt Injection Vulnerability occurs when user prompts alter the LLM’s behavior or output in unintended ways. These inputs can affect the model even if they are imperceptible to humans, therefore prompt injections do not need to be human-visible/readable, as long as the content is parsed by the model." .
 <http://example.org/airkg/risk/llm01-prompt-injection> <http://example.org/airkg#identifier> "LLM01:2025" .
 <http://example.org/airkg/risk/llm01-prompt-injection> <http://example.org/airkg#name> "LLM01:2025 Prompt Injection" .
 <http://example.org/airkg/risk/llm01-prompt-injection> <http://example.org/airkg#source> "https://genai.owasp.org/llmrisk/llm01-prompt-injection/"^^<http://www.w3.org/2001/XMLSchema#anyURI> .
@@ -7,6 +8,7 @@
 <http://example.org/airkg/risk/llm01-prompt-injection> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2002/07/owl#NamedIndividual> .
 <http://example.org/airkg/risk/llm01-prompt-injection> <http://www.w3.org/2000/01/rdf-schema#label> "LLM01:2025 Prompt Injection"@en .
 <http://example.org/airkg/risk/llm01-prompt-injection> <http://www.w3.org/2004/02/skos/core#exactMatch> <https://w3id.org/ai-atlas-nexus/llm01-prompt-injection> .
+<http://example.org/airkg/risk/llm022025-sensitive-information-disclosure> <http://example.org/airkg#description> "Sensitive information can affect both the LLM and its application context. This includes personal identifiable information (PII), financial details, health records, confidential business data, security credentials, and legal documents. Proprietary models may also have unique training methods and source code considered sensitive, especially in closed or foundation models." .
 <http://example.org/airkg/risk/llm022025-sensitive-information-disclosure> <http://example.org/airkg#identifier> "LLM02:2025" .
 <http://example.org/airkg/risk/llm022025-sensitive-information-disclosure> <http://example.org/airkg#name> "LLM02:2025 Sensitive Information Disclosure" .
 <http://example.org/airkg/risk/llm022025-sensitive-information-disclosure> <http://example.org/airkg#source> "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"^^<http://www.w3.org/2001/XMLSchema#anyURI> .
@@ -16,6 +18,7 @@
 <http://example.org/airkg/risk/llm022025-sensitive-information-disclosure> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2002/07/owl#NamedIndividual> .
 <http://example.org/airkg/risk/llm022025-sensitive-information-disclosure> <http://www.w3.org/2000/01/rdf-schema#label> "LLM02:2025 Sensitive Information Disclosure"@en .
 <http://example.org/airkg/risk/llm022025-sensitive-information-disclosure> <http://www.w3.org/2004/02/skos/core#exactMatch> <https://w3id.org/ai-atlas-nexus/llm022025-sensitive-information-disclosure> .
+<http://example.org/airkg/risk/llm032025-supply-chain> <http://example.org/airkg#description> "LLM supply chains are susceptible to various vulnerabilities, which can affect the integrity of training data, models, and deployment platforms. These risks can result in biased outputs, security breaches, or system failures. While traditional software vulnerabilities focus on issues like code flaws and dependencies, in ML the risks also extend to third-party pre-trained models and data." .
 <http://example.org/airkg/risk/llm032025-supply-chain> <http://example.org/airkg#identifier> "LLM03:2025" .
 <http://example.org/airkg/risk/llm032025-supply-chain> <http://example.org/airkg#name> "LLM03:2025 Supply Chain" .
 <http://example.org/airkg/risk/llm032025-supply-chain> <http://example.org/airkg#source> "https://genai.owasp.org/llmrisk/llm032025-supply-chain/"^^<http://www.w3.org/2001/XMLSchema#anyURI> .
@@ -25,6 +28,7 @@
 <http://example.org/airkg/risk/llm032025-supply-chain> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2002/07/owl#NamedIndividual> .
 <http://example.org/airkg/risk/llm032025-supply-chain> <http://www.w3.org/2000/01/rdf-schema#label> "LLM03:2025 Supply Chain"@en .
 <http://example.org/airkg/risk/llm032025-supply-chain> <http://www.w3.org/2004/02/skos/core#exactMatch> <https://w3id.org/ai-atlas-nexus/llm032025-supply-chain> .
+<http://example.org/airkg/risk/llm042025-data-and-model-poisoning> <http://example.org/airkg#description> "Data poisoning occurs when pre-training, fine-tuning, or embedding data is manipulated to introduce vulnerabilities, backdoors, or biases. This manipulation can compromise model security, performance, or ethical behavior, leading to harmful outputs or impaired capabilities. Common risks include degraded model performance, biased or toxic content, and exploitation of downstream systems." .
 <http://example.org/airkg/risk/llm042025-data-and-model-poisoning> <http://example.org/airkg#identifier> "LLM04:2025" .
 <http://example.org/airkg/risk/llm042025-data-and-model-poisoning> <http://example.org/airkg#name> "LLM04: Data and Model Poisoning" .
 <http://example.org/airkg/risk/llm042025-data-and-model-poisoning> <http://example.org/airkg#source> "https://genai.owasp.org/llmrisk/llm042025-data-and-model-poisoning/"^^<http://www.w3.org/2001/XMLSchema#anyURI> .
@@ -34,6 +38,7 @@
 <http://example.org/airkg/risk/llm042025-data-and-model-poisoning> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2002/07/owl#NamedIndividual> .
 <http://example.org/airkg/risk/llm042025-data-and-model-poisoning> <http://www.w3.org/2000/01/rdf-schema#label> "LLM04: Data and Model Poisoning"@en .
 <http://example.org/airkg/risk/llm042025-data-and-model-poisoning> <http://www.w3.org/2004/02/skos/core#exactMatch> <https://w3id.org/ai-atlas-nexus/llm042025-data-and-model-poisoning> .
+<http://example.org/airkg/risk/llm052025-improper-output-handling> <http://example.org/airkg#description> "Improper Output Handling refers specifically to insufficient validation, sanitization, and handling of the outputs generated by large language models before they are passed downstream to other components and systems. Since LLM-generated content can be controlled by prompt input, this behavior is similar to providing users indirect access to additional functionality." .
 <http://example.org/airkg/risk/llm052025-improper-output-handling> <http://example.org/airkg#identifier> "LLM05:2025" .
 <http://example.org/airkg/risk/llm052025-improper-output-handling> <http://example.org/airkg#name> "LLM05:2025 Improper Output Handling" .
 <http://example.org/airkg/risk/llm052025-improper-output-handling> <http://example.org/airkg#source> "https://genai.owasp.org/llmrisk/llm052025-improper-output-handling/"^^<http://www.w3.org/2001/XMLSchema#anyURI> .
@@ -43,6 +48,7 @@
 <http://example.org/airkg/risk/llm052025-improper-output-handling> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2002/07/owl#NamedIndividual> .
 <http://example.org/airkg/risk/llm052025-improper-output-handling> <http://www.w3.org/2000/01/rdf-schema#label> "LLM05:2025 Improper Output Handling"@en .
 <http://example.org/airkg/risk/llm052025-improper-output-handling> <http://www.w3.org/2004/02/skos/core#exactMatch> <https://w3id.org/ai-atlas-nexus/llm052025-improper-output-handling> .
+<http://example.org/airkg/risk/llm062025-excessive-agency> <http://example.org/airkg#description> "An LLM-based system is often granted a degree of agency by its developer - the ability to call functions or interface with other systems via extensions (sometimes referred to as tools, skills or plugins by different vendors) to undertake actions in response to a prompt. The decision over which extension to invoke may also be delegated to an LLM 'agent' to dynamically determine based on input prompt or LLM output. Agent-based systems will typically make repeated calls to an LLM using output from previous invocations to ground and direct subsequent invocations. Excessive Agency is the vulnerability that enables damaging actions to be performed in response to unexpected, ambiguous or manipulated outputs from an LLM, regardless of what is causing the LLM to malfunction." .
 <http://example.org/airkg/risk/llm062025-excessive-agency> <http://example.org/airkg#identifier> "LLM06:2025" .
 <http://example.org/airkg/risk/llm062025-excessive-agency> <http://example.org/airkg#name> "LLM06:2025 Excessive Agency" .
 <http://example.org/airkg/risk/llm062025-excessive-agency> <http://example.org/airkg#source> "https://genai.owasp.org/llmrisk/llm062025-excessive-agency/"^^<http://www.w3.org/2001/XMLSchema#anyURI> .
@@ -52,6 +58,7 @@
 <http://example.org/airkg/risk/llm062025-excessive-agency> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2002/07/owl#NamedIndividual> .
 <http://example.org/airkg/risk/llm062025-excessive-agency> <http://www.w3.org/2000/01/rdf-schema#label> "LLM06:2025 Excessive Agency"@en .
 <http://example.org/airkg/risk/llm062025-excessive-agency> <http://www.w3.org/2004/02/skos/core#exactMatch> <https://w3id.org/ai-atlas-nexus/llm062025-excessive-agency> .
+<http://example.org/airkg/risk/llm072025-system-prompt-leakage> <http://example.org/airkg#description> "The system prompt leakage vulnerability in LLMs refers to the risk that the system prompts or instructions used to steer the behavior of the model can also contain sensitive information that was not intended to be discovered. System prompts are designed to guide the model’s output based on the requirements of the application, but may inadvertently contain secrets. When discovered, this information can be used to facilitate other attacks." .
 <http://example.org/airkg/risk/llm072025-system-prompt-leakage> <http://example.org/airkg#identifier> "LLM07:2025" .
 <http://example.org/airkg/risk/llm072025-system-prompt-leakage> <http://example.org/airkg#name> "LLM07:2025 System Prompt Leakage" .
 <http://example.org/airkg/risk/llm072025-system-prompt-leakage> <http://example.org/airkg#source> "https://genai.owasp.org/llmrisk/llm072025-system-prompt-leakage/"^^<http://www.w3.org/2001/XMLSchema#anyURI> .
@@ -61,6 +68,7 @@
 <http://example.org/airkg/risk/llm072025-system-prompt-leakage> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2002/07/owl#NamedIndividual> .
 <http://example.org/airkg/risk/llm072025-system-prompt-leakage> <http://www.w3.org/2000/01/rdf-schema#label> "LLM07:2025 System Prompt Leakage"@en .
 <http://example.org/airkg/risk/llm072025-system-prompt-leakage> <http://www.w3.org/2004/02/skos/core#exactMatch> <https://w3id.org/ai-atlas-nexus/llm072025-system-prompt-leakage> .
+<http://example.org/airkg/risk/llm082025-vector-and-embedding-weaknesses> <http://example.org/airkg#description> "Vectors and embeddings vulnerabilities present significant security risks in systems utilizing Retrieval Augmented Generation (RAG) with Large Language Models (LLMs). Weaknesses in how vectors and embeddings are generated, stored, or retrieved can be exploited by malicious actions (intentional or unintentional) to inject harmful content, manipulate model outputs, or access sensitive information." .
 <http://example.org/airkg/risk/llm082025-vector-and-embedding-weaknesses> <http://example.org/airkg#identifier> "LLM08:2025" .
 <http://example.org/airkg/risk/llm082025-vector-and-embedding-weaknesses> <http://example.org/airkg#name> "LLM08:2025 Vector and Embedding Weaknesses" .
 <http://example.org/airkg/risk/llm082025-vector-and-embedding-weaknesses> <http://example.org/airkg#source> "https://genai.owasp.org/llmrisk/llm082025-vector-and-embedding-weaknesses/"^^<http://www.w3.org/2001/XMLSchema#anyURI> .
@@ -70,6 +78,7 @@
 <http://example.org/airkg/risk/llm082025-vector-and-embedding-weaknesses> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2002/07/owl#NamedIndividual> .
 <http://example.org/airkg/risk/llm082025-vector-and-embedding-weaknesses> <http://www.w3.org/2000/01/rdf-schema#label> "LLM08:2025 Vector and Embedding Weaknesses"@en .
 <http://example.org/airkg/risk/llm082025-vector-and-embedding-weaknesses> <http://www.w3.org/2004/02/skos/core#exactMatch> <https://w3id.org/ai-atlas-nexus/llm082025-vector-and-embedding-weaknesses> .
+<http://example.org/airkg/risk/llm092025-misinformation> <http://example.org/airkg#description> "Misinformation from LLMs poses a core vulnerability for applications relying on these models. Misinformation occurs when LLMs produce false or misleading information that appears credible. This vulnerability can lead to security breaches, reputational damage, and legal liability." .
 <http://example.org/airkg/risk/llm092025-misinformation> <http://example.org/airkg#identifier> "LLM09:2025" .
 <http://example.org/airkg/risk/llm092025-misinformation> <http://example.org/airkg#name> "LLM09:2025 Misinformation" .
 <http://example.org/airkg/risk/llm092025-misinformation> <http://example.org/airkg#source> "https://genai.owasp.org/llmrisk/llm092025-misinformation/"^^<http://www.w3.org/2001/XMLSchema#anyURI> .
@@ -79,6 +88,7 @@
 <http://example.org/airkg/risk/llm092025-misinformation> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2002/07/owl#NamedIndividual> .
 <http://example.org/airkg/risk/llm092025-misinformation> <http://www.w3.org/2000/01/rdf-schema#label> "LLM09:2025 Misinformation"@en .
 <http://example.org/airkg/risk/llm092025-misinformation> <http://www.w3.org/2004/02/skos/core#exactMatch> <https://w3id.org/ai-atlas-nexus/llm092025-misinformation> .
+<http://example.org/airkg/risk/llm102025-unbounded-consumption> <http://example.org/airkg#description> "Unbounded Consumption refers to the process where a Large Language Model (LLM) generates outputs based on input queries or prompts. Inference is a critical function of LLMs, involving the application of learned patterns and knowledge to produce relevant responses or predictions. Attacks designed to disrupt service, deplete the target’s financial resources, or even steal intellectual property by cloning a model’s behavior all depend on a common class of security vulnerability in order to succeed. Unbounded Consumption occurs when a Large Language Model (LLM) application allows users to conduct excessive and uncontrolled inferences, leading to risks such as denial of service (DoS), economic losses, model theft, and service degradation." .
 <http://example.org/airkg/risk/llm102025-unbounded-consumption> <http://example.org/airkg#identifier> "LLM10:2025" .
 <http://example.org/airkg/risk/llm102025-unbounded-consumption> <http://example.org/airkg#name> "LLM10:2025 Unbounded Consumption" .
 <http://example.org/airkg/risk/llm102025-unbounded-consumption> <http://example.org/airkg#source> "https://genai.owasp.org/llmrisk/llm102025-unbounded-consumption/"^^<http://www.w3.org/2001/XMLSchema#anyURI> .

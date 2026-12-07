@@ -1,7 +1,7 @@
 # AIRiMO-KG: statistics
 
 Computed from sources fetched 2026-11-30, Nexus commit `54fcc4e935150004dfec483d32387a58225e09ba`.
-Merged graph: `build/airkg-core-kg.ttl`, 16038 triples.
+Merged graph: `build/airkg-core-kg.ttl`, 16048 triples.
 
 ## Individuals per class (asserted `rdf:type`)
 
@@ -53,8 +53,8 @@ Authored = in `ak:` (ontology file); pipeline = minted from `base_iri` (imported
 |---|---|---|---|---|
 | IBM AI Risk Atlas | 99 | 99 | 0 | Apache-2.0 |
 | MIT AI Risk Repository (Domain Taxonomy) | 24 | 24 | 9 | CC BY 4.0 |
-| OWASP Top 10 for LLM Applications 2025 | 10 | 0 | 0 | CC BY-SA 4.0 |
-| **Total** | 133 | 123 | 9 |  |
+| OWASP Top 10 for LLM Applications 2025 | 10 | 10 | 0 | CC BY-SA 4.0 |
+| **Total** | 133 | 133 | 9 |  |
 
 ## Crosswalks between imported risks
 
@@ -96,4 +96,4 @@ Mitigation→risk links (`ak:mitigates`):
 
 ## Validation
 
-**PASS** — 0 errors, 1 warnings. (details: `build/reports/validation.md`).
+**PASS** — 0 errors, 0 warnings. (details: `build/reports/validation.md`).

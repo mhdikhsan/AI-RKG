@@ -3,12 +3,12 @@
 Computed from sources fetched 2026-11-30, Nexus commit `54fcc4e935150004dfec483d32387a58225e09ba`.
 ## Summary
 
-**PASS** — 0 errors, 1 warnings.
+**PASS** — 0 errors, 0 warnings.
 
 
 ## 1. Parse
 
-PASS: `build/airkg-core-kg.ttl` parses, 16038 triples.
+PASS: `build/airkg-core-kg.ttl` parses, 16048 triples.
 
 ## 2. OWL consistency (HermiT, bundled with owlready2 0.51)
 
@@ -490,7 +490,18 @@ PASS: 0 violations, 0 warnings.
 
 ## 4. Competency queries (`queries/*.rq`)
 
-Not run: no `queries/*.rq` yet (see `queries/README.md`).
+| Query | Rows | Expected | Result |
+|---|---|---|---|
+| `cq01_motif_risks.rq` | 17 | — | PASS (not checked) |
+| `cq02_risk_coverage.rq` | 137 | — | PASS (not checked) |
+| `cq03_risk_location.rq` | 27 | — | PASS (not checked) |
+| `cq04_required_context.rq` | 17 | — | PASS (not checked) |
+| `cq05_motif_architecture.rq` | 95 | — | PASS (not checked) |
+| `cq06_affected_stakeholders.rq` | 32 | — | PASS (not checked) |
+| `cq07_system_context.rq` | 330 | — | PASS (not checked) |
+| `cq08_domain_risks.rq` | 88 | — | PASS (not checked) |
+| `cq09_risk_crosswalks.rq` | 31 | — | PASS (not checked) |
+| `cq10_risk_hub.rq` | 13 | — | PASS (not checked) |
 
 ## 5. Dangling IRIs
 
@@ -506,4 +517,4 @@ none
 
 ## Warnings
 
-- no competency queries yet (queries/*.rq, queries/expected.json)
+none

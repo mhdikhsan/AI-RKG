@@ -36,6 +36,50 @@ def test_scope_and_shortlist(cfg, vocab):
     assert len(sl["aiid-2"]) <= 2
 
 
+def test_shortlist_ignores_descriptions_outside_listed_catalogues(cfg):
+    inc = [{"incident_id": "x", "source": "avid", "description": "derogatory slurs everywhere", "mit_risk_ids": ""}]
+    risks = {"r-a": {"name": "Alpha", "catalogue": "owasp", "description": "derogatory slurs"},
+             "r-b": {"name": "Beta", "catalogue": "ibm", "description": "unrelated words"}}
+    cfg["shortlist"]["description_catalogues"] = ["ibm"]
+    assert stages.build_risk_shortlist(cfg, inc, risks)["x"] == []
+    cfg["shortlist"]["description_catalogues"] = ["ibm", "owasp"]
+    assert stages.build_risk_shortlist(cfg, inc, risks)["x"] == ["r-a"]
+    cfg["shortlist"]["scorer"] = "bm25"
+    assert stages.build_risk_shortlist(cfg, inc, risks)["x"] == ["r-a"]
+
+
+def test_shortlist_modes(cfg):
+    risks = stages.load_risks(cfg)
+    top = ["r-toxic"]
+    cfg["shortlist"]["mode"] = "top_k"
+    assert stages.offered_risks(cfg, top, risks) == (top, None)
+    cfg["shortlist"]["mode"] = "all"
+    ids, described = stages.offered_risks(cfg, top, risks)
+    assert set(ids) == set(risks) and described == set()
+    assert "description" not in stages.risks_block(ids, risks, described=described)
+    cfg["shortlist"]["mode"] = "hybrid"
+    ids, described = stages.offered_risks(cfg, top, risks)
+    assert ids[0] == "r-toxic" and set(ids) == set(risks) and described == {"r-toxic"}
+    cfg["shortlist"]["mode"] = "bogus"
+    with pytest.raises(SystemExit):
+        stages.offered_risks(cfg, top, risks)
+
+
+def test_all_mode_offers_every_risk_and_logs_shortlist(cfg, vocab):
+    cfg["shortlist"]["mode"] = "all"
+    plan = list(stages.plan_profiles(cfg, vocab))
+    assert all(set(p[1]) == set(stages.load_risks(cfg)) for p in plan)
+    stages.run_profiles(cfg, FakeMotifProvider(), vocab, log=lambda *_: None)
+    rows = list(csv.DictReader(open(out_file(cfg, "shortlists.csv"), encoding="utf-8")))
+    assert {r["incident_id"] for r in rows} == {"aiid-1", "aiid-2"}
+    assert "r-toxic" in {r["risk_id"] for r in rows if r["incident_id"] == "aiid-1"}
+
+
+def test_scope_requires_mit_label(cfg):
+    cfg["scope"]["aiid_require_mit"] = True
+    assert [i["incident_id"] for i in stages.load_incidents(cfg)] == ["aiid-1"]
+
+
 def test_dry_run_makes_no_calls_and_shows_ontology(cfg, vocab):
     assert stages.dry_run(cfg, vocab, "profile") == 2
     text = (Path(cfg.path("output_dir")) / "prompts_preview" / "profile" / "aiid-1.md").read_text(encoding="utf-8")

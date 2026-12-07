@@ -19,7 +19,7 @@ PKG_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CONFIG = PKG_ROOT / "config.yaml"
 
 OUTPUT_GROUPS = {
-    "profiles": ["profiles.jsonl", "invalid_profiles.jsonl", "profile_log.csv"],
+    "profiles": ["profiles.jsonl", "invalid_profiles.jsonl", "profile_log.csv", "shortlists.csv"],
     "groups": ["groups.csv"],
     "motifs": ["motifs.jsonl", "invalid_motifs.jsonl", "motif_log.csv"],
     "check": ["check.csv", "extensions.csv", "accepted_motif_flags.csv"],

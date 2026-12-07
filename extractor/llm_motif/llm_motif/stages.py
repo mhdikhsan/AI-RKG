@@ -14,7 +14,7 @@ from llm_mitigation.config import Config, read_csv, write_csv
 from llm_mitigation.prompting import load_template, prompt_files_sha256
 from llm_mitigation.providers import Provider, ProviderError, provider_options
 from llm_mitigation.run import Cache, cache_key
-from llm_mitigation.shortlist import TfIdf, tokens
+from llm_mitigation.shortlist import Bm25, TfIdf, tokens
 
 from . import accepted as accepted_mod
 from .evaluate import is_test, test_ids
@@ -55,6 +55,8 @@ def load_incidents(cfg: Config) -> list[dict]:
         if r["source"] not in sources:
             continue
         if r["source"] == "aiid" and require_gmf and not has_gmf(r):
+            continue
+        if r["source"] == "aiid" and sc.get("aiid_require_mit") and not r.get("mit_risk_ids", "").strip():
             continue
         if r["source"] == "avid" and r["record_class"] not in sc.get("avid_record_classes", []):
             continue
@@ -101,31 +103,59 @@ def incident_block(inc: dict) -> str:
     return "\n".join(f"- {k}: {v}" for k, v in rows if v)
 
 
-def risks_block(ids: list[str], risks: dict[str, dict], max_desc: int = 400) -> str:
+def risks_block(ids: list[str], risks: dict[str, dict], max_desc: int = 400, described=None) -> str:
     out = []
     for rid in ids:
         r = risks[rid]
-        d = (r.get("description") or "").strip()
+        d = (r.get("description") or "").strip() if described is None or rid in described else ""
         out.append(f"- id: {rid}\n  catalogue: {r['catalogue']} ({r['catalogue_identifier']})\n  name: {r['name']}"
                    + (f"\n  description: {d[:max_desc]}{'...' if len(d) > max_desc else ''}" if d else ""))
     return "\n".join(out) or "(none)"
 
 
 # shortlist
-def build_risk_shortlist(cfg: Config, incidents: list[dict], risks: dict[str, dict]) -> dict[str, list[str]]:
-    index = TfIdf({rid: tokens(f"{r['name']} {r.get('description', '')}") for rid, r in risks.items()})
-    k = cfg["shortlist"]["k_risks"]
+def shortlist_scores(cfg: Config, incidents: list[dict], risks: dict[str, dict]) -> dict[str, list[tuple]]:
+    """Ranked risks per record with score and MIT label flag"""
+    sc = cfg["shortlist"]
+    cats = sc.get("description_catalogues")
+    text = lambda r: r["name"] + (" " + r.get("description", "") if cats is None or r["catalogue"] in cats else "")
+    docs = {rid: tokens(text(r)) for rid, r in risks.items()}
+    index = Bm25(docs) if sc.get("scorer", "tfidf") == "bm25" else TfIdf(docs)
     out = {}
     for inc in incidents:
-        q = index.vector(tokens(incident_text(inc)))
-        scored = sorted(((round(index.cosine(q, v), 6), rid) for rid, v in index.vecs.items()), key=lambda x: (-x[0], x[1]))
-        ids = [rid for s, rid in scored if s > 0][:k]
-        if cfg["shortlist"].get("always_include_aiid_mit") and not is_test(cfg, inc):  # no label leakage
-            for rid in inc["mit_risk_ids"].split():
-                if rid in risks and rid not in ids:
-                    ids.append(rid)
-        out[inc["incident_id"]] = ids
+        s = index.scores(tokens(incident_text(inc)))
+        top = sorted(((round(v, 6), rid) for rid, v in s.items() if round(v, 6) > 0), key=lambda x: (-x[0], x[1]))
+        rows = [(rid, v, False) for v, rid in top[:sc["k_risks"]]]
+        if sc.get("always_include_aiid_mit") and not is_test(cfg, inc):  # no label leakage
+            have = {r[0] for r in rows}
+            rows += [(rid, round(s.get(rid, 0.0), 6), True) for rid in inc.get("mit_risk_ids", "").split()
+                     if rid in risks and rid not in have]
+        out[inc["incident_id"]] = rows
     return out
+
+
+def build_risk_shortlist(cfg: Config, incidents: list[dict], risks: dict[str, dict]) -> dict[str, list[str]]:
+    return {i: list(dict.fromkeys(r[0] for r in rows)) for i, rows in shortlist_scores(cfg, incidents, risks).items()}
+
+
+def offered_risks(cfg: Config, ids: list[str], risks: dict[str, dict]) -> tuple[list[str], set | None]:
+    """Risks shown to the model and those with description"""
+    mode = cfg["shortlist"].get("mode", "top_k")
+    if mode == "top_k":
+        return ids, None
+    rest = sorted((r for r in risks if r not in ids), key=lambda r: (risks[r]["catalogue"], risks[r]["catalogue_identifier"]))
+    if mode == "all":
+        return sorted(risks, key=lambda r: (risks[r]["catalogue"], risks[r]["catalogue_identifier"])), set()
+    if mode == "hybrid":
+        return ids + rest, set(ids)
+    raise SystemExit(f"unknown shortlist mode {mode!r} (top_k, all, hybrid)")
+
+
+def write_shortlists(cfg: Config, incidents: list[dict]) -> None:
+    rows = [{"incident_id": i, "rank": n, "risk_id": rid, "score": s, "from_mit_label": "yes" if m else "no"}
+            for i, lst in shortlist_scores(cfg, incidents, load_risks(cfg)).items()
+            for n, (rid, s, m) in enumerate(lst, 1)]
+    write_csv(out_file(cfg, "shortlists.csv"), ["incident_id", "rank", "risk_id", "score", "from_mit_label"], rows)
 
 
 # cached call
@@ -210,9 +240,9 @@ def plan_profiles(cfg: Config, vocab: Vocab, limit: int | None = None):
     for n, inc in enumerate(incidents):
         if limit is not None and n >= limit:
             break
-        ids = shortlist[inc["incident_id"]]
+        ids, described = offered_risks(cfg, shortlist[inc["incident_id"]], risks)
         system, user = render(cfg.path("prompt_profile"), {**common, "incident_block": incident_block(inc),
-                                                           "risks_block": risks_block(ids, risks)})
+                                                           "risks_block": risks_block(ids, risks, described=described)})
         schema = fill_schema(base, element_classes=vocab.element_classes, context_classes=vocab.context_classes,
                              existing_ids=vocab.existing_ids(), value_ids=vocab.value_ids(), risk_ids=ids,
                              stakeholder_ids=[i for i, _ in vocab.stakeholders if i not in vocab.stakeholder_grouping],
@@ -229,6 +259,7 @@ def run_profiles(cfg: Config, provider: Provider, vocab: Vocab, limit: int | Non
     invalid = out_file(cfg, "invalid_profiles.jsonl")
     invalid.unlink(missing_ok=True)
     plan = list(plan_profiles(cfg, vocab, limit))
+    write_shortlists(cfg, [p[0] for p in plan])
     one = lambda p: call(scfg, provider, cache, p[2], p[3], p[4],
                          lambda d: check_structure(d, vocab, "failure_point"), p[0]["incident_id"], log, invalid,
                          normalise=lambda d: drop_superclasses(d, vocab))
