@@ -1,11 +1,12 @@
 {% extends "_base.html.j2" %}
-{% block title %}Index{% endblock %}
+{% block title %}Browse{% endblock %}
 {% block body %}
-<h1>AIRiMO-KG: knowledge graph of the AI Risk Motif (AIRiMO) ontology</h1>
-<p class="note">{{ total }} entries. Merged graph: <code>build/airkg-core-kg.ttl</code> ({{ triples }} triples).
-Generated pages; IRIs use the configured base <code>{{ base }}</code>.</p>
-<input type="search" id="q" placeholder="Filter by name, identifier, type or catalogue…" aria-label="Filter entries">
-<p class="note"><a href="#" id="open-all">Expand all</a> · <a href="#" id="close-all">Collapse all</a></p>
+<p class="eyebrow page-top">Browse</p>
+<h1 class="flush">Every entry in the graph</h1>
+<p class="note">{{ total }} entries with their own page and Turtle file, {{ "{:,}".format(triples) }} triples in total<br>
+Instance IRIs use the base <code>{{ base }}</code></p>
+<input type="search" id="q" placeholder="Filter by name, identifier, type or catalogue" aria-label="Filter entries">
+<p class="note"><a href="#" id="open-all">Expand all</a>&ensp;<a href="#" id="close-all">Collapse all</a></p>
 {% for s in sections %}
 <details class="section" id="{{ s.id }}">
 <summary><h2>{{ s.title }} <span class="note">(<span class="count">{{ s.rows|length }}</span>)</span></h2></summary>
@@ -24,7 +25,7 @@ Generated pages; IRIs use the configured base <code>{{ base }}</code>.</p>
   details.section { border-bottom: 1px solid rgba(128,128,128,.3); }
   details.section > summary { cursor: pointer; list-style: none; }
   details.section > summary::-webkit-details-marker { display: none; }
-  details.section > summary h2 { display: inline-block; margin: 16px 0; }
+  details.section > summary h2 { display: inline-block; margin: 16px 0; font-size: 20px; line-height: 32px; }
   details.section > summary h2::before { content: "▸ "; }
   details.section[open] > summary h2::before { content: "▾ "; }
 </style>

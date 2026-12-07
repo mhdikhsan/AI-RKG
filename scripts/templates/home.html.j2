@@ -1,0 +1,477 @@
+{% extends "_base.html.j2" %}
+{% block title %}AI Risk Motif Knowledge Graph{% endblock %}
+{% macro tv(title) %}<details class="tv"><summary>Table: {{ title }}</summary>{{ caller() }}</details>{% endmacro %}
+{% macro badges(items) %}<div class="badges">{% for v, l in items %}<span class="badge"><b>{{ v }}</b>{{ l }}</span>{% endfor %}</div>{% endmacro %}
+{% macro risk_link(r) %}{% if r.href %}<a href="{{ r.href }}">{{ r.text }}</a>{% else %}{{ r.text }}{% endif %}{% endmacro %}
+{% macro why(m, here="") %}<details class="why"><summary><a href="{{ m.motif.href }}">{{ m.id }} {{ m.motif.text }}</a></summary>{% for c in m.chain %}<span class="step">{{ c }}</span>{% endfor %}<span class="sub">Risk located at {{ here or m.arises }}{% if m.context_words %}<br>Only when {{ m.context_words }}{% endif %}</span></details>{% endmacro %}
+{% macro items(xs) %}<ul class="systems">{% for s in xs %}<li title="{{ s.text }}"><a href="{{ s.href }}">{{ s.text }}</a></li>{% endfor %}</ul>{% endmacro %}
+{% block body %}
+{% set R = a.resource %}
+
+<section class="hero">
+  <div class="hero-main">
+    <h1 class="display">AI Risk Motif Knowledge Graph</h1>
+    <p class="subhead">Risk motifs link AI system architectures and contexts to catalogue risks, with incident reports as evidence</p>
+    <pre class="prefix">@prefix ak: &lt;{{ ak }}&gt; .
+@base &lt;{{ base }}&gt; .</pre>
+  </div>
+  <dl class="facts">
+    {% for k, v in a.facts %}<div><dt>{{ k }}</dt><dd>{{ v }}</dd></div>{% endfor %}
+  </dl>
+</section>
+
+<!-- 01 analysis -->
+<section id="analysis" class="block">
+  <header class="block-head">
+    <p class="eyebrow">01 Analysis</p>
+    <h2>Exploratory analysis</h2>
+  </header>
+
+  <article class="finding">
+    <header class="finding-head"><span class="num">1.1</span><h3>Risk motif coverage</h3></header>
+    <div class="finding-body">
+    <div class="finding-text">
+      {{ badges([(a.coverage.pct ~ "%", "of " ~ a.coverage.total ~ " catalogue risks have a motif")]) }}
+      <p>A risk is covered when a motif indicates it, or an equivalent risk in another catalogue</p>
+    </div>
+    <div class="finding-viz">
+      <div class="bars">
+      {% for c in a.coverage.catalogues %}
+        <div class="row"><div class="lab">{{ c.name }}</div>
+          <span class="track meter" tabindex="0" data-tip="{{ c.name }}: {{ c.n }} of {{ c.total }} risks have a motif"><span class="seg s1" style="width:{{ '%.2f'|format(c.pct) }}%"></span></span>
+          <div class="val">{{ c.n }} / {{ c.total }}</div></div>
+      {% endfor %}
+      </div>
+      {% call tv("risks with a motif") %}<table><tr><th>Catalogue</th><th>Risk</th><th>Motifs</th><th>Via</th></tr>
+      {% for c in a.coverage.catalogues %}{% for v in c.covered %}<tr><td>{{ c.name }}</td><td>{{ risk_link(v.risk) }}</td><td>{{ v.motifs|join(", ") }}</td><td>{{ v.via }}</td></tr>{% endfor %}{% endfor %}</table>{% endcall %}
+    </div>
+    </div>
+  </article>
+
+  <details class="finding fold">
+    <summary class="finding-head"><span class="num">1.2</span><h3>Risk motifs by context type</h3></summary>
+    <div class="finding-body">
+    <div class="finding-text">
+      {{ badges([(a.levels.architectural or 0, "architectural context"), (a.levels.application or 0, "application context"),
+                 (a.reach.widest_pct ~ "%", "of incidents show the most common architectural motif")]) }}
+      <p>Architectural-context motifs are recognised from the system elements alone, while application-context motifs also need a context such as a task</p>
+    </div>
+    <div class="finding-viz">
+      <div class="legend"><span><i class="key s1"></i>Derived from</span><span><i class="key s2"></i>Also detected in</span><span>Incidents per motif</span></div>
+      <div class="bars motifs">
+      {% for r in a.reach.rows %}
+        {% if loop.first or r.level != loop.previtem.level %}<div class="group">{{ "Architectural context" if r.level == "architectural" else "Application context" }}</div>{% endif %}
+        <div class="row">
+          <div class="lab"><a href="{{ r.motif.href }}">{{ r.id }}</a> <span class="sub">{{ r.risk.text }}</span></div>
+          <div class="track">{% for s in r.segments %}<span class="seg {{ s.cls }}" style="width:{{ '%.2f'|format(s.pct) }}%" tabindex="0" data-tip="{{ r.id }} {{ r.motif.text }}: {{ s.n }} {{ s.label }}"></span>{% endfor %}</div>
+          <div class="val">{{ r.total }}</div>
+        </div>
+      {% endfor %}
+      </div>
+      {% call tv("motifs") %}<table><tr><th>Motif</th><th>Risk</th><th>Required context</th><th class="n">Derived from</th><th class="n">Also detected in</th></tr>
+      {% for r in a.reach.rows %}<tr><td><a href="{{ r.motif.href }}">{{ r.id }}</a> {{ r.motif.text }}</td><td>{{ r.risk.text }}</td><td>{{ r.contexts|join(", ") or "–" }}</td><td class="n">{{ r.derived }}</td><td class="n">{{ r.other }}</td></tr>{% endfor %}</table>{% endcall %}
+    </div>
+    </div>
+  </details>
+
+  <details class="finding fold">
+    <summary class="finding-head"><span class="num">1.3</span><h3>Context-dependent risks</h3></summary>
+    <div class="finding-body">
+    <div class="finding-text">
+      {{ badges([(a.changes.pairs|length, "motif pairs")]) }}
+      <p>Motif pairs with the same architecture whose risk changes when an application context is added</p>
+    </div>
+    <div class="finding-viz">
+      <table class="pairs">
+        <tr><th>Architectural context</th><th>Context added</th><th>Application context</th></tr>
+        {% for p in a.changes.pairs %}<tr>
+          <td><a href="{{ p.base.motif.href }}">{{ p.base.id }}</a><span class="sub">{{ p.base.risk.text }}</span></td>
+          <td>{{ p.added }}</td>
+          <td><a href="{{ p.ext.motif.href }}">{{ p.ext.id }}</a><span class="sub">{{ p.ext.risk.text }}</span></td></tr>{% endfor %}
+      </table>
+      {% for s in a.changes.same %}<p class="caption"><a href="{{ s.a.motif.href }}">{{ s.a.id }}</a> and <a href="{{ s.b.motif.href }}">{{ s.b.id }}</a> share the same architecture without context, yet indicate different risks</p>{% endfor %}
+      <h4 class="tight">Application context</h4>
+      <p class="caption rel"><code>ak:requiresContext</code> with a subclass of <code>ak:ApplicationContext</code></p>
+      <div class="bars">
+      {% for r in a.contexts.rows %}
+        <div class="row"><div class="lab">{{ r.label }}</div>
+          <div class="track"><span class="seg s1" style="width:{{ '%.2f'|format(r.pct) }}%" tabindex="0" data-tip="{{ r.label }}: {{ r.tip }}"></span></div>
+          <div class="val">{{ r.n }}</div></div>
+      {% endfor %}
+      </div>
+      {% call tv("required contexts") %}<table><tr><th>Context class</th><th class="n">Motifs</th><th>Motifs and values</th></tr>
+      {% for r in a.contexts.rows %}<tr><td>{{ r.label }}</td><td class="n">{{ r.n }}</td><td>{{ r.tip }}</td></tr>{% endfor %}</table>{% endcall %}
+    </div>
+    </div>
+  </details>
+
+  <article class="finding">
+    <header class="finding-head"><span class="num">1.4</span><h3>Risks associated with AI systems (from incident reports)</h3></header>
+    <div class="finding-body">
+    <div class="finding-text">
+      {{ badges([(a.detected_pct ~ "%", "of " ~ a.completeness.total ~ " incident systems match a motif")]) }}
+      <p>Systems per motif detected by SHACL, by task or domain</p>
+    </div>
+    <div class="finding-viz">
+      <div class="switch" role="group" aria-label="Group systems by">
+        <button type="button" data-heat="heat-task" aria-pressed="true">Task</button>
+        <button type="button" data-heat="heat-domain" aria-pressed="false">Domain</button>
+      </div>
+      {% for key, h in [("heat-task", a.heat_task), ("heat-domain", a.heat_domain)] %}
+      <div class="heatwrap" id="{{ key }}"{% if not loop.first %} hidden{% endif %}>
+        <table class="heat">
+          <tr><th></th>{% for c in h.cols %}<th class="col"><span>{{ c }}</span></th>{% endfor %}<th class="n">All</th></tr>
+          {% for r in h.rows %}<tr><th class="rowh"><a href="{{ r.motif.motif.href }}">{{ r.motif.id }}</a></th>
+          {% for c in r.cells %}<td class="h{{ c.step }}"{% if c.n %} tabindex="0" data-tip="{{ c.tip }}"{% endif %}>{{ c.n or "" }}</td>{% endfor %}<td class="n">{{ r.total }}</td></tr>{% endfor %}
+        </table>
+      </div>
+      {% endfor %}
+      <div class="legend"><span>Fewer systems</span>{% for i in range(1, 6) %}<i class="key step h{{ i }}"></i>{% endfor %}<span>More</span></div>
+      <details class="fold sm"><summary><h4>Motifs detected together</h4></summary>
+      <table><tr><th>Motifs</th><th class="n">Shared systems</th><th class="n">Overlap</th></tr>
+      {% for r in a.codetect %}<tr><td><a href="{{ r.a.motif.href }}">{{ r.a.id }}</a> {{ r.a.risk.text }}<br><a href="{{ r.b.motif.href }}">{{ r.b.id }}</a> {{ r.b.risk.text }}</td><td class="n">{{ r.shared }}</td><td class="n">{{ r.pct }}%</td></tr>{% endfor %}
+      </table></details>
+    </div>
+    </div>
+  </article>
+</section>
+
+<!-- 02 use cases -->
+{% set H, I, E = a.hub, a.identify, a.example %}
+<section id="example" class="block">
+  <header class="block-head">
+    <p class="eyebrow">02 Use cases</p>
+    <h2>Worked examples</h2>
+  </header>
+  <div class="switch tabs" role="tablist" aria-label="Use case">
+    <button type="button" role="tab" data-uc="uc1" aria-selected="true">Integrated risk hub</button>
+    <button type="button" role="tab" data-uc="uc2" aria-selected="false">Risk identification in a system</button>
+    <button type="button" role="tab" data-uc="uc3" aria-selected="false">Risk analysis in a specific domain</button>
+  </div>
+
+  <div class="example" id="uc1" role="tabpanel">
+    <div class="example-query">
+      <h4>SPARQL query</h4>
+      <pre class="code">{{ H.query }}</pre>
+      <p class="caption">Plus matches in other catalogues, affected stakeholders and the incidents where SHACL detects the motifs</p>
+    </div>
+    <div class="example-answer">
+      <label class="pick">Risk
+        <select data-pick="uc1">{% for x in H.risks %}<option value="{{ x.key }}"{% if x.key == H.default %} selected{% endif %}>{{ (x.risk.text ~ " (" ~ x.catalogue ~ ")")|truncate(64, True, "…", 0) }}</option>{% endfor %}</select>
+      </label>
+      {% for x in H.risks %}
+      <div class="panel" data-group="uc1" data-key="{{ x.key }}"{% if x.key != H.default %} hidden{% endif %}>
+        <p class="answer">{{ risk_link(x.risk) }}<span class="sub">{{ x.catalogue }}</span></p>
+        {{ badges([(x.motifs|length, "motif" ~ ("s" if x.motifs|length != 1 else "")), (x.derived, "source incidents"),
+                   (x.other, "other incidents"), (x.mitigations|length, "mitigations")]) }}
+        <table class="kv">
+          {% for l in x.listed %}<tr><th><code>{{ l.rel }}</code></th><td>{{ risk_link(l.risk) }}{% if l.catalogue %}<span class="sub">{{ l.catalogue }}</span>{% endif %}</td></tr>{% endfor %}
+          {% if x.related %}<tr><th><code>skos:relatedMatch</code></th><td>{{ x.related }} risk{{ "s" if x.related != 1 }}</td></tr>{% endif %}
+          <tr><th><code>ak:RiskMotif</code></th><td>{% for m in x.motifs %}{{ why(m) }}{% endfor %}</td></tr>
+          <tr><th><code>ak:affects</code></th><td>{{ x.affects|join(", ") or "–" }}</td></tr>
+          <tr><th><code>ak:mitigates</code></th><td>{% if x.mitigations %}<details class="tv flat"><summary>{{ x.mitigations|length }} controls</summary>{{ items(x.mitigations) }}</details>{% else %}–{% endif %}</td></tr>
+          <tr><th><code>prov:wasDerivedFrom</code></th><td><details class="tv flat"><summary>{{ x.incidents|length }} incidents</summary>{{ items(x.incidents) }}</details></td></tr>
+        </table>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="example" id="uc2" role="tabpanel" hidden>
+    <div class="example-query">
+      <h4>SHACL shape (excerpt)</h4>
+      <pre class="code">ak:MotifDetectionShape a sh:NodeShape ;
+  sh:targetClass ak:AIWorkflow ;
+  sh:sparql [ sh:select """
+    SELECT $this ?value ?risk ?location
+    WHERE {
+      ?value a ak:RiskMotif ;
+             ak:indicatesRisk ?risk .
+      ...
+    }""" ] .</pre>
+      <p class="caption">A motif is detected when the workflow has its required context, elements and flows. Shown on the incident systems the motifs were built from</p>
+    </div>
+    <div class="example-answer">
+      <label class="pick">AI system
+        <select data-pick="uc2">{% for x in I.systems %}<option value="{{ x.key }}"{% if x.key == I.default %} selected{% endif %} title="{{ x.system.text }}">{{ x.system.text|truncate(64, True, "…", 0) }}</option>{% endfor %}</select>
+      </label>
+      {% for x in I.systems %}
+      <div class="panel" data-group="uc2" data-key="{{ x.key }}"{% if x.key != I.default %} hidden{% endif %}>
+        <p class="answer"><a href="{{ x.system.href }}">{{ x.system.text }}</a></p>
+        {{ badges([(x.rows|length, "candidate risk" ~ ("s" if x.rows|length != 1 else ""))]) }}
+        <table class="kv compact">{% if x.source %}<tr><th>Incident report</th><td class="url"><a href="{{ x.source }}">{{ x.source }}</a></td></tr>{% endif %}
+        {% for k, v in x.context %}<tr><th>{{ k }}</th><td>{{ v }}</td></tr>{% endfor %}</table>
+        {% if x.rows %}
+        <table class="answer-table two">
+          <tr><th>Risk</th><th>Why and how (risk motif)</th></tr>
+          {% for r in x.rows %}<tr>
+            <td>{{ risk_link(r.risk) }}<span class="sub">{{ r.catalogue }}</span></td>
+            <td>{% for m in r.motifs %}{{ why(m, m.here) }}{% endfor %}</td></tr>{% endfor %}
+        </table>
+        {% else %}<p class="caption">No motif matches this system</p>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="example" id="uc3" role="tabpanel" hidden>
+    <div class="example-query">
+      <h4>SPARQL query</h4>
+      <pre class="code">{{ E.query }}</pre>
+      <p class="caption">Plus the motifs SHACL detects in the same incidents</p>
+    </div>
+    <div class="example-answer">
+      <label class="pick">Domain
+        <select data-pick="uc3">{% for d in E.domains %}<option value="{{ d.key }}"{% if d.key == E.default %} selected{% endif %}>{{ d.name }} ({{ d.n }} incidents)</option>{% endfor %}</select>
+      </label>
+      {% for d in E.domains %}
+      <div class="panel" data-group="uc3" data-key="{{ d.key }}"{% if d.key != E.default %} hidden{% endif %}>
+        {% if d.rows %}{% set t = d.rows[0] %}
+        <p class="answer">Most frequent risk: {{ risk_link(t.risk) }}</p>
+        {{ badges([(t.share ~ "%", "of incidents (" ~ t.found ~ " of " ~ d.n ~ ")"), (d.rows|length, "risks"), (d.motifs, "motifs")]) }}
+        <div class="bars">
+        {% for r in d.rows %}
+          <div class="row"><div class="lab">{{ risk_link(r.risk) }}</div>
+            <div class="track"><span class="seg s1" style="width:{{ '%.2f'|format(r.pct) }}%" tabindex="0" data-tip="{{ r.risk.text }} in {{ r.found }} of {{ d.n }} {{ d.name }} incidents"></span></div>
+            <div class="val">{{ r.found }} / {{ d.n }}</div></div>
+        {% endfor %}
+        </div>
+        <table class="answer-table">
+          <tr><th>Risk</th><th>Why and how (risk motif)</th><th>Affects</th></tr>
+          {% for r in d.rows %}<tr>
+            <td>{{ risk_link(r.risk) }}<span class="sub">{{ r.catalogue }}{% for l in r.listed %}<br>{{ l.rel }} {{ l.risk.text }}{% if l.catalogue %}, {{ l.catalogue }}{% endif %}{% endfor %}{% if r.related %}<br>{{ r.related }} related risk{{ "s" if r.related != 1 }}{% endif %}</span></td>
+            <td>{% for m in r.motifs %}{{ why(m) }}{% endfor %}</td>
+            <td>{{ r.affects|join(", ") or "–" }}</td></tr>{% endfor %}
+        </table>
+        {% else %}<p class="answer">No risk found in {{ d.name }}</p>{% endif %}
+        <details class="tv"><summary>Incidents ({{ d.n }})</summary>{{ items(d.incidents) }}</details>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- 03 data -->
+<section id="data" class="block">
+  <header class="block-head">
+    <p class="eyebrow">03 Data</p>
+    <h2>Namespaces and licences</h2>
+  </header>
+  <div class="data-grid">
+    <div>
+      <details class="fold sm"><summary><h4>Namespaces</h4></summary>
+      <table><tr><th>Prefix</th><th>IRI</th><th>Used for</th></tr>
+      {% for n in R.namespaces %}<tr><td><code>{{ n.prefix or "base" }}</code></td><td><code>{{ n.iri }}</code></td><td>{{ n.what }}</td></tr>{% endfor %}</table></details>
+      <details class="fold sm"><summary><h4>Licences</h4></summary>
+      <table><tr><th>Part</th><th class="n">Triples</th><th>Licence</th></tr>
+      {% for p in R.parts %}<tr><td>{{ p.title }}</td><td class="n">{{ "{:,}".format(p.triples) }}</td><td>{% if p.license %}<a href="{{ p.license }}">{{ p.license_name }}</a>{% else %}{{ p.license_name }}{% endif %}</td></tr>{% endfor %}</table></details>
+    </div>
+    <div>
+      <details class="fold sm"><summary><h4>Limits</h4></summary>
+      <ul class="limits">
+        <li>AI systems are LLM extractions from incident reports, not verified architectures</li>
+        <li>Detections cover only the {{ a.completeness.total }} incident systems</li>
+        {% if base.startswith("http://example.org") %}<li>IRIs use a placeholder base and do not resolve</li>{% endif %}
+        {% if a.dropped %}<li>{{ a.dropped }} detections of SHACL test motifs left out</li>{% endif %}
+        <li>Application-context motifs are found only where the context is recorded</li>
+      </ul></details>
+      <details class="fold sm"><summary><h4>Context recorded per system</h4></summary>
+      <div class="bars compact">
+      {% for r in a.completeness.rows %}
+        <div class="row"><div class="lab">{{ r.label }}</div>
+          <span class="track meter" tabindex="0" data-tip="{{ r.label }} recorded for {{ r.n }} of {{ r.total }} systems"><span class="seg s1" style="width:{{ '%.2f'|format(r.pct) }}%"></span></span>
+          <div class="val">{{ r.n }} / {{ r.total }}</div></div>
+      {% endfor %}
+      </div></details>
+    </div>
+  </div>
+</section>
+
+<div id="tip" role="tooltip" hidden></div>
+
+<style>
+  /* chart palette (CVD-checked) */
+  :root { --s1:#257de0; --s2:#f47230; --m0:#c2c2c2; --grid:#e7e7e7;
+          --h1:#84b9f3; --h2:#338ced; --h3:#2370cd; --h4:#1757ac; --h5:#0e3d7e;
+          --hi1:#0b0b0b; --hi2:#0b0b0b; --hi3:#ffffff; --hi4:#ffffff; --hi5:#ffffff; }
+  @media (prefers-color-scheme: dark) {
+    :root { --s1:#338ced; --s2:#e76624; --m0:#474747; --grid:#2a2e36;
+            --h1:#1757ac; --h2:#2370cd; --h3:#338ced; --h4:#6aabf1; --h5:#9dc8f7;
+            --hi1:#ffffff; --hi2:#ffffff; --hi3:#0b0b0b; --hi4:#0b0b0b; --hi5:#0b0b0b; }
+  }
+  /* hero */
+  .hero { display: grid; grid-template-columns: 7fr 4fr; gap: var(--sp8); align-items: end; padding: var(--sp12) 0 var(--sp8); border-bottom: 1px solid var(--line); }
+  .display { font-size: 64px; line-height: 72px; letter-spacing: -0.03em; margin: 0 0 var(--sp3); max-width: 14ch; }
+  .subhead { font-size: 20px; line-height: 32px; color: var(--muted); max-width: 44ch; margin: 0 0 var(--sp4); }
+  .prefix { font-size: 13px; line-height: 24px; color: var(--muted); margin: 0; white-space: pre-wrap; word-break: break-all; }
+  .facts { margin: 0; border-top: 1px solid var(--fg); }
+  .facts div { display: flex; justify-content: space-between; gap: var(--sp2); padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .facts dt { font-size: 14px; color: var(--muted); }
+  .facts dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+  /* sections */
+  .block { padding-top: var(--sp16); }
+  .block-head { margin-bottom: var(--sp8); }
+  .block-head h2 { margin: 0; }
+  h4 { font-size: 14px; line-height: 24px; font-weight: 600; margin: var(--sp4) 0 var(--sp1); }
+  .finding { display: block; padding: var(--sp6) 0; border-top: 1px solid var(--line); }
+  .finding-head { display: flex; align-items: baseline; gap: var(--sp2); margin-bottom: var(--sp4); }
+  .finding-head h3 { margin: 0; font-size: 24px; line-height: 32px; }
+  .finding-head .num { margin: 0; }
+  .finding-body { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: var(--sp8); }
+  /* folds: one chevron for every collapsible block */
+  details > summary { list-style: none; cursor: pointer; }
+  details > summary::-webkit-details-marker { display: none; }
+  .fold > summary { display: flex; align-items: center; gap: var(--sp2); }
+  .fold > summary::after, .why > summary::before, details.tv > summary::before {
+    content: ""; flex: none; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg); transition: transform .15s; color: var(--muted); }
+  .fold > summary::after { margin-left: auto; margin-right: 4px; }
+  .fold[open] > summary::after { transform: rotate(-135deg); }
+  .why > summary::before, details.tv > summary::before { display: inline-block; transform: rotate(-45deg); margin: 0 10px 2px 2px; }
+  .why[open] > summary::before, details.tv[open] > summary::before { transform: rotate(45deg); }
+  details.finding.fold:not([open]) > .finding-head { margin-bottom: 0; }
+  .fold.sm > summary h4 { margin: 0; }
+  .fold.sm { margin-top: var(--sp3); }
+  .fold.sm > summary { padding: var(--sp1) 0; border-bottom: 1px solid var(--line); }
+  .fold.sm[open] > summary { margin-bottom: var(--sp1); }
+  .finding-text p { font-size: 15px; color: var(--muted); }
+  .finding-viz > h4:first-child { margin-top: 0; }
+  h4.tight { margin-bottom: 0; }
+  .caption.rel { margin: 0 0 var(--sp2); }
+  .num { font-family: var(--mono); font-size: 12px; line-height: 16px; color: var(--muted); margin: 0 0 var(--sp1); }
+  .badges { display: flex; flex-wrap: wrap; gap: var(--sp1); margin: 0 0 var(--sp2); }
+  .badge { display: inline-flex; align-items: baseline; gap: 6px; font-size: 13px; line-height: 20px; color: var(--muted);
+           border: 1px solid var(--line); border-radius: 2px; padding: 4px var(--sp1); }
+  .badge b { font-size: 16px; font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; }
+  .caption { font-size: 13px; line-height: 20px; color: var(--muted); margin: var(--sp1) 0 0; }
+  .sub { display: block; font-size: 13px; line-height: 20px; color: var(--muted); }
+  /* bars */
+  .bars .row { display: grid; grid-template-columns: 200px 1fr 64px; gap: var(--sp2); align-items: center; min-height: 40px; padding: var(--sp1) 0; border-bottom: 1px solid var(--grid); }
+  .bars.motifs .row { grid-template-columns: 240px 1fr 40px; }
+  .bars.compact .row { min-height: 32px; padding: 4px 0; }
+  .bars .group { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: var(--sp3) 0 0; }
+  .bars .group:first-child { margin-top: 0; }
+  .lab { font-size: 14px; line-height: 20px; }
+  .lab .sub { display: inline; margin-left: 4px; }
+  .bars.motifs .lab .sub { display: block; margin-left: 0; }
+  .example .bars .row { grid-template-columns: 320px 1fr 64px; }
+  .step { display: block; margin-top: 4px; }
+  .example[hidden], .panel[hidden] { display: none; }
+  .pick select { width: 100%; max-width: 560px; min-width: 0; text-overflow: ellipsis; }
+  .pick { white-space: nowrap; }
+  table.kv th code { font-size: 12px; color: var(--muted); }
+  table.kv td.url a { display: block; max-width: 48ch; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tabs { margin-bottom: var(--sp6); }
+  .tabs button { font-size: 14px; padding: var(--sp1) var(--sp2); }
+  .switch button[aria-selected="true"] { background: var(--chip); color: var(--fg); font-weight: 600; }
+  table.kv { margin-top: var(--sp2); }
+  table.kv th { width: 160px; white-space: normal; }
+  table.kv.compact { margin-bottom: var(--sp2); }
+  table.kv.compact th, table.kv.compact td { padding-top: 4px; padding-bottom: 4px; }
+  details.tv.flat { margin-top: 0; font-size: 14px; }
+  .why > summary { display: flex; align-items: baseline; }
+  .why[open] { padding-bottom: 4px; }
+  .why + .why { margin-top: var(--sp2); padding-top: var(--sp2); border-top: 1px solid var(--grid); }
+  .track { display: flex; gap: 2px; height: 12px; }
+  .track.meter { background: var(--grid); border-radius: 0 4px 4px 0; }
+  .seg { display: block; height: 100%; min-width: 2px; }
+  .track > :last-child { border-radius: 0 4px 4px 0; }
+  .s1 { background: var(--s1); } .s2 { background: var(--s2); } .muted { background: var(--m0); }
+  .val { font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--sp1) var(--sp3); align-items: center; font-size: 13px; color: var(--muted); margin: 0 0 var(--sp2); }
+  .legend span { display: inline-flex; align-items: center; gap: var(--sp1); }
+  .key { display: inline-block; width: 12px; height: 12px; border-radius: 2px; }
+  .key.step { width: 16px; border-radius: 0; margin: 0 -6px; }
+  [data-tip]:hover { filter: brightness(1.12); }
+  [data-tip]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  details.tv { margin-top: var(--sp2); font-size: 13px; }
+  details.tv summary { cursor: pointer; color: var(--muted); }
+  details.tv table { margin-top: var(--sp1); }
+  .pairs td { width: 33%; }
+  /* heatmap */
+  .switch { display: inline-flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; margin-bottom: var(--sp2); }
+  .switch button { font: inherit; font-size: 13px; padding: 4px var(--sp2); border: 0; background: transparent; color: var(--muted); cursor: pointer; }
+  .switch button[aria-pressed="true"] { background: var(--chip); color: var(--fg); font-weight: 600; }
+  .heatwrap { overflow-x: auto; }
+  table.heat { width: auto; border-collapse: separate; border-spacing: 2px; font-size: 12px; line-height: 16px; }
+  table.heat th, table.heat td { border: 0; padding: 0; }
+  table.heat td { width: 28px; min-width: 28px; height: 24px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; border-radius: 2px; }
+  table.heat td.n { width: auto; padding: 0 var(--sp1); font-weight: 400; color: var(--muted); }
+  table.heat th.col { vertical-align: bottom; font-weight: 400; color: var(--muted); }
+  .systems { columns: 2; column-gap: var(--sp4); font-size: 13px; line-height: 20px; margin: var(--sp1) 0 0; padding-left: var(--sp2); }
+  .systems li { break-inside: avoid; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .data-grid td:last-child a { white-space: nowrap; }
+  table.heat th.col span { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; display: inline-block; padding-bottom: 4px; }
+  table.heat th.rowh { padding-right: var(--sp1); white-space: nowrap; font-weight: 400; font-family: var(--mono); }
+  .h0 { background: transparent; box-shadow: inset 0 0 0 1px var(--grid); }
+  .h1 { background: var(--h1); color: var(--hi1); } .h2 { background: var(--h2); color: var(--hi2); }
+  .h3 { background: var(--h3); color: var(--hi3); } .h4 { background: var(--h4); color: var(--hi4); }
+  .h5 { background: var(--h5); color: var(--hi5); }
+  /* example */
+  .example { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: var(--sp8); }
+  .example[hidden] { display: none; }
+  .example-query h4 { margin-top: 0; }
+  pre.code { font-size: 12.5px; line-height: 20px; background: var(--bg2); border-radius: 4px; padding: var(--sp2); overflow-x: auto; margin: 0; }
+  .pick { display: flex; align-items: center; gap: var(--sp2); font-size: 14px; color: var(--muted); margin-bottom: var(--sp3); }
+  .answer { font-size: 20px; line-height: 32px; max-width: 48ch; margin: 0 0 var(--sp2); }
+  .answer-table { margin-top: var(--sp3); }
+  .answer-table td:first-child { width: 30%; } .answer-table td:last-child { width: 18%; }
+  .answer-table.two td:first-child { width: 36%; } .answer-table.two td:last-child { width: auto; }
+  /* data */
+  .data-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp8); }
+  .data-grid > div > h4:first-child { margin-top: 0; }
+  .data-grid code { font-size: 12px; word-break: break-all; }
+  .limits { padding-left: var(--sp2); font-size: 14px; color: var(--muted); }
+  .limits li { margin-bottom: 4px; }
+  #tip { position: fixed; z-index: 10; max-width: 320px; pointer-events: none; background: var(--fg); color: var(--bg);
+         border-radius: 4px; padding: var(--sp1) 12px; font-size: 13px; line-height: 20px; }
+  @media (max-width: 960px) {
+    .hero, .finding-body, .example, .data-grid { grid-template-columns: 1fr; gap: var(--sp4); }
+    .display { font-size: 48px; line-height: 56px; }
+  }
+  @media (max-width: 600px) {
+    .bars .row, .bars.motifs .row, .example .bars .row { grid-template-columns: 1fr 56px; }
+    .bars .row .track { grid-column: 1 / -1; grid-row: 2; }
+    .display { font-size: 40px; line-height: 48px; }
+  }
+</style>
+<script>
+  // tooltips, text only: labels come from the KG
+  const tip = document.getElementById('tip');
+  const show = (el, x, y) => {
+    tip.textContent = el.dataset.tip; tip.hidden = false;
+    const r = tip.getBoundingClientRect();
+    tip.style.left = Math.max(8, Math.min(x + 12, innerWidth - r.width - 8)) + 'px';
+    tip.style.top = (y + 16 + r.height > innerHeight ? y - r.height - 10 : y + 16) + 'px';
+  };
+  document.querySelectorAll('[data-tip]').forEach(el => {
+    el.addEventListener('pointermove', e => show(el, e.clientX, e.clientY));
+    el.addEventListener('pointerleave', () => { tip.hidden = true; });
+    el.addEventListener('focus', () => { const r = el.getBoundingClientRect(); show(el, r.left, r.bottom - 8); });
+    el.addEventListener('blur', () => { tip.hidden = true; });
+  });
+  // heatmap grouping
+  const btns = [...document.querySelectorAll('[data-heat]')];
+  btns.forEach(b => b.addEventListener('click', () => btns.forEach(x => {
+    x.setAttribute('aria-pressed', String(x === b)); document.getElementById(x.dataset.heat).hidden = x !== b;
+  })));
+  // use cases: tabs and pickers, state in the URL hash (#uc2-<key>)
+  const tabs = [...document.querySelectorAll('[data-uc]')];
+  const showUc = k => tabs.forEach(t => {
+    t.setAttribute('aria-selected', String(t.dataset.uc === k)); document.getElementById(t.dataset.uc).hidden = t.dataset.uc !== k;
+  });
+  tabs.forEach(t => t.addEventListener('click', () => showUc(t.dataset.uc)));
+  const picks = {};
+  document.querySelectorAll('select[data-pick]').forEach(sel => {
+    const panels = [...document.querySelectorAll(`.panel[data-group="${sel.dataset.pick}"]`)];
+    const show = k => panels.forEach(p => { p.hidden = p.dataset.key !== k; });
+    sel.addEventListener('change', () => { show(sel.value); history.replaceState(null, '', `#${sel.dataset.pick}-${sel.value}`); });
+    picks[sel.dataset.pick] = { sel, show };
+  });
+  const m = location.hash.match(/^#(uc[123])-(.+)$/);
+  if (m && picks[m[1]] && [...picks[m[1]].sel.options].some(o => o.value === m[2])) {
+    showUc(m[1]); picks[m[1]].sel.value = m[2]; picks[m[1]].show(m[2]);
+  }
+</script>
+{% endblock %}
