@@ -1,0 +1,17 @@
+# CQ: What risks are known for each risk motif? How can a risk manifest in a system?
+PREFIX ak: <http://example.org/airkg#>
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+
+SELECT ?motif ?identifier ?name ?risk ?riskName (COUNT(DISTINCT ?system) AS ?sources)
+WHERE {
+  ?motif a ak:RiskMotif ;
+         ak:identifier ?identifier ;
+         ak:name ?name ;
+         ak:indicatesRisk ?risk .
+  ?risk ak:name ?riskName .
+  OPTIONAL { ?motif prov:wasDerivedFrom ?system . ?system a ak:AISystem . }
+  FILTER NOT EXISTS { ?motif owl:deprecated true }
+}
+GROUP BY ?motif ?identifier ?name ?risk ?riskName
+ORDER BY ?identifier

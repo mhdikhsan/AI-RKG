@@ -1,0 +1,16 @@
+# CQ: For a catalogue risk, which motifs indicate it, from how many incidents, and how many mitigations exist?
+PREFIX ak: <http://example.org/airkg#>
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+
+SELECT ?risk ?riskName (COUNT(DISTINCT ?motif) AS ?motifs)
+       (COUNT(DISTINCT ?incident) AS ?incidents) (COUNT(DISTINCT ?control) AS ?mitigations)
+WHERE {
+  ?motif ak:indicatesRisk ?risk .
+  FILTER NOT EXISTS { ?motif owl:deprecated true }
+  ?risk ak:name ?riskName .
+  OPTIONAL { ?motif prov:wasDerivedFrom ?incident }
+  OPTIONAL { ?control ak:mitigates ?risk }
+}
+GROUP BY ?risk ?riskName
+ORDER BY ?riskName

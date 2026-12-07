@@ -11,6 +11,7 @@ from rdflib.namespace import DCTERMS, OWL, PROV, SKOS
 
 from scripts.common import STG_RISKS, STG_MITIGATIONS, STG_INCIDENTS, BUILD, REPORTS, ROOT, SITE, STAGING, load_config, log, provenance_line, read_csv, write_text
 from scripts.merge import bind_prefixes
+from scripts.analysis import write_home
 
 # pages for motif evidence systems
 SECTIONS = [("risks", "Risks", ["Risk"]),
@@ -332,7 +333,7 @@ def main() -> None:
     site = Site(cfg, g)
     env = Environment(loader=FileSystemLoader(ROOT / "scripts" / "templates"),
                       autoescape=select_autoescape(["html", "j2"]), keep_trailing_newline=True)
-    entry_t, index_t = env.get_template("entry.html.j2"), env.get_template("index.html.j2")
+    entry_t, index_t = env.get_template("entry.html.j2"), env.get_template("browse.html.j2")
     # 
     for child in SITE.iterdir() if SITE.exists() else []:
         if child.name == ".gitkeep":
@@ -355,9 +356,10 @@ def main() -> None:
     sections = [{"id": sid, "title": title, "rows": sorted(rows_by_section[sid], key=lambda r: (r["title"].lower(), r["href"])),
                  "catalogue": any(r["catalogue"] for r in rows_by_section[sid]), "source": sid in SOURCE_SECTIONS}
                 for sid, title, _ in SECTIONS]
-    write_text(SITE / "index.html", index_t.render(sections=sections, total=len(site.entries), triples=len(g),
-                                                    base=cfg["base_iri"], root="", provenance=prov))
+    write_text(SITE / "browse.html", index_t.render(sections=sections, total=len(site.entries), triples=len(g),
+                                                     base=cfg["base_iri"], root="", provenance=prov))
     log(f"  site: {len(site.entries)} entries -> {len(site.entries) * 2 + 1} files in site/")
+    write_home(site, env, prov)   # index.html: analysis, example, data
 
 
 if __name__ == "__main__":

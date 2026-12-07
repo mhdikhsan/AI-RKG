@@ -5,7 +5,18 @@
 <h1>{{ e.title }}</h1>
 <div class="iri">{{ e.iri }}</div>
 <p class="note"><a href="{{ e.ttl_name }}">Turtle</a></p>
-{% if e.description %}<p>{{ e.description }}</p>{% endif %}
+
+<h2>Properties</h2>
+<table>
+{% for p in e.props %}
+  <tr><td class="p">{{ p.label }}</td><td>
+  {% for v in p['values'] %}{% if v.href %}<a href="{{ v.href }}">{{ v.text }}</a>{% else %}{{ v.text }}{% endif %}{% if not loop.last %}<br>{% endif %}{% endfor %}
+  </td></tr>
+{% endfor %}
+</table>
+
+{% if e.description %}<h2>Description</h2>
+<p>{{ e.description }}</p>{% endif %}
 {% if e.provenance %}<p class="note">{{ e.provenance }}</p>{% endif %}
 {% if e.system_note %}<p class="warn">The workflow below is how the LLM read the incident report; it was checked only as part of reviewing the motifs derived from it.</p>{% endif %}
 {% if e.deprecated %}<p class="warn"><b>Deprecated</b>{% if e.deprecated.date %} on {{ e.deprecated.date }}{% endif %}{% if e.deprecated.replaced_by %}; replaced by {% if e.deprecated.replaced_by.href %}<a href="{{ e.deprecated.replaced_by.href }}">{{ e.deprecated.replaced_by.text }}</a>{% else %}{{ e.deprecated.replaced_by.text }}{% endif %}{% endif %}. Kept for reference; it is no longer used to detect risks.</p>{% endif %}
@@ -91,15 +102,6 @@
   mermaid.initialize({ startOnLoad: true, securityLevel: "strict", theme: "neutral" });
 </script>
 {% endif %}
-
-<h2>Properties</h2>
-<table>
-{% for p in e.props %}
-  <tr><td class="p">{{ p.label }}</td><td>
-  {% for v in p['values'] %}{% if v.href %}<a href="{{ v.href }}">{{ v.text }}</a>{% else %}{{ v.text }}{% endif %}{% if not loop.last %}<br>{% endif %}{% endfor %}
-  </td></tr>
-{% endfor %}
-</table>
 
 {% if e.incoming %}
 <h2>Referenced by</h2>
