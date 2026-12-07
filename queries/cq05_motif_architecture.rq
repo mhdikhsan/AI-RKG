@@ -1,0 +1,16 @@
+# CQ: Which change of context would make a new risk relevant?
+PREFIX ak: <http://example.org/airkg#>
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
+
+SELECT DISTINCT ?motif ?identifier ?class
+WHERE {
+  ?motif a ak:RiskMotif ;
+         ak:identifier ?identifier ;
+         ak:requiresContext ?architecture .
+  FILTER NOT EXISTS { ?motif owl:deprecated true }
+  ?architecture a ak:ArchitecturalContext ;
+                ak:hasElement ?element .
+  ?element a ?class .
+  FILTER(?class != owl:NamedIndividual)
+}
+ORDER BY ?identifier ?class

@@ -1,0 +1,19 @@
+# CQ: Which risks are associated with specific AI system components?
+PREFIX ak: <http://example.org/airkg#>
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?motif ?identifier ?element ?role
+WHERE {
+  ?motif a ak:RiskMotif ;
+         ak:identifier ?identifier ;
+         ak:manifestsAt ?element .
+  FILTER NOT EXISTS { ?motif owl:deprecated true }
+  BIND(
+    IF(EXISTS { ?element a/rdfs:subClassOf* ak:Process }, "process",
+    IF(EXISTS { ?element a/rdfs:subClassOf* ak:Model }, "model",
+    IF(EXISTS { ?element a/rdfs:subClassOf* ak:Agent }, "agent",
+    IF(EXISTS { ?element a/rdfs:subClassOf* ak:Output } || EXISTS { ?p ak:produces ?element }, "output data",
+       "input data")))) AS ?role)
+}
+ORDER BY ?identifier ?element

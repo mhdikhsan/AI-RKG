@@ -1,0 +1,16 @@
+# CQ: Who is potentially affected by a manifested risk?
+PREFIX ak: <http://example.org/airkg#>
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
+
+SELECT ?stakeholder ?stakeholderName ?risk ?riskName ?motif ?identifier
+WHERE {
+  ?risk ak:affects ?stakeholder ;
+        ak:name ?riskName .
+  ?stakeholder ak:name ?stakeholderName .
+  OPTIONAL {
+    ?motif ak:indicatesRisk ?risk ;
+           ak:identifier ?identifier .
+    FILTER NOT EXISTS { ?motif owl:deprecated true }
+  }
+}
+ORDER BY ?stakeholderName ?riskName

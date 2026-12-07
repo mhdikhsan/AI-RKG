@@ -1,0 +1,23 @@
+# CQ: Through which arrangements can a risk listed in an existing catalogue arise?
+PREFIX ak: <http://example.org/airkg#>
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+
+SELECT ?risk ?riskName ?motif ?via
+WHERE {
+  ?risk a ak:Risk ;
+        ak:name ?riskName .
+  OPTIONAL {
+    {
+      ?motif ak:indicatesRisk ?risk .
+      BIND("direct" AS ?via)
+    } UNION {
+      ?motif ak:indicatesRisk ?other .
+      { ?other skos:exactMatch|skos:closeMatch ?risk } UNION { ?risk skos:exactMatch|skos:closeMatch ?other }
+      BIND("exact or close match" AS ?via)
+    }
+    ?motif a ak:RiskMotif .
+    FILTER NOT EXISTS { ?motif owl:deprecated true }
+  }
+}
+ORDER BY ?riskName
