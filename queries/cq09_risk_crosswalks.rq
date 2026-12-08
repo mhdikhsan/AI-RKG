@@ -8,8 +8,8 @@ WHERE {
   ?motif a ak:RiskMotif ;
          ak:indicatesRisk ?risk .
   FILTER NOT EXISTS { ?motif owl:deprecated true }
-  VALUES ?mapping { skos:exactMatch skos:closeMatch skos:broadMatch skos:narrowMatch skos:relatedMatch }
   { ?risk ?mapping ?other BIND(false AS ?inverse) } UNION { ?other ?mapping ?risk BIND(true AS ?inverse) }
+  VALUES ?mapping { skos:exactMatch skos:closeMatch skos:broadMatch skos:narrowMatch skos:relatedMatch }
   ?other a ak:Risk ;
          ak:name ?otherName .
 }

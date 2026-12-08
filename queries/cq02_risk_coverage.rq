@@ -15,6 +15,11 @@ WHERE {
       ?motif ak:indicatesRisk ?other .
       { ?other skos:exactMatch|skos:closeMatch ?risk } UNION { ?risk skos:exactMatch|skos:closeMatch ?other }
       BIND("exact or close match" AS ?via)
+    } UNION {
+      # a motif for a narrower risk also shows the broader one
+      ?motif ak:indicatesRisk ?narrower .
+      { ?narrower skos:broadMatch ?risk } UNION { ?risk skos:narrowMatch ?narrower }
+      BIND("narrower risk" AS ?via)
     }
     ?motif a ak:RiskMotif .
     FILTER NOT EXISTS { ?motif owl:deprecated true }
