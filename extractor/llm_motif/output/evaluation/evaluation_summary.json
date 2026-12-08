@@ -1,5 +1,5 @@
 {
-  "motifs": "candidates",
+  "motifs": "accepted",
   "evaluation": {
     "test_fraction": 0.2,
     "seed": "airkg-2026",
@@ -12,35 +12,35 @@
       "relatedMatch"
     ]
   },
-  "test_incidents_profiled": 72,
-  "test_incidents_with_mit_labels": 72,
+  "test_incidents_profiled": 299,
+  "test_incidents_with_mit_labels": 299,
   "excluded_without_mit_labels": 0,
-  "motifs_evaluated": 50,
-  "motifs_without_mit_match": 3,
+  "motifs_evaluated": 40,
+  "motifs_without_mit_match": 8,
   "motifs_built_from_test_incidents": [],
-  "detections_with_mit_match": 180,
-  "precision_strict": "0.233",
-  "precision_lenient": "0.517",
-  "recall_strict": "0.431",
-  "recall_lenient": "0.528",
-  "mit_labels": 72,
-  "mit_domains": 72,
+  "detections_with_mit_match": 672,
+  "precision_strict": "0.118",
+  "precision_lenient": "0.323",
+  "recall_strict": "0.221",
+  "recall_lenient": "0.395",
+  "mit_labels": 299,
+  "mit_domains": 299,
   "by_subset": {
     "aiid-gmf": {
-      "test_incidents_with_mit_labels": 38,
-      "detections_with_mit_match": 61,
-      "precision_strict": "0.230",
-      "precision_lenient": "0.541",
-      "recall_strict": "0.316",
-      "recall_lenient": "0.474"
+      "test_incidents_with_mit_labels": 63,
+      "detections_with_mit_match": 118,
+      "precision_strict": "0.246",
+      "precision_lenient": "0.441",
+      "recall_strict": "0.365",
+      "recall_lenient": "0.429"
     },
     "aiid-nogmf": {
-      "test_incidents_with_mit_labels": 34,
-      "detections_with_mit_match": 119,
-      "precision_strict": "0.235",
-      "precision_lenient": "0.504",
-      "recall_strict": "0.559",
-      "recall_lenient": "0.588"
+      "test_incidents_with_mit_labels": 236,
+      "detections_with_mit_match": 554,
+      "precision_strict": "0.090",
+      "precision_lenient": "0.298",
+      "recall_strict": "0.182",
+      "recall_lenient": "0.386"
     }
   }
 }

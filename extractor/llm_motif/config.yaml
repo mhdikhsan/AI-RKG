@@ -6,6 +6,7 @@ max_tokens: 16000
 server_side_fallback: false     
 retries_on_invalid: 1
 concurrency: 8                  # parallel profile calls
+abstract_concurrency: 1         # parallel abstract calls
 temperature: null              
 effort:
   profile: medium
@@ -46,6 +47,8 @@ group:
   min_support: 5             
   min_support_flag: 8        
   application_min_support: 8    
+  risks_per_system: 3          # top risks per system
+  extra_risk_min_confidence: medium   # for further risks
   application_context_classes: [Domain, Task, DeploymentEnvironment, AutonomyLevel, RegulatoryContext]
   max_profiles_per_call: 8
 

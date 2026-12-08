@@ -302,6 +302,23 @@ def drop_superclasses(data: dict, vocab: Vocab) -> dict:
     return data
 
 
+def drop_unlisted_chains(data: dict) -> dict:
+    """Drop chain links to unlisted risks"""
+    listed = {r["risk_id"] for r in data.get("risks") or []}
+    keep, dropped = [], []
+    for c in data.get("risk_chain") or []:
+        (keep if {c["cause"], c["effect"]} <= listed else dropped).append(c)
+    if dropped:
+        data["risk_chain"] = keep
+        data["issues"] = list(data.get("issues") or []) + [
+            f"pipeline dropped risk_chain {c['cause']} -> {c['effect']}: risk not listed in risks" for c in dropped]
+    return data
+
+
+def tidy_profile(data: dict, vocab: Vocab) -> dict:
+    return drop_unlisted_chains(drop_superclasses(data, vocab))
+
+
 #  ontology checks on an answer
 def check_structure(data: dict, vocab: Vocab, manifest_key: str) -> list[str]:
     errors = []
