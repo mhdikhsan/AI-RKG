@@ -1,7 +1,7 @@
 # AIRiMO-KG: statistics
 
 Computed from sources fetched 2026-11-30, Nexus commit `54fcc4e935150004dfec483d32387a58225e09ba`.
-Merged graph: `build/airkg-core-kg.ttl`, 16048 triples.
+Merged graph: `build/airkg-core-kg.ttl`, 22762 triples.
 
 ## Individuals per class (asserted `rdf:type`)
 
@@ -9,43 +9,43 @@ Authored = in `ak:` (ontology file); pipeline = minted from `base_iri` (imported
 
 | Class | Authored | Pipeline | Blank | Total |
 |---|---|---|---|---|
-| `ak:AISystem` | 0 | 95 | 0 | 95 |
-| `ak:AIWorkflow` | 0 | 95 | 0 | 95 |
-| `ak:Agent` | 0 | 45 | 0 | 45 |
+| `ak:AISystem` | 0 | 198 | 0 | 198 |
+| `ak:AIWorkflow` | 0 | 198 | 0 | 198 |
+| `ak:Agent` | 0 | 128 | 0 | 128 |
 | `ak:AnonymisedData` | 0 | 0 | 0 | 0 |
 | `ak:ApplicationContext` | 0 | 0 | 0 | 0 |
-| `ak:ArchitecturalContext` | 0 | 112 | 0 | 112 |
+| `ak:ArchitecturalContext` | 0 | 238 | 0 | 238 |
 | `ak:AutonomyLevel` | 11 | 0 | 0 | 11 |
 | `ak:Context` | 0 | 0 | 0 | 0 |
-| `ak:Data` | 0 | 5 | 0 | 5 |
+| `ak:Data` | 0 | 59 | 0 | 59 |
 | `ak:DeploymentEnvironment` | 8 | 0 | 0 | 8 |
 | `ak:Domain` | 29 | 0 | 0 | 29 |
 | `ak:Element` | 0 | 0 | 0 | 0 |
 | `ak:Engineer` | 0 | 0 | 0 | 0 |
 | `ak:Generate` | 0 | 0 | 0 | 0 |
-| `ak:Infer` | 0 | 5 | 0 | 5 |
-| `ak:LLM` | 0 | 46 | 0 | 46 |
+| `ak:Infer` | 0 | 11 | 0 | 11 |
+| `ak:LLM` | 0 | 81 | 0 | 81 |
 | `ak:LifecycleStage` | 6 | 0 | 0 | 6 |
 | `ak:Mitigation` | 0 | 11 | 0 | 11 |
-| `ak:Model` | 0 | 24 | 0 | 24 |
-| `ak:NeuralNetwork` | 0 | 18 | 0 | 18 |
-| `ak:NonPersonalData` | 0 | 2 | 0 | 2 |
+| `ak:Model` | 0 | 27 | 0 | 27 |
+| `ak:NeuralNetwork` | 0 | 34 | 0 | 34 |
+| `ak:NonPersonalData` | 0 | 3 | 0 | 3 |
 | `ak:OrganisationalMitigation` | 0 | 718 | 0 | 718 |
-| `ak:PersonalData` | 0 | 24 | 0 | 24 |
-| `ak:Process` | 0 | 25 | 0 | 25 |
+| `ak:PersonalData` | 0 | 78 | 0 | 78 |
+| `ak:Process` | 0 | 22 | 0 | 22 |
 | `ak:PseudonymisedData` | 0 | 0 | 0 | 0 |
 | `ak:RegulatoryContext` | 2 | 0 | 0 | 2 |
 | `ak:Risk` | 0 | 133 | 0 | 133 |
-| `ak:RiskMotif` | 0 | 17 | 0 | 17 |
-| `ak:SemanticModel` | 0 | 1 | 0 | 1 |
-| `ak:SensitivePersonalData` | 0 | 1 | 0 | 1 |
-| `ak:SpecialCategoryPersonalData` | 0 | 14 | 0 | 14 |
+| `ak:RiskMotif` | 0 | 40 | 0 | 40 |
+| `ak:SemanticModel` | 0 | 0 | 0 | 0 |
+| `ak:SensitivePersonalData` | 0 | 16 | 0 | 16 |
+| `ak:SpecialCategoryPersonalData` | 0 | 60 | 0 | 60 |
 | `ak:Stakeholder` | 15 | 0 | 0 | 15 |
-| `ak:StatisticalModel` | 0 | 4 | 0 | 4 |
+| `ak:StatisticalModel` | 0 | 12 | 0 | 12 |
 | `ak:Task` | 29 | 0 | 0 | 29 |
 | `ak:TechnicalMitigation` | 0 | 102 | 0 | 102 |
-| `ak:Train` | 0 | 0 | 0 | 0 |
-| `ak:Transform` | 0 | 6 | 0 | 6 |
+| `ak:Train` | 0 | 10 | 0 | 10 |
+| `ak:Transform` | 0 | 9 | 0 | 9 |
 
 ## Imported risks per catalogue
 
@@ -90,9 +90,9 @@ Mitigation→risk links (`ak:mitigates`):
 
 ## Risk motifs
 
-- `ak:RiskMotif` individuals: 17
-- risks indicated by a motif: 13
-- detections in the last validation run: 458 (`build/reports/motif_detections.csv`)
+- `ak:RiskMotif` individuals: 40
+- risks indicated by a motif: 23
+- detections in the last validation run: 1139 (`build/reports/motif_detections.csv`)
 
 ## Validation
 

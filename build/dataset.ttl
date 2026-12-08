@@ -15,7 +15,7 @@
     dct:source <https://github.com/avidml/avid-db.git>,
         <https://incidentdatabase.ai/> ;
     dct:title "Risk motifs found in AIID incidents and AVID records, proposed by an LLM and accepted in expert review, with the reviewed risk links (ak:affects, ak:leadsTo), new context values, and the AI systems of the incidents behind each motif (LLM extractions, not verified architectures) (extractor/llm_motif/)"@en ;
-    void:triples 5161 ;
+    void:triples 11875 ;
     prov:wasDerivedFrom <https://github.com/IBM/ai-atlas-nexus/tree/54fcc4e935150004dfec483d32387a58225e09ba> .
 
 <http://example.org/airkg/dataset/imported-crosswalks> a void:Dataset,

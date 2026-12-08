@@ -1,6 +1,6 @@
-# AIRiMO-KG
+# AIRISM-KG
 
-Knowledge graph of the AI Risk Motif (AIRiMO) ontology.
+Knowledge graph of the AI Risk Motif (AIRISM) ontology.
 
 | Path | Content |
 |---|---|
@@ -14,8 +14,6 @@ Knowledge graph of the AI Risk Motif (AIRiMO) ontology.
 Run with `python -m scripts.run all` or `make all`. Extractors: [extractor/README.md](extractor/README.md). Licences: [LICENSES.md](LICENSES.md).
 
 ## Reproduce the site
-
-The site (`site/`) is built from the committed graph in `build/`.
 
 ```sh
 python -m venv .venv
