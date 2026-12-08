@@ -5,14 +5,13 @@ from rdflib.compare import to_canonical_graph
 from rdflib.namespace import DCTERMS, PROV, SKOS
 
 from scripts.common import PARTS_DIR, TEST_DIR, BUILD, ROOT, load_config, log, ontology_files, write_text
-from scripts.map import to_nt
 
 PARTS = [ 
     ("declarations.ttl", True),
     ("imported_risks_ibm.nt", True), ("imported_risks_mit.nt", True), ("imported_risks_owasp.nt", True),
     ("imported_crosswalks.nt", True), ("imported_mitigations.nt", True),
     ("manual_mitigation_links.nt", False), ("accepted_mitigation_links.nt", False),
-    ("accepted_motifs.nt", False),  # motif extractor outputs
+    ("accepted_motifs.nt", False),  
 ]
 
 
@@ -116,6 +115,8 @@ def main() -> None:
         canon.add(t)
     bind_prefixes(canon, cfg)
     write_text(BUILD / "airkg-core-kg.ttl", canon.serialize(format="turtle"))
+    
+    from scripts.map import to_nt  
     write_text(BUILD / "airkg-core-kg.nt", to_nt(canon))
     log(f"  merged graph: {len(canon)} triples -> build/airkg-core-kg.ttl (+ .nt)")
 
