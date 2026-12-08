@@ -1,6 +1,6 @@
 # Queries
 
-Competency questions (SPARQL) for AIRiMO-KG. The site's analysis is computed from them.
+Competency questions (SPARQL) for AIRISM-KG. The site's analysis is computed from them.
 
 Run them all with `python -m scripts.run validate`. Expected row counts can go in `expected.json`.
 

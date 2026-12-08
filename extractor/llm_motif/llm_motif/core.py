@@ -19,7 +19,7 @@ PKG_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CONFIG = PKG_ROOT / "config.yaml"
 
 OUTPUT_GROUPS = {
-    "profiles": ["profiles.jsonl", "invalid_profiles.jsonl", "profile_log.csv"],
+    "profiles": ["profiles.jsonl", "invalid_profiles.jsonl", "profile_log.csv", "shortlists.csv"],
     "groups": ["groups.csv"],
     "motifs": ["motifs.jsonl", "invalid_motifs.jsonl", "motif_log.csv"],
     "check": ["check.csv", "extensions.csv", "accepted_motif_flags.csv"],
@@ -300,6 +300,23 @@ def drop_superclasses(data: dict, vocab: Vocab) -> dict:
         keep = [a for a in types if not any(a != b and a in class_chain(b) for b in types)]
         e["class"], e["extra_classes"] = keep[0], keep[1:]
     return data
+
+
+def drop_unlisted_chains(data: dict) -> dict:
+    """Drop chain links to unlisted risks"""
+    listed = {r["risk_id"] for r in data.get("risks") or []}
+    keep, dropped = [], []
+    for c in data.get("risk_chain") or []:
+        (keep if {c["cause"], c["effect"]} <= listed else dropped).append(c)
+    if dropped:
+        data["risk_chain"] = keep
+        data["issues"] = list(data.get("issues") or []) + [
+            f"pipeline dropped risk_chain {c['cause']} -> {c['effect']}: risk not listed in risks" for c in dropped]
+    return data
+
+
+def tidy_profile(data: dict, vocab: Vocab) -> dict:
+    return drop_unlisted_chains(drop_superclasses(data, vocab))
 
 
 #  ontology checks on an answer

@@ -127,7 +127,8 @@ class Analysis:
             c["total"] += 1
             if x["motifs"]:
                 c["covered"].append({"risk": x["risk"], "motifs": sorted(x["motifs"]),
-                                     "via": "direct" if "direct" in x["via"] else "exact or close match"})
+                                     "via": next(v for v in ("direct", "exact or close match", "narrower risk")
+                                                 if v in x["via"])})
         cats = sorted(by_cat.values(), key=lambda c: -c["total"])
         for c in cats:
             c["n"] = len(c["covered"])

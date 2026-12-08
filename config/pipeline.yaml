@@ -123,7 +123,7 @@ crosswalk_license: "https://www.apache.org/licenses/LICENSE-2.0"
 copy_descriptions:
   ibm: true
   mit: true
-  owasp: false
+  owasp: true
 
 manual_mitigation_links:
   file: sources/mapping/Final_Mapped_Taxonomy_Table_Output.csv

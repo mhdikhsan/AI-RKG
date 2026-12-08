@@ -1,6 +1,6 @@
-# AIRiMO-KG
+# AIRISM-KG
 
-Knowledge graph of the AI Risk Motif (AIRiMO) ontology.
+Knowledge graph of the AI Risk Motif (AIRISM) ontology.
 
 | Path | Content |
 |---|---|
@@ -12,3 +12,14 @@ Knowledge graph of the AI Risk Motif (AIRiMO) ontology.
 | `build/` | the knowledge graph (`airkg-core-kg.ttl`) and reports |
 
 Run with `python -m scripts.run all` or `make all`. Extractors: [extractor/README.md](extractor/README.md). Licences: [LICENSES.md](LICENSES.md).
+
+## Reproduce the site
+
+```sh
+python -m venv .venv
+.venv/Scripts/python -m pip install -r requirements.txt   # .venv/bin/python on Linux and macOS
+.venv/Scripts/python -m scripts.run site
+.venv/Scripts/python -m http.server 8000 --directory site
+```
+
+Open <http://localhost:8000>. Incident titles and links on the evidence pages need `staging/incidents/incidents.csv`, run `scripts.run fetch` and `scripts.run stage` first, or `scripts.run all` for the whole pipeline.

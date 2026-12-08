@@ -13,11 +13,15 @@ effort:
 scope:
   sources: [aiid, avid]
   aiid_require_gmf: true
+  aiid_require_mit: false        # only AIID with MIT label
   avid_record_classes: ["ATLAS Case Study", "Third-party Report", "LLM Evaluation"]
 
 shortlist:
   k_risks: 8                     
   catalogues: [owasp, ibm, mit]
+  mode: top_k                    # top_k, all or hybrid
+  scorer: tfidf                  # tfidf or bm25
+  description_catalogues: [ibm, mit]  # descriptions used for matching
   always_include_aiid_mit: true
 
 profile:

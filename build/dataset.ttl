@@ -15,7 +15,7 @@
     dct:source <https://github.com/avidml/avid-db.git>,
         <https://incidentdatabase.ai/> ;
     dct:title "Risk motifs found in AIID incidents and AVID records, proposed by an LLM and accepted in expert review, with the reviewed risk links (ak:affects, ak:leadsTo), new context values, and the AI systems of the incidents behind each motif (LLM extractions, not verified architectures) (extractor/llm_motif/)"@en ;
-    void:triples 5161 ;
+    void:triples 11875 ;
     prov:wasDerivedFrom <https://github.com/IBM/ai-atlas-nexus/tree/54fcc4e935150004dfec483d32387a58225e09ba> .
 
 <http://example.org/airkg/dataset/imported-crosswalks> a void:Dataset,
@@ -82,7 +82,7 @@
     dct:rightsHolder "OWASP Foundation" ;
     dct:source <https://owasp.org/www-project-top-10-for-large-language-model-applications/> ;
     dct:title "Risks imported from OWASP Top 10 for LLM Applications 2025"@en ;
-    void:triples 90 ;
+    void:triples 100 ;
     prov:wasDerivedFrom <https://github.com/IBM/ai-atlas-nexus/tree/54fcc4e935150004dfec483d32387a58225e09ba> .
 
 <http://example.org/airkg/dataset/manual-mitigation-links> a void:Dataset,

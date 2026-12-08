@@ -28,12 +28,69 @@ def run_all(cfg, vocab, provider=None):
     return provider, s1, s2
 
 
+def test_parallel_abstract_gives_the_same_motifs(cfg, vocab, tmp_path):
+    cfg["group"].update({"min_support": 1, "application_min_support": 1})
+    run_all(cfg, vocab)
+    first = [json.loads(l) for l in out_file(cfg, "motifs.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert {m["level"] for m in first} == {stages.ARCH, stages.APP} and any(m["parent_key"] for m in first)
+    cfg["paths"]["cache_dir"] = str(tmp_path / "fresh_cache")
+    cfg["abstract_concurrency"] = 4
+    p = FakeMotifProvider()
+    stages.run_motifs(cfg, p, vocab, log=lambda *_: None)
+    again = [json.loads(l) for l in out_file(cfg, "motifs.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert p.calls == len(first) and again == first
+
+
 def test_scope_and_shortlist(cfg, vocab):
     incs = stages.load_incidents(cfg)
     assert [i["incident_id"] for i in incs] == ["aiid-1", "aiid-2"]           # aiid-3 has no GMF data
     sl = stages.build_risk_shortlist(cfg, incs, stages.load_risks(cfg))
     assert "r-toxic" in sl["aiid-1"]                                            # AIID's MIT label always offered
     assert len(sl["aiid-2"]) <= 2
+
+
+def test_shortlist_ignores_descriptions_outside_listed_catalogues(cfg):
+    inc = [{"incident_id": "x", "source": "avid", "description": "derogatory slurs everywhere", "mit_risk_ids": ""}]
+    risks = {"r-a": {"name": "Alpha", "catalogue": "owasp", "description": "derogatory slurs"},
+             "r-b": {"name": "Beta", "catalogue": "ibm", "description": "unrelated words"}}
+    cfg["shortlist"]["description_catalogues"] = ["ibm"]
+    assert stages.build_risk_shortlist(cfg, inc, risks)["x"] == []
+    cfg["shortlist"]["description_catalogues"] = ["ibm", "owasp"]
+    assert stages.build_risk_shortlist(cfg, inc, risks)["x"] == ["r-a"]
+    cfg["shortlist"]["scorer"] = "bm25"
+    assert stages.build_risk_shortlist(cfg, inc, risks)["x"] == ["r-a"]
+
+
+def test_shortlist_modes(cfg):
+    risks = stages.load_risks(cfg)
+    top = ["r-toxic"]
+    cfg["shortlist"]["mode"] = "top_k"
+    assert stages.offered_risks(cfg, top, risks) == (top, None)
+    cfg["shortlist"]["mode"] = "all"
+    ids, described = stages.offered_risks(cfg, top, risks)
+    assert set(ids) == set(risks) and described == set()
+    assert "description" not in stages.risks_block(ids, risks, described=described)
+    cfg["shortlist"]["mode"] = "hybrid"
+    ids, described = stages.offered_risks(cfg, top, risks)
+    assert ids[0] == "r-toxic" and set(ids) == set(risks) and described == {"r-toxic"}
+    cfg["shortlist"]["mode"] = "bogus"
+    with pytest.raises(SystemExit):
+        stages.offered_risks(cfg, top, risks)
+
+
+def test_all_mode_offers_every_risk_and_logs_shortlist(cfg, vocab):
+    cfg["shortlist"]["mode"] = "all"
+    plan = list(stages.plan_profiles(cfg, vocab))
+    assert all(set(p[1]) == set(stages.load_risks(cfg)) for p in plan)
+    stages.run_profiles(cfg, FakeMotifProvider(), vocab, log=lambda *_: None)
+    rows = list(csv.DictReader(open(out_file(cfg, "shortlists.csv"), encoding="utf-8")))
+    assert {r["incident_id"] for r in rows} == {"aiid-1", "aiid-2"}
+    assert "r-toxic" in {r["risk_id"] for r in rows if r["incident_id"] == "aiid-1"}
+
+
+def test_scope_requires_mit_label(cfg):
+    cfg["scope"]["aiid_require_mit"] = True
+    assert [i["incident_id"] for i in stages.load_incidents(cfg)] == ["aiid-1"]
 
 
 def test_dry_run_makes_no_calls_and_shows_ontology(cfg, vocab):
@@ -268,6 +325,37 @@ def test_specific_group_with_same_incidents_as_general_is_skipped(cfg):
     _write_profiles(cfg, [_profile("a1", "r-a", ["Domain=media"]), _profile("a2", "r-a", ["Domain=media"])])
     spec = [r for r in stages.group_profiles(cfg) if r["motif_level"] == stages.APP]
     assert len(spec) == 1 and spec[0]["sent_to_llm"].startswith("no (same incidents")
+
+
+def test_system_joins_one_architectural_group_per_risk(cfg):
+    cfg["group"].update({"min_support": 2, "application_min_support": 9, "risks_per_system": 1,
+                         "extra_risk_min_confidence": "low"})
+    two = lambda iid, main, extra: dict(_profile(iid, main, []), answer=dict(_profile(iid, main, [])["answer"], risks=[
+        {"risk_id": main, "confidence": "high", "rationale": "x"}, {"risk_id": extra, "confidence": "medium", "rationale": "x"}]))
+    _write_profiles(cfg, [two("a1", "r-a", "r-b"), _profile("a2", "r-b", [])])
+    arch = lambda: {r["top_risk"]: r for r in stages.group_profiles(cfg) if r["motif_level"] == stages.ARCH}
+    assert arch()["r-b"]["incidents"] == "a2" and arch()["r-b"]["sent_to_llm"].startswith("no")  # main risk only
+    cfg["group"]["risks_per_system"] = 3
+    rows = arch()
+    assert rows["r-b"]["incidents"] == "a1 a2" and rows["r-b"]["sent_to_llm"] == "yes"
+    assert rows["r-a"]["incidents"] == "a1"
+    low = lambda iid, main, extra: dict(_profile(iid, main, []), answer=dict(_profile(iid, main, [])["answer"], risks=[
+        {"risk_id": main, "confidence": "low", "rationale": "x"}, {"risk_id": extra, "confidence": "low", "rationale": "x"}]))
+    _write_profiles(cfg, [two("a1", "r-a", "r-b"), _profile("a2", "r-b", []), low("a3", "r-c", "r-b")])
+    assert arch()["r-b"]["incidents"] == "a1 a2 a3"
+    cfg["group"]["extra_risk_min_confidence"] = "medium"
+    rows = arch()
+    assert rows["r-b"]["incidents"] == "a1 a2" and rows["r-c"]["incidents"] == "a3"  # low main risk still counts
+
+
+def test_architectural_motif_keeps_the_group_risk_when_grouping_by_all_risks():
+    g = {"motif_level": stages.ARCH, "top_risk": "r-b"}
+    assert "`r-b`" in stages.level_block(g, None, group_risk=True)
+    assert "`r-b`" not in stages.level_block(g, None)
+    check = stages.level_check(g, None, group_risk=True)
+    assert check({"contexts": [], "risk_id": "r-b"}) == []
+    assert any("must be r-b" in e for e in check({"contexts": [], "risk_id": "r-a"}))
+    assert stages.level_check(g, None)({"contexts": [], "risk_id": "r-a"}) == []
 
 
 def test_level_check_requires_context_but_not_the_architectural_motifs_structure(vocab):
@@ -733,6 +821,23 @@ def test_profile_run_tidies_superclasses(cfg, vocab):
     assert all("Data" not in (e.get("extra_classes") or []) for r in rows for e in r["answer"]["elements"])
 
 
+def test_profile_run_drops_chains_to_unlisted_risks(cfg, vocab):
+    base = FakeMotifProvider()
+    answers = []
+    for inc in stages.plan_profiles(cfg, vocab):
+        d = json.loads(base.complete(inc[2], inc[3], inc[4]).text)
+        listed = d["risks"][0]["risk_id"]
+        other = next(r for r in inc[1] if r not in {x["risk_id"] for x in d["risks"]})
+        d["risk_chain"] = [{"cause": listed, "effect": other, "evidence": "", "rationale": "test"}]
+        answers.append(json.dumps(d))
+    s = stages.run_profiles(cfg, FakeMotifProvider(responses=answers), vocab, log=lambda *_: None)
+    assert s.get("skipped", 0) == 0
+    rows = [json.loads(l) for l in out_file(cfg, "profiles.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert all(r["answer"]["risk_chain"] == [] for r in rows)
+    log = list(csv.DictReader(open(out_file(cfg, "profile_log.csv"), encoding="utf-8")))
+    assert all("pipeline dropped risk_chain" in r["issues"] for r in log)
+
+
 def test_label_lint_flags_loaded_words():
     from llm_motif.core import label_flags
     a = {"elements": [{"id": "m1", "label": "adversarial image"}, {"id": "m2", "label": "camera footage"}]}
@@ -783,6 +888,17 @@ def test_covered_by_marks_narrower_same_risk_motifs_only():
     on_templates = {"gen": {"gen", "spec"}, "spec": {"spec"}, "other": {"other", "spec"},
                     "dupa": {"dupa", "dupb"}, "dupb": {"dupa", "dupb"}}
     assert covered_by(motifs, on_templates) == {"spec": ["gen"], "dupb": ["dupa"]}
+
+
+def test_same_template_flag_needs_mutual_match_and_crosswalk_link():
+    from llm_motif.check import same_template_linked
+    motifs = [{"motif_key": k, "answer": {"risk_id": r}} for k, r in
+              [("m1", "ibm-jb"), ("m2", "owasp-01"), ("m3", "mit-x"), ("m4", "ibm-jb2")]]
+    on_templates = {"m1": {"m1", "m2", "m3", "m4"}, "m2": {"m1", "m2"}, "m3": {"m1", "m3"}, "m4": {"m4"}}
+    links = {frozenset(("ibm-jb", "owasp-01")): "ibm-jb relatedMatch owasp-01",
+             frozenset(("ibm-jb", "ibm-jb2")): "ibm-jb broadMatch ibm-jb2"}
+    out = same_template_linked(motifs, on_templates, links)
+    assert out == {"m1": [("m2", "ibm-jb relatedMatch owasp-01")], "m2": [("m1", "ibm-jb relatedMatch owasp-01")]}
 
 
 def _read(path):
@@ -1195,6 +1311,30 @@ def test_match_check_rejects_generic_motifs_and_weak_group_match(cfg, vocab):
     assert len(errs) == 1 and "matches only 1 of the 3" in errs[0] and "nn0, nn1" in errs[0]
     cfg["motif_checks"] = {"max_match_share": 1, "min_group_matched": 0}
     assert check_of(["nn0"])(llm) == []                                                 # checks off
+
+
+def test_detect_stops_after_enough_matches(vocab, monkeypatch):
+    monkeypatch.setattr(check, "CHUNK", 1)
+    monkeypatch.setattr(check, "_structure_key", lambda v, a: id(a))                  # no merging, one job each
+    risk = "http://example.org/airkg/risk/r-a"
+    wfs = [_profile(f"nn{i}", "r-a", []) for i in range(10)]
+    motif = _motif("M-1", risk, ["Data", "Model", "Infer", "Data"])
+    assert len(check.detect(vocab, wfs, [motif], {})["M-1"]) == 10
+    assert 3 < len(check.detect(vocab, wfs, [motif], {}, stop_after=3)["M-1"]) <= 10
+    assert len(check.detect(vocab, wfs[:3], [motif], {}, stop_after=1)["M-1"]) == 2      # serial path
+
+
+def test_early_stop_keeps_match_check_decisions(cfg, vocab, monkeypatch):
+    monkeypatch.setattr(check, "CHUNK", 1)
+    monkeypatch.setattr(check, "_structure_key", lambda v, a: id(a))
+    cfg["motif_checks"] = {"max_match_share": 0.3, "min_group_matched": 0.5}
+    risk = "http://example.org/airkg/risk/r-a"
+    train = [_profile(f"llm{i}", "r-a", [], model="LLM") for i in range(2)] + [_profile(f"nn{i}", "r-a", []) for i in range(8)]
+    by = {p["incident_id"]: p for p in train}
+    generic = _motif("M-1", risk, ["Data", "Model", "Infer", "Data"])["answer"]
+    check_of = lambda ids: stages.match_check(cfg, vocab, {"motif_id": "M-1"}, [by[i] for i in ids], train, {})
+    errs = check_of(["nn6", "nn7"])(generic)                                            # members checked last
+    assert len(errs) == 1 and "more than 3 of 10" in errs[0]
 
 
 def test_model_per_stage(cfg):

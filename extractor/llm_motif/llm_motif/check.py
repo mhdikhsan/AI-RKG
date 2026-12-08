@@ -1,4 +1,7 @@
 from __future__ import annotations
+import os
+import threading
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 from pyshacl import validate
 from rdflib import OWL, RDF, RDFS, Graph, Literal, Namespace, URIRef
@@ -10,7 +13,8 @@ from .core import out_file, Vocab, check_structure, element_types, located_at
 from .stages import read_jsonl
 
 CHECK_COLS = ["motif_id", "risk_id", "number_of_incidents", "matches_own_incidents", "own_incidents_not_matched",
-              "matches_other_incidents", "all_matched_incidents", "broader_motif_same_risk"]
+              "matches_other_incidents", "all_matched_incidents", "broader_motif_same_risk",
+              "same_template_linked_risk"]
 EXTENSION_COLS = ["motif_id", "incident_id", "incident_title", "incident_url"]
 TEMPLATE = "motif-template-"           
 SCHEMA_TYPES = {OWL.Class, OWL.ObjectProperty, OWL.DatatypeProperty, OWL.AnnotationProperty, OWL.Ontology,
@@ -130,6 +134,17 @@ def _structure_key(vocab: Vocab, answer: dict) -> str:
 
 
 _SHAPES: dict[str, Graph] = {}
+_POOL = None
+_POOL_LOCK = threading.Lock()
+CHUNK = 50  # workflows per SHACL job
+
+
+def _pool():
+    global _POOL
+    with _POOL_LOCK:  # shared by threads
+        if _POOL is None:
+            _POOL = ProcessPoolExecutor(max_workers=max(1, (os.cpu_count() or 2) - 1))
+        return _POOL
 
 
 def _shacl_job(data_nt: str, shapes_path: str, detect_shape: str, wf_prefix: str, motif_prefix: str) -> list[tuple]:
@@ -150,7 +165,8 @@ def _shacl_job(data_nt: str, shapes_path: str, detect_shape: str, wf_prefix: str
     return out
 
 
-def detect(vocab: Vocab, workflows: list[dict], motifs: list[dict], risks: dict) -> dict[str, set[str]]:
+def detect(vocab: Vocab, workflows: list[dict], motifs: list[dict], risks: dict,
+           stop_after: int | None = None) -> dict[str, set[str]]:
     shapes_path = str(REPO_ROOT / vocab.pcfg["ontology"]["shapes"])
     args = (shapes_path, vocab.ns + "MotifDetectionShape", vocab.base + "check/workflow/", vocab.base + "check/motif/")
     # identical structures give identical results
@@ -169,19 +185,26 @@ def detect(vocab: Vocab, workflows: list[dict], motifs: list[dict], risks: dict)
     for m in motifs:
         need_cls, need_flows, need_ctx = sig.motif(m["answer"])
         cand = [w for w, (c, f, x) in ws if need_cls <= c and need_flows <= f and need_ctx <= x]
-        if cand:
-            jobs.append(build_graph(vocab, cand, [m], risks).serialize(format="nt"))
-    if len(jobs) >= 4:
-        import os
-        from concurrent.futures import ProcessPoolExecutor
-        with ProcessPoolExecutor(max_workers=min(len(jobs), max(1, (os.cpu_count() or 2) - 1))) as pool:
-            found = list(pool.map(_shacl_job, jobs, *[[a] * len(jobs) for a in args]))
-    else:
-        found = [_shacl_job(j, *args) for j in jobs]
+        for i in range(0, len(cand), CHUNK):  # workflows are checked independently
+            jobs.append(build_graph(vocab, cand[i:i + CHUNK], [m], risks).serialize(format="nt"))
     fired: dict[str, set[str]] = {}
-    for pairs in found:
+
+    def add(pairs) -> bool:
         for motif_key, rep in pairs:
             fired.setdefault(motif_key, set()).update(members.get(rep, [rep]))
+        return stop_after is not None and any(len(v) > stop_after for v in fired.values())
+
+    if len(jobs) >= 4:
+        futures = [_pool().submit(_shacl_job, j, *args) for j in jobs]
+        for f in as_completed(futures):
+            if add(f.result()):  # enough matches seen
+                for rest in futures:
+                    rest.cancel()
+                break
+    else:
+        for j in jobs:
+            if add(_shacl_job(j, *args)):
+                break
     return fired
 
 
@@ -244,6 +267,7 @@ def run_check(cfg: Config, vocab: Vocab | None = None) -> dict:
     on_templates = {k: {w[len(TEMPLATE):] for w in v if w.startswith(TEMPLATE)} for k, v in fired.items()}
     fired = {k: {w for w in v if not w.startswith(TEMPLATE)} for k, v in fired.items()}
     covered = covered_by(proposals + acc, on_templates)
+    twins = same_template_linked(proposals + acc, on_templates, crosswalk_links(cfg))
     mark = lambda k: f"{k}(accepted)" if k in acc_keys else k
     profile_ids = {p["incident_id"] for p in profiles}
     rows = []
@@ -254,7 +278,8 @@ def run_check(cfg: Config, vocab: Vocab | None = None) -> dict:
                      "matches_own_incidents": f"{len(f & sup)} of {len(sup)}",
                      "own_incidents_not_matched": " ".join(sorted(sup - f)),
                      "matches_other_incidents": len(f - sup), "all_matched_incidents": " ".join(sorted(f)),
-                     "broader_motif_same_risk": " ".join(mark(k) for k in covered.get(m["motif_key"], []))})
+                     "broader_motif_same_risk": " ".join(mark(k) for k in covered.get(m["motif_key"], [])),
+                     "same_template_linked_risk": " ".join(f"{mark(k)}({how})" for k, how in twins.get(m["motif_key"], []))})
     write_csv(out_file(cfg, "check.csv"), CHECK_COLS, rows)
     pmap = {p["incident_id"]: p for p in profiles}
     ledger = accepted_mod.read_ledger(cfg)
@@ -319,4 +344,28 @@ def covered_by(motifs: list[dict], on_templates: dict[str, set[str]]) -> dict[st
                      and not (a in fires_on.get(b, set()) and a < b))      
         if cov:
             out[a] = cov
+    return out
+
+
+def crosswalk_links(cfg: Config) -> dict[frozenset, str]:
+    path = cfg.path("crosswalks") if "crosswalks" in cfg["paths"] else None
+    if not path or not Path(path).is_file():
+        return {}
+    out = {}
+    for r in read_csv(path):
+        out.setdefault(frozenset((r["subject_nexus_id"], r["object_nexus_id"])),
+                       f"{r['subject_nexus_id']} {r['predicate']} {r['object_nexus_id']}")
+    return out
+
+
+def same_template_linked(motifs: list[dict], on_templates: dict[str, set[str]], links: dict) -> dict[str, list[tuple]]:
+    """Equal templates with linked risks"""
+    risk = {m["motif_key"]: m["answer"]["risk_id"] for m in motifs}
+    out = {}
+    for a in sorted(risk):
+        hits = [(b, links[frozenset((risk[a], risk[b]))]) for b in sorted(on_templates.get(a, set()))
+                if b != a and b in risk and a in on_templates.get(b, set()) and risk[a] != risk[b]
+                and frozenset((risk[a], risk[b])) in links]
+        if hits:
+            out[a] = hits
     return out

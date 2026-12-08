@@ -14,11 +14,11 @@ from llm_mitigation.config import Config, read_csv, write_csv
 from llm_mitigation.prompting import load_template, prompt_files_sha256
 from llm_mitigation.providers import Provider, ProviderError, provider_options
 from llm_mitigation.run import Cache, cache_key
-from llm_mitigation.shortlist import TfIdf, tokens
+from llm_mitigation.shortlist import Bm25, TfIdf, tokens
 
 from . import accepted as accepted_mod
 from .evaluate import is_test, test_ids
-from .core import (out_file, Vocab, api_schema, check_structure, class_text, drop_superclasses, dumps, element_types, elements_text, evidence_report,
+from .core import (out_file, Vocab, api_schema, check_structure, class_text, drop_superclasses, tidy_profile, dumps, element_types, elements_text, evidence_report,
                    fill_schema, level_of, located_at, parse_answer, stage_cfg, structure_text, ARCH, APP)
 CONF_RANK = {"high": 0, "medium": 1, "low": 2}
 # inputs
@@ -55,6 +55,8 @@ def load_incidents(cfg: Config) -> list[dict]:
         if r["source"] not in sources:
             continue
         if r["source"] == "aiid" and require_gmf and not has_gmf(r):
+            continue
+        if r["source"] == "aiid" and sc.get("aiid_require_mit") and not r.get("mit_risk_ids", "").strip():
             continue
         if r["source"] == "avid" and r["record_class"] not in sc.get("avid_record_classes", []):
             continue
@@ -101,31 +103,59 @@ def incident_block(inc: dict) -> str:
     return "\n".join(f"- {k}: {v}" for k, v in rows if v)
 
 
-def risks_block(ids: list[str], risks: dict[str, dict], max_desc: int = 400) -> str:
+def risks_block(ids: list[str], risks: dict[str, dict], max_desc: int = 400, described=None) -> str:
     out = []
     for rid in ids:
         r = risks[rid]
-        d = (r.get("description") or "").strip()
+        d = (r.get("description") or "").strip() if described is None or rid in described else ""
         out.append(f"- id: {rid}\n  catalogue: {r['catalogue']} ({r['catalogue_identifier']})\n  name: {r['name']}"
                    + (f"\n  description: {d[:max_desc]}{'...' if len(d) > max_desc else ''}" if d else ""))
     return "\n".join(out) or "(none)"
 
 
 # shortlist
-def build_risk_shortlist(cfg: Config, incidents: list[dict], risks: dict[str, dict]) -> dict[str, list[str]]:
-    index = TfIdf({rid: tokens(f"{r['name']} {r.get('description', '')}") for rid, r in risks.items()})
-    k = cfg["shortlist"]["k_risks"]
+def shortlist_scores(cfg: Config, incidents: list[dict], risks: dict[str, dict]) -> dict[str, list[tuple]]:
+    """Ranked risks per record with score and MIT label flag"""
+    sc = cfg["shortlist"]
+    cats = sc.get("description_catalogues")
+    text = lambda r: r["name"] + (" " + r.get("description", "") if cats is None or r["catalogue"] in cats else "")
+    docs = {rid: tokens(text(r)) for rid, r in risks.items()}
+    index = Bm25(docs) if sc.get("scorer", "tfidf") == "bm25" else TfIdf(docs)
     out = {}
     for inc in incidents:
-        q = index.vector(tokens(incident_text(inc)))
-        scored = sorted(((round(index.cosine(q, v), 6), rid) for rid, v in index.vecs.items()), key=lambda x: (-x[0], x[1]))
-        ids = [rid for s, rid in scored if s > 0][:k]
-        if cfg["shortlist"].get("always_include_aiid_mit") and not is_test(cfg, inc):  # no label leakage
-            for rid in inc["mit_risk_ids"].split():
-                if rid in risks and rid not in ids:
-                    ids.append(rid)
-        out[inc["incident_id"]] = ids
+        s = index.scores(tokens(incident_text(inc)))
+        top = sorted(((round(v, 6), rid) for rid, v in s.items() if round(v, 6) > 0), key=lambda x: (-x[0], x[1]))
+        rows = [(rid, v, False) for v, rid in top[:sc["k_risks"]]]
+        if sc.get("always_include_aiid_mit") and not is_test(cfg, inc):  # no label leakage
+            have = {r[0] for r in rows}
+            rows += [(rid, round(s.get(rid, 0.0), 6), True) for rid in inc.get("mit_risk_ids", "").split()
+                     if rid in risks and rid not in have]
+        out[inc["incident_id"]] = rows
     return out
+
+
+def build_risk_shortlist(cfg: Config, incidents: list[dict], risks: dict[str, dict]) -> dict[str, list[str]]:
+    return {i: list(dict.fromkeys(r[0] for r in rows)) for i, rows in shortlist_scores(cfg, incidents, risks).items()}
+
+
+def offered_risks(cfg: Config, ids: list[str], risks: dict[str, dict]) -> tuple[list[str], set | None]:
+    """Risks shown to the model and those with description"""
+    mode = cfg["shortlist"].get("mode", "top_k")
+    if mode == "top_k":
+        return ids, None
+    rest = sorted((r for r in risks if r not in ids), key=lambda r: (risks[r]["catalogue"], risks[r]["catalogue_identifier"]))
+    if mode == "all":
+        return sorted(risks, key=lambda r: (risks[r]["catalogue"], risks[r]["catalogue_identifier"])), set()
+    if mode == "hybrid":
+        return ids + rest, set(ids)
+    raise SystemExit(f"unknown shortlist mode {mode!r} (top_k, all, hybrid)")
+
+
+def write_shortlists(cfg: Config, incidents: list[dict]) -> None:
+    rows = [{"incident_id": i, "rank": n, "risk_id": rid, "score": s, "from_mit_label": "yes" if m else "no"}
+            for i, lst in shortlist_scores(cfg, incidents, load_risks(cfg)).items()
+            for n, (rid, s, m) in enumerate(lst, 1)]
+    write_csv(out_file(cfg, "shortlists.csv"), ["incident_id", "rank", "risk_id", "score", "from_mit_label"], rows)
 
 
 # cached call
@@ -210,9 +240,9 @@ def plan_profiles(cfg: Config, vocab: Vocab, limit: int | None = None):
     for n, inc in enumerate(incidents):
         if limit is not None and n >= limit:
             break
-        ids = shortlist[inc["incident_id"]]
+        ids, described = offered_risks(cfg, shortlist[inc["incident_id"]], risks)
         system, user = render(cfg.path("prompt_profile"), {**common, "incident_block": incident_block(inc),
-                                                           "risks_block": risks_block(ids, risks)})
+                                                           "risks_block": risks_block(ids, risks, described=described)})
         schema = fill_schema(base, element_classes=vocab.element_classes, context_classes=vocab.context_classes,
                              existing_ids=vocab.existing_ids(), value_ids=vocab.value_ids(), risk_ids=ids,
                              stakeholder_ids=[i for i, _ in vocab.stakeholders if i not in vocab.stakeholder_grouping],
@@ -229,9 +259,10 @@ def run_profiles(cfg: Config, provider: Provider, vocab: Vocab, limit: int | Non
     invalid = out_file(cfg, "invalid_profiles.jsonl")
     invalid.unlink(missing_ok=True)
     plan = list(plan_profiles(cfg, vocab, limit))
+    write_shortlists(cfg, [p[0] for p in plan])
     one = lambda p: call(scfg, provider, cache, p[2], p[3], p[4],
                          lambda d: check_structure(d, vocab, "failure_point"), p[0]["incident_id"], log, invalid,
-                         normalise=lambda d: drop_superclasses(d, vocab))
+                         normalise=lambda d: tidy_profile(d, vocab))
     workers = max(1, int(cfg.get("concurrency") or 1))
     if workers == 1:
         results = [one(p) for p in plan]
@@ -309,9 +340,27 @@ GROUP_COLS = ["motif_id", "motif_level", "top_risk", "architecture_classes", "sh
 DEFAULT_APPLICATION_CLASSES = ["Domain", "Task", "DeploymentEnvironment", "AutonomyLevel", "RegulatoryContext"]
 
 
-def top_risk(answer: dict) -> str:
+def ranked_risks(answer: dict) -> list[str]:
     rs = sorted(enumerate(answer["risks"]), key=lambda x: (CONF_RANK[x[1]["confidence"]], x[0]))
-    return rs[0][1]["risk_id"] if rs else ""
+    return list(dict.fromkeys(r["risk_id"] for _, r in rs))
+
+
+def top_risk(answer: dict) -> str:
+    rs = ranked_risks(answer)
+    return rs[0] if rs else ""
+
+
+def risks_per_system(cfg: Config) -> int:
+    return max(1, int(cfg["group"].get("risks_per_system", 1)))
+
+
+def group_risks(cfg: Config, answer: dict) -> list[str]:
+    rs = ranked_risks(answer)
+    floor = CONF_RANK[cfg["group"].get("extra_risk_min_confidence", "low")]
+    conf = {}
+    for r in answer["risks"]:
+        conf[r["risk_id"]] = min(conf.get(r["risk_id"], 9), CONF_RANK[r["confidence"]])
+    return (rs[:1] + [r for r in rs[1:] if conf[r] <= floor])[:risks_per_system(cfg)]  # main risk always
 
 
 GROUP_LEVEL = ("PersonalData", "Agent", "Model", "Process", "Data")  # first match wins
@@ -350,7 +399,8 @@ def group_profiles(cfg: Config, vocab: Vocab | None = None) -> list[dict]:
 
     arch = defaultdict(list)
     for p in profiles:
-        arch[(top_risk(p["answer"]), shape(p["answer"]))].append(p["incident_id"])
+        for risk in group_risks(cfg, p["answer"]):  # one group per risk
+            arch[(risk, shape(p["answer"]))].append(p["incident_id"])
     rows = []
     for (risk, classes), ids in sorted(arch.items()):
         key = "m" + hashlib.sha256(f"{risk}|{classes}".encode()).hexdigest()[:10]
@@ -410,8 +460,12 @@ def group_profiles(cfg: Config, vocab: Vocab | None = None) -> list[dict]:
     return rows
 
 
-def level_block(g: dict, parent: dict | None) -> str:
+def level_block(g: dict, parent: dict | None, group_risk: bool = False) -> str:
     if level_of(g.get("motif_level")) == ARCH:
+        if group_risk:
+            return (f"Level: **architectural-context-based**. These incidents share one architecture and all report the "
+                    f"risk `{g['top_risk']}`. Write the motif of this architecture and this risk: `risk_id` is "
+                    f"`{g['top_risk']}` and `contexts` is an empty list.")
         return ("Level: **architectural-context-based**. These incidents share one architecture and the same top risk. "
                 "Write the motif of this architecture alone: `contexts` is an empty list.")
     cls, val = g["shared_context"].split("=", 1)
@@ -434,10 +488,12 @@ def level_block(g: dict, parent: dict | None) -> str:
     return "\n".join(lines)
 
 
-def level_check(g: dict, parent: dict | None, vocab: Vocab | None = None):
+def level_check(g: dict, parent: dict | None, vocab: Vocab | None = None, group_risk: bool = False):
     if level_of(g.get("motif_level")) == ARCH:
         return lambda d: ([f"an architectural-context-based motif requires no context (got {len(d['contexts'])})"]
-                          if d["contexts"] else [])
+                          if d["contexts"] else []) + (
+            [f"the risk of this motif must be {g['top_risk']}, the risk these incidents share (got {d['risk_id']})"]
+            if group_risk and d["risk_id"] != g["top_risk"] else [])
     cls, val = g["shared_context"].split("=", 1)
     allowed = (vocab.with_ancestors(val) if vocab else {val}) | {val}
     parent_risk = parent["answer"]["risk_id"] if parent else ""
@@ -454,19 +510,26 @@ def level_check(g: dict, parent: dict | None, vocab: Vocab | None = None):
 
 
 def match_check(cfg: Config, vocab: Vocab, g: dict, members: list[dict], train: list[dict], risks: dict):
-    from .check import detect
+    from .check import candidates, detect
     mc = cfg.get("motif_checks") or {}
     max_share, min_group = float(mc.get("max_match_share", 1)), float(mc.get("min_group_matched", 0))
     if max_share >= 1 and min_group <= 0:
         return lambda d: []
 
     def check(d: dict) -> list[str]:
-        hits = detect(vocab, train, [{"motif_key": g["motif_id"], "answer": d}], risks).get(g["motif_id"], set())
+        m = {"motif_key": g["motif_id"], "answer": d}
+        wide = len(candidates(vocab, train, [m])[g["motif_id"]]) > max_share * len(train)
+        pool = train if wide else members  # candidates bound the matches
+        limit = math.floor(max_share * len(train))
+        hits = detect(vocab, pool, [m], risks, limit if wide else None).get(g["motif_id"], set()) \
+            if wide or min_group > 0 else set()
         errors = []
-        if train and len(hits) > max_share * len(train):
-            errors.append(f"the motif matches {len(hits)} of {len(train)} incident profiles ({len(hits) / len(train):.0%}), "
-                          f"more than {max_share:.0%}: it is too generic. Use more specific element classes, or the "
+        if wide and len(hits) > limit:
+            errors.append(f"the motif matches more than {limit} of {len(train)} incident profiles "
+                          f"({max_share:.0%}): it is too generic. Use more specific element classes, or the "
                           "elements and flows that set these incidents apart from other AI systems")
+            if min_group > 0:  # stopped early, recheck members
+                hits = detect(vocab, members, [m], risks).get(g["motif_id"], set())
         ids = [p["incident_id"] for p in members]
         need = math.ceil(len(ids) * min_group)
         missed = [i for i in ids if i not in hits]
@@ -495,7 +558,7 @@ def profiles_block(profiles: list[dict]) -> str:
     return "\n".join(out)
 
 
-def plan_motifs(cfg: Config, vocab: Vocab, limit: int | None = None, done: dict | None = None):
+def plan_motifs(cfg: Config, vocab: Vocab, limit: int | None = None, done: dict | None = None, level: str | None = None):
     done = done if done is not None else {}
     for m in accepted_mod.load(cfg, vocab, {}):
         if not m["deprecated"]:
@@ -506,11 +569,13 @@ def plan_motifs(cfg: Config, vocab: Vocab, limit: int | None = None, done: dict 
     base = json.loads(cfg.path("schema_motif").read_text(encoding="utf-8"))
     common = {"ontology_block": vocab.onto.render(), "element_classes_block": vocab.element_classes_block(),
               "context_values_block": vocab.context_values_block(), "max_elements": cfg["profile"]["max_elements"]}
-    n = 0
+    n, group_risk = 0, risks_per_system(cfg) > 1
     for g in groups:
         if limit is not None and n >= limit:
             break
         if g.get("sent_to_llm", "yes") != "yes":
+            continue
+        if level and level_of(g.get("motif_level")) != level:
             continue
         members = [profiles[i] for i in g["incidents"].split() if i in profiles][: cfg["group"]["max_profiles_per_call"]]
         if not members:
@@ -524,7 +589,7 @@ def plan_motifs(cfg: Config, vocab: Vocab, limit: int | None = None, done: dict 
         parent = done.get(g.get("architectural_motif_id") or g.get("general_motif_id") or "")
         system, user = render(cfg.path("prompt_abstract"), {**common, "risks_block": risks_block(cand, risks),
                                                             "profiles_block": profiles_block(members),
-                                                            "level_block": level_block(g, parent)})
+                                                            "level_block": level_block(g, parent, group_risk)})
         schema = fill_schema(base, element_classes=vocab.element_classes, context_classes=vocab.context_classes,
                              existing_ids=vocab.existing_ids(), value_ids=vocab.value_ids(), risk_ids=cand,
                              support_ids=[p["incident_id"] for p in members],
@@ -540,13 +605,22 @@ def run_motifs(cfg: Config, provider: Provider, vocab: Vocab, limit: int | None 
     invalid.unlink(missing_ok=True)
     held, risks = test_ids(cfg), load_risks(cfg)
     train = [p for p in read_jsonl(out_file(cfg, "profiles.jsonl")) if p["incident_id"] not in held]
-    for g, members, parent, system, user, schema in plan_motifs(cfg, vocab, limit, done):
-        lc, mc = level_check(g, parent, vocab), match_check(cfg, vocab, g, members, train, risks)
+    def one(item):
+        g, members, parent, system, user, schema = item
+        lc = level_check(g, parent, vocab, risks_per_system(cfg) > 1)
+        mc = match_check(cfg, vocab, g, members, train, risks)
         extra = lambda d: lc(d) or mc(d)
-        data, entry, lrow = call(scfg, provider, cache, system, user, schema,
-                                 lambda d: check_structure(d, vocab, "manifests_at") +
-                                 ([] if d["manifests_at"] else ["manifests_at is empty"]) + extra(d),
-                                 g["motif_id"], log, invalid, normalise=lambda d: drop_superclasses(d, vocab))
+        return call(scfg, provider, cache, system, user, schema,
+                    lambda d: check_structure(d, vocab, "manifests_at") +
+                    ([] if d["manifests_at"] else ["manifests_at is empty"]) + extra(d),
+                    g["motif_id"], log, invalid, normalise=lambda d: drop_superclasses(d, vocab))
+
+    workers = max(1, int(cfg.get("abstract_concurrency") or 1))
+    if workers == 1:  # parents first, as before
+        done_items = ((item, one(item)) for item in plan_motifs(cfg, vocab, limit, done))
+    else:
+        done_items = _parallel_levels(cfg, vocab, limit, done, one, workers)
+    for (g, members, parent, system, user, schema), (data, entry, lrow) in done_items:
         logs.append(lrow)
         stats["cached" if lrow["answer_source"] == "cache" else "called"] += lrow["status"] == "ok"
         if data is None:
@@ -566,6 +640,18 @@ def run_motifs(cfg: Config, provider: Provider, vocab: Vocab, limit: int | None 
     write_csv(out_file(cfg, "motif_log.csv"), list(logs[0].keys()) if logs else ["id"], logs)
     stats["motifs"] = len(rows)
     return dict(stats)
+
+
+def _parallel_levels(cfg: Config, vocab: Vocab, limit, done: dict, one, workers: int):
+    """Architectural level before application level"""
+    left = limit
+    for lvl in (ARCH, APP):
+        items = list(plan_motifs(cfg, vocab, left, done, level=lvl))
+        if left is not None:
+            left -= len(items)
+        with ThreadPoolExecutor(workers) as ex:  # order kept
+            results = list(ex.map(one, items))
+        yield from zip(items, results)  # caller fills done
 
 
 # dry run and estimate

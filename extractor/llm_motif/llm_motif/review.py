@@ -18,7 +18,7 @@ SHEET_COLS = ["review_item", "motif_id", "version", "context_value", "motif_leve
               "description", "risk_id", "risk_name", "linked_to", "architecture", "architecture_with_labels", "required_contexts", "risk_appears_at",
               "risk_located_at_ids", "affected_stakeholders", "based_on_incidents", "number_of_incidents", "few_incidents",
               "quotes_found_in_text", "matches_own_incidents", "matches_other_incidents", "broader_motif_same_risk",
-              "previously_rejected", "proposed_change", "replaced_by", "llm_confidence", "llm_reasons",
+              "same_template_linked_risk", "previously_rejected", "proposed_change", "replaced_by", "llm_confidence", "llm_reasons",
               "llm_notes", "loaded_label_words", "reviewer", "decision", "review_note", "model", "model_version", "prompt_sha256", "run_date"]
 VALID = {"accept", "reject", ""}
 ADJ_COLS = ["review_item", "motif_id", "version", "context_value", "based_on_incidents", "name", "risk_id", "risk_name", "linked_to",
@@ -111,6 +111,7 @@ def export(cfg: Config, xlsx: bool = False, force: bool = False, reviewer: str |
             "matches_own_incidents": c.get("matches_own_incidents", ""),
             "matches_other_incidents": c.get("matches_other_incidents", ""),
             "broader_motif_same_risk": c.get("broader_motif_same_risk", ""),
+            "same_template_linked_risk": c.get("same_template_linked_risk", ""),
             "previously_rejected": accepted_mod.rejection_text(st),
             "proposed_change": "contested: " + _votes_text(st) if st.status == accepted_mod.CONTESTED else "",
             "llm_confidence": a["confidence"], "llm_reasons": _motif_reasons(a), "llm_notes": " | ".join(a["issues"]),

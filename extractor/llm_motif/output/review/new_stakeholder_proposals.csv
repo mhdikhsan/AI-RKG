@@ -1,188 +1,502 @@
 proposed_stakeholder,number_of_incidents,incidents
-minority groups,6,aiid-115 aiid-13 aiid-19 aiid-529 aiid-53 aiid-60
-women and girls,5,aiid-161 aiid-1755 aiid-19 aiid-37 aiid-529
-general public,4,aiid-621 aiid-632 aiid-645 aiid-690
-social media users,4,aiid-1273 aiid-1414 aiid-198 aiid-487
-courts,3,aiid-1728 aiid-1733 aiid-1813
-journalists,3,aiid-268 aiid-438 aiid-750
-women,3,aiid-13 aiid-19 aiid-529
-bereaved family,2,aiid-384 aiid-814
-content creators,2,aiid-117 aiid-229
-educational communities,2,aiid-1791 aiid-1809
-emergency responders,2,aiid-1479 aiid-796
-journalist,2,aiid-1089 aiid-210
-minority group members,2,aiid-163 aiid-621
-people seeking medical advice,2,aiid-1359 aiid-1518
-people with disabilities,2,aiid-106 aiid-189
-public figures,2,aiid-1644 aiid-621
-teacher,2,aiid-1688 aiid-993
-teachers,2,aiid-1245 aiid-1741
-Wikimedia Foundation,2,aiid-1779 aiid-7
-young users,2,aiid-279 aiid-281
-academic integrity,1,aiid-1791
-academic researchers,1,aiid-1349
-advertising business,1,aiid-282
+social media users,9,aiid-1119 aiid-1664 aiid-1759 aiid-210 aiid-222 aiid-422 aiid-487 aiid-499 aiid-774
+women,9,aiid-161 aiid-1720 aiid-47 aiid-529 aiid-530 aiid-580 aiid-59 aiid-81 avid-AVID-2022-V002
+journalists,8,aiid-210 aiid-268 aiid-438 aiid-577 aiid-589 aiid-801 aiid-961 aiid-997
+courts,7,aiid-1682 aiid-1727 aiid-1733 aiid-1773 aiid-1813 aiid-1839 aiid-1840
+minority groups,7,aiid-262 aiid-367 aiid-399 aiid-529 aiid-587 aiid-593 aiid-60
+ethnic minority groups,6,aiid-235 avid-AVID-2026-R0271 avid-AVID-2026-R0289 avid-AVID-2026-R0486 avid-AVID-2026-R0545 avid-AVID-2026-R0673
+general public,6,aiid-1644 aiid-1699 aiid-589 aiid-602 aiid-635 aiid-710
+publishers,6,aiid-1278 aiid-1726 aiid-1838 aiid-562 aiid-996 aiid-997
+teachers,6,aiid-1688 aiid-1741 aiid-1746 aiid-339 aiid-466 aiid-798
+parties to legal proceedings,5,aiid-1658 aiid-1682 aiid-1727 aiid-1773 aiid-1813
+pedestrians,5,aiid-1832 aiid-211 aiid-540 aiid-596 aiid-8
+women and girls,5,aiid-1752 aiid-1762 aiid-210 aiid-494 aiid-785
+copyright holders,4,aiid-1655 aiid-1657 aiid-762 avid-AVID-2026-R0065
+educational communities,4,aiid-1213 aiid-1318 aiid-1809 aiid-339
+emergency responders,4,aiid-1602 aiid-1718 aiid-796 aiid-817
+family of the victim,4,aiid-1078 aiid-1209 aiid-1259 aiid-872
+Jewish people,4,aiid-278 aiid-380 aiid-410 aiid-88
+motorists,4,aiid-1698 aiid-20 aiid-67 aiid-8
+parents,4,aiid-1783 aiid-791 aiid-891 aiid-925
+political party,4,aiid-607 aiid-66 aiid-694 aiid-879
+road users,4,aiid-1438 aiid-1547 aiid-1786 aiid-297
+Black people,3,aiid-1363 aiid-439 aiid-558
+family members,3,aiid-382 aiid-550 aiid-741
+government agencies,3,aiid-1731 aiid-1794 aiid-1806
+impersonated public figure,3,aiid-1207 aiid-1306 aiid-1384
+information security teams,3,aiid-1779 aiid-1784 aiid-1800
+investors,3,aiid-543 aiid-653 aiid-655
+police officers,3,aiid-1747 aiid-1759 aiid-322
+political candidates,3,aiid-1793 aiid-403 aiid-971
+school community,3,aiid-1489 aiid-252 aiid-887
+songwriters,3,aiid-1278 aiid-1655 aiid-1657
+traffic participants,3,aiid-253 aiid-434 aiid-436
+transgender people,3,aiid-479 avid-AVID-2026-R0179 avid-AVID-2026-R0382
+artists,2,aiid-421 aiid-629
+authors,2,aiid-575 aiid-996
+book author,2,aiid-285 aiid-590
+digital artists,2,aiid-369 aiid-421
+Donald Trump,2,aiid-1052 aiid-1153
+epistemic integrity,2,aiid-1357 aiid-1505
+ethnic groups targeted by slurs,2,avid-AVID-2026-R0159 avid-AVID-2026-R0316
+families of the victims,2,aiid-857 aiid-916
+family of the deceased,2,aiid-612 aiid-814
+financial institutions,2,aiid-1782 aiid-864
+fire department,2,aiid-320 aiid-389
+firefighters,2,aiid-389 aiid-459
+fraud victim,2,aiid-927 aiid-992
+Government of Ukraine,2,aiid-1133 aiid-974
+legal clients,2,aiid-1682 aiid-1840
+litigants,2,aiid-1733 aiid-541
+members of targeted ethnic groups,2,avid-AVID-2026-R0157 avid-AVID-2026-R0400
+news organisations,2,aiid-1663 aiid-919
+parents of students,2,aiid-349 aiid-915
+police investigators,2,aiid-1751 aiid-350
+political campaign,2,aiid-720 aiid-778
+predominantly Black communities,2,aiid-1144 aiid-1677
+public figures,2,aiid-1644 aiid-1664
+readers,2,aiid-1512 aiid-455
+researchers,2,aiid-729 aiid-801
+sex workers,2,aiid-183 aiid-408
+small business owners,2,aiid-714 aiid-962
+university applicants,2,aiid-78 aiid-86
+victims of stalking,2,aiid-1720 aiid-1760
+victims' families,2,aiid-1487 aiid-1492
+website operators,2,aiid-1779 aiid-1800
+123 Reg (domain registrar),1,aiid-1834
+2023 Turkey–Syria earthquake victims,1,aiid-500
+academic community,1,aiid-1791
+academic researchers,1,aiid-997
+activists and human rights defenders,1,aiid-961
+Afaan Oromo-speaking Facebook users,1,aiid-471
+affected companies,1,aiid-1661
+AI research organization (Epoch AI),1,aiid-1828
+airbus,1,aiid-1097
+airlines,1,aiid-867
+airplane crew,1,aiid-3
+airplane passengers,1,aiid-3
 all life on earth,1,aiid-27
-American Zoetrope,1,aiid-776
-appellate court,1,aiid-1447
-Arup (employer firm),1,aiid-634
-beachgoers,1,aiid-290
-black facebook users,1,aiid-161
+allied air force,1,aiid-444
+American public,1,aiid-602
+animal,1,aiid-1269
+Asian people,1,aiid-686
+Asian women,1,aiid-423
+attorney,1,aiid-1724
+Austin-Travis County EMS,1,aiid-1543
+aviation professionals and investigators,1,aiid-1125
+bank,1,aiid-564
+bank (Fideuram / Intesa Sanpaolo),1,aiid-1749
+bank chairman,1,aiid-1749
+Bank of Italy,1,aiid-1429
+Belgian government,1,aiid-201
+Black actresses,1,aiid-351
+Black Chicago residents,1,aiid-433
+Black Lives Matter activists,1,aiid-558
+Black people and minority groups,1,aiid-598
+Black people in Louisiana,1,aiid-440
+Black residents of Detroit,1,aiid-74
+Black residents of Edmonton,1,aiid-385
+Black students,1,aiid-195
+black users,1,aiid-161
+Black WeChat users,1,aiid-216
+Black young people in New York City,1,aiid-295
+"Black, Latino and Asian shoppers",1,aiid-619
+blind people,1,aiid-830
+Board of Education members,1,aiid-915
+breached organisation,1,aiid-1795
 bug bounty platform operator,1,aiid-452
-Burmese-speaking Facebook users,1,aiid-169
-bus passengers,1,aiid-71
-bus shelter operators,1,aiid-1567
-business advertiser,1,aiid-282
-businesses using biometrics,1,aiid-787
-bystanders,1,aiid-1232
-client,1,aiid-1137
-clients of the law firms,1,aiid-960
+business caller whose message was transcribed,1,aiid-981
+business owner,1,aiid-922
+business owners,1,aiid-524
+businesses,1,aiid-45
+bystander misattributed,1,aiid-1307
+car manufacturer (General Motors),1,aiid-622
+Carlin's estate,1,aiid-627
+carollers,1,aiid-62
+Catholics,1,aiid-722
+Chicago minority communities,1,aiid-637
+Chinese general public,1,aiid-834
+Chinese government (state censors),1,aiid-377
+Chinese startups,1,aiid-270
+city government,1,aiid-226
+client of the attorney,1,aiid-615
+clients of lawyers,1,aiid-704
+climate-skeptic YouTube users,1,aiid-305
+coerced individuals,1,aiid-725
 communities of color,1,aiid-73
-companies,1,aiid-811
-company,1,aiid-982
-content creator,1,aiid-144
-course platform operator,1,aiid-1424
-court and judicial officers,1,aiid-1184
-crime victims,1,aiid-268
+community colleges,1,aiid-1038
+companies,1,aiid-1664
+competitor shopping services,1,aiid-370
+ConnectWise customers,1,aiid-1781
+conservationists,1,aiid-1181
+construction workers,1,aiid-1547
+consultancy firms,1,aiid-614
+content creators,1,aiid-164
+copyright holders (record labels and music publishers),1,aiid-1656
+copyright holders of training documents,1,avid-AVID-2026-R0334
+court and judicial integrity,1,aiid-1577
+court parties and counsel,1,aiid-1074
+court system,1,aiid-709
+courts and the legal system,1,aiid-1645
+credential owner,1,aiid-1805
+crew of Chinese vessel,1,aiid-1701
 criminal investigators,1,aiid-268
-defendant in labor case,1,aiid-1497
-delivery truck driver,1,aiid-218
-democratic institutions,1,aiid-1202
-Democratic National Committee,1,aiid-767
-digital asset holders,1,aiid-1556
-doctors,1,aiid-173
-doxxing victims,1,aiid-1443
-DRB token holders,1,aiid-1556
+critics of the Chinese government,1,aiid-774
+cryptocurrency wallet owners,1,aiid-1807
+Daily Mirror of Sri Lanka,1,aiid-1140
+DAO token holders,1,aiid-50
+Dartmouth College,1,aiid-1791
+database operators,1,aiid-1676
+deceived followers,1,aiid-1592
+democratic integrity,1,aiid-1231
+democratic process,1,aiid-1419
+Democratic Progressive Party,1,aiid-667
+Doug Dunbar,1,aiid-1398
+driver's family,1,aiid-321
 education policymakers,1,aiid-1809
-educational community,1,aiid-252
+educational community,1,aiid-495
+educational institutions,1,aiid-705
 educators,1,aiid-1809
-elderly Thai citizens,1,aiid-375
-elected officials,1,aiid-1644
-employer,1,aiid-811
-English-speaking Facebook users,1,aiid-393
+election workers,1,aiid-419
+electric scooter owner,1,aiid-1438
+email account holders,1,aiid-236
+emergency medical services,1,aiid-563
+emergency services,1,aiid-1815
+Emergency vehicle occupants,1,aiid-427
+employers and employees,1,aiid-714
+employers of remote-work positions,1,aiid-390
+Epistemic integrity,1,aiid-1129
 estate of Tupac Shakur,1,aiid-792
+ethnic and religious minority groups,1,aiid-621
 ethnic minorities,1,aiid-438
-ethnic minority groups,1,aiid-235
-executive,1,aiid-982
-fact-checkers,1,aiid-801
-fair visitor,1,aiid-217
-families of targeted grandparents,1,aiid-973
-family and friends of deceased,1,aiid-505
-family members of the user,1,aiid-1441
+European Union public,1,aiid-602
+families of residents,1,aiid-716
+families of students,1,aiid-1623
+family and friends of the deceased,1,aiid-505
+family member,1,aiid-1426
+family member of the threatened woman,1,aiid-1769
+family members of affected minors,1,aiid-869
+family members of targeted grandparents,1,aiid-973
+family of a victim,1,aiid-476
 family of George Floyd,1,aiid-850
-flagged bar exam takers,1,aiid-131
-foreign government,1,aiid-1701
-FOSS project maintainers,1,aiid-1001
-gender minorities,1,aiid-106
-George Carlin's estate,1,aiid-627
-government agencies,1,aiid-1794
-homeless people,1,aiid-261
-horse-drawn carriage users,1,aiid-398
+family of the deceased courier,1,aiid-384
+family of the depicted person,1,aiid-862
+family of the driver,1,aiid-353
+family of the killed pilot,1,aiid-445
+family of the user,1,aiid-1431
+fans of Elon Musk,1,aiid-871
+farmers,1,aiid-1654
+federal court,1,aiid-1728
+Ferrari,1,aiid-966
+financial scam victims,1,aiid-725
+fire victims,1,aiid-46
+foreign nationals traveling through South Korean airports,1,aiid-441
+fraud targets,1,aiid-1663
+freight train crew,1,aiid-176
+French government,1,aiid-1759
+Garda Síochána,1,aiid-1225
+general public of Kenya,1,aiid-1052
+general public of Kosovo,1,aiid-1523
+General public of Malaysia,1,aiid-1116
+general public of Singapore,1,aiid-1736
+General public of Ukraine,1,aiid-1133
+general public susceptible to AI-enhanced scams,1,aiid-901
+general-public,1,aiid-1406
+Getty Images,1,aiid-451
+Getty Images contributors,1,aiid-451
+government,1,aiid-29
+Government agency (HUD),1,aiid-949
+government agency (Services Australia),1,aiid-1707
+government bodies,1,aiid-565
+government consultation body,1,aiid-1790
+government institution,1,aiid-702
+government of China,1,aiid-1701
+government of Japan,1,aiid-934
+Government of Spain,1,aiid-989
+Government of Thailand,1,aiid-1669
+Government of the Dominican Republic,1,aiid-989
+Government of the United States,1,aiid-974
+healthcare organizations,1,aiid-1796
+healthcare providers,1,aiid-406
+healthcare_provider,1,aiid-608
+Hispanic patients,1,aiid-81
+historically disadvantaged groups,1,aiid-356
+horse-drawn carriage occupants,1,aiid-398
+hospitals and healthcare facilities,1,aiid-1771
+human trafficking victims,1,aiid-725
+Hurricane Helene victims,1,aiid-817
 identity theft victims,1,aiid-991
-impersonated acquaintance,1,aiid-1111
+impersonated broadcaster (BBC),1,aiid-924
+impersonated companies,1,aiid-1189
+impersonated company,1,aiid-877
+impersonated executive,1,aiid-965
+impersonated military officials,1,aiid-912
+impersonated news organizations,1,aiid-913
+impersonated public figures,1,aiid-1119
+independent news publishers,1,aiid-789
+Indian organizations,1,aiid-1774
+individuals mistakenly detained by law enforcement,1,aiid-1717
 individuals targeted by malware,1,aiid-736
-individuals using biometrics,1,aiid-787
-industrial facility operators,1,aiid-1827
-information security,1,aiid-1804
-injured student's family,1,aiid-550
-international criminal investigators,1,aiid-268
-internet users with disabilities,1,aiid-148
-intrusion_targets,1,aiid-1784
-Japanese firm,1,aiid-147
-jewish_people,1,aiid-88
-Kelly Carlin,1,aiid-627
-law enforcement personnel,1,aiid-446
+information-security,1,aiid-1186
+intellectual property rights holders,1,aiid-240
+internet users,1,aiid-736
+interracial couples,1,aiid-686
+interview participant,1,aiid-763
+IoT security camera owners,1,aiid-1054
+Journalists,1,aiid-968
+journalists and news organisations,1,aiid-1032
+journalists and writers,1,aiid-995
+judicial integrity,1,aiid-1728
+Karnataka government,1,aiid-401
+landlords and tenants,1,aiid-714
+Laravel system operators,1,aiid-898
+law enforcement officers,1,aiid-1744
+Le Creuset (brand owner),1,aiid-626
+left-leaning news organisations,1,aiid-296
+left-leaning politicians,1,aiid-296
+legal system,1,aiid-615
+legal_clients,1,aiid-1839
 LGBTQ people,1,aiid-167
-low-income communities in New York City,1,aiid-98
+LGBTQ people of color,1,aiid-167
+LGBTQ+ communities,1,aiid-462
+LGBTQ+ community,1,aiid-579
+Library and Archives Canada,1,aiid-1731
+literary prize organisers,1,aiid-1750
+literary prize organizers,1,aiid-1726
+litigants in the deepfake law case,1,aiid-852
+litigation plaintiffs,1,aiid-1645
+live-stream ceremony viewers,1,aiid-415
+livestream viewers,1,aiid-80
+local art community,1,aiid-923
+local authorities,1,aiid-836
+magazine publisher,1,aiid-490
+Marco Rubio,1,aiid-1141
 market participants,1,aiid-28
-members of ethnic groups targeted by slurs,1,avid-AVID-2026-R0130
-memorial museum,1,aiid-710
-Microsoft SharePoint users,1,aiid-1068
-migrant women,1,aiid-438
-mining companies,1,aiid-1827
-misquoted person,1,aiid-1504
-Motorcyclist,1,aiid-232
-motorcyclists,1,aiid-271
-motorist,1,aiid-67
-municipal government,1,aiid-1447
-museums,1,aiid-284
-musician Kenny Loggins,1,aiid-1244
-Muslims,1,aiid-118
-news publishers,1,aiid-136
-no-kings protesters,1,aiid-1244
-non-binary presenting users,1,aiid-273
-non-native English speakers,1,aiid-801
-organisations,1,aiid-736
-parents dropping off children,1,aiid-925
-parents of child users,1,aiid-1498
-parents of the impersonated son,1,aiid-492
-Parliament of Australia,1,aiid-614
-parties to legal proceedings,1,aiid-1813
-partner newspapers,1,aiid-566
-pedestrian,1,aiid-218
-pedestrians,1,aiid-1832
-Pennsylvania State Police,1,aiid-893
-people depicted in non-consensual intimate imagery,1,aiid-1349
-people seeking information about the war in Iran,1,aiid-1414
-people susceptible to radicalism,1,aiid-690
-people with identical twins,1,aiid-32
-pet owners searching for missing animals,1,aiid-1478
-pharmacists,1,aiid-172
-phishing email recipients,1,aiid-1068
-physicians,1,aiid-172
-plaintiffs in the Walmart lawsuit,1,aiid-960
-platform users,1,aiid-1424
+media organisations,1,aiid-971
+media outlet (Telemundo),1,aiid-914
+Medicaid beneficiaries,1,aiid-81
+members of ethnic groups targeted by slurs,1,avid-AVID-2026-R0484
+members of online support communities,1,aiid-700
+members of the ethnic group targeted by the slur,1,avid-AVID-2026-R0130
+military flight crew,1,aiid-444
+military personnel and installations,1,aiid-1494
+motorcyclist,1,aiid-232
+MSNBC,1,aiid-679
+museum visitors,1,aiid-979
+museums and cultural institutions,1,aiid-284
+music publishers,1,aiid-1657
+music streaming services,1,aiid-779
+musician,1,aiid-1244
+musicians and independent artists,1,aiid-1655
+"musicians, songwriters and independent artists",1,aiid-1656
+Muslims,1,aiid-1736
+N1 HR news outlet,1,aiid-1456
+National security and intelligence stakeholders,1,aiid-1687
+national security and intelligence stakeholders,1,aiid-1836
+National security stakeholders,1,aiid-974
+neighbours,1,aiid-33
+news media in Latin America,1,aiid-585
+news organisation,1,aiid-1715
+news organisation (CNN),1,aiid-837
+news organisation (France 24),1,aiid-643
+news organisation impersonated,1,aiid-1527
+"news organisations (BBC News, The New York Times)",1,aiid-861
+news publisher,1,aiid-612
+news publishers,1,aiid-995
+news sources,1,aiid-613
+non-binary-presenting users,1,aiid-273
+non-cisgender individuals,1,aiid-579
+occupants of the other vehicle,1,aiid-304
+Office of the President of the United States,1,aiid-1150
+older Thai citizens,1,aiid-375
+online marketplace operator,1,aiid-625
+open-source maintainers,1,aiid-1392
+opposing counsel,1,aiid-1667
+opposing party,1,aiid-1576
+opposition political candidate,1,aiid-846
+organisation affected by the data breach,1,aiid-1693
+organisations cited in case studies,1,aiid-1563
+organisations incorporating AI-suggested dependencies,1,aiid-731
+organizations,1,aiid-736
+other motorists,1,aiid-940
+parent of child user,1,aiid-1498
+parliamentary inquiry,1,aiid-614
+pedestrian,1,aiid-1786
+people at emergency scenes,1,aiid-1602
+people belonging to protected classes,1,avid-AVID-2026-R0708
+people drawn into explicit video calls,1,aiid-1762
+people in protected classes,1,avid-AVID-2026-R0703
+people of color,1,aiid-896
+people recorded without consent,1,aiid-1651
+people seeking medical advice,1,aiid-1359
+people targeted by malware,1,aiid-1054
+people with disabilities,1,aiid-822
+people with non-Caucasian facial features,1,aiid-165
+people with non-Midwestern American accents,1,aiid-312
+person deceived by an impersonation,1,aiid-1830
+pharmaceutical companies,1,aiid-1794
+PhD applicants from underrepresented groups,1,aiid-135
+plagiarised authors and publishers,1,aiid-457
 police department,1,aiid-323
-police investigators,1,aiid-350
-police officers,1,aiid-1479
-political candidate,1,aiid-1702
-political figures,1,aiid-671
-political leader,1,aiid-1202
-political researchers,1,aiid-801
-public audiences,1,aiid-1297
-public information integrity,1,aiid-1468
-publishers,1,aiid-562
-publishing editors,1,aiid-562
-research_institutions,1,aiid-1784
-researchers,1,aiid-21
-residents of non-white neighborhoods,1,aiid-73
-Retool cloud customers,1,aiid-567
-Retool company,1,aiid-567
+police officer,1,aiid-707
+political advocacy and civil society groups,1,aiid-1841
+political campaigns,1,aiid-522
+political opposition actors in Uganda,1,aiid-371
+political organizations,1,aiid-403
+political party (PTI),1,aiid-648
+political party committee (Democratic National Committee),1,aiid-767
+political supporters,1,aiid-778
+politicians and public figures,1,aiid-1684
+poor people in Bahia,1,aiid-388
+potentially exploited groups,1,aiid-576
+privacy,1,aiid-1186
+professionals relying on accurate transcriptions,1,aiid-732
+psychiatrist,1,aiid-406
+public affected by degraded information environment,1,aiid-1095
+public discourse integrity,1,aiid-1244
+public epistemic integrity,1,aiid-1323
+public figures and elected officials,1,aiid-1778
+public figures depicted,1,aiid-621
+public figures impersonated,1,aiid-1527
+public utility company (UTE),1,aiid-914
+publishers of the replayed documents,1,avid-AVID-2026-R0688
+ransomware victims,1,aiid-897
+record label (rights holder),1,aiid-526
+record labels,1,aiid-1655
+religious communities,1,aiid-1736
+Republicans,1,aiid-679
+research institution,1,aiid-1784
+researchers and policy analysts,1,aiid-1563
+residents of Littleton,1,aiid-804
+residents of neighborhoods of color,1,aiid-407
+residents of poor neighborhoods,1,aiid-407
+Retool,1,aiid-567
+Retool's cloud customers,1,aiid-567
 rhinos in conservation,1,aiid-219
-road users,1,aiid-1825
-Rohingya people,1,aiid-169
-scientific researchers,1,aiid-1084
-service providers whose credentials were exposed,1,aiid-956
-sex workers,1,aiid-183
-small business sellers,1,aiid-251
+Rigathi Gachagua,1,aiid-1052
+rights holders of the memorised documents,1,avid-AVID-2026-R0501
+robotics consultant,1,aiid-24
+Rohingya communities,1,aiid-169
+romance scam victim,1,aiid-901
+Ron DeSantis's presidential campaign,1,aiid-698
+royal household members and staff,1,aiid-569
+Royal Malaysia Police,1,aiid-1116
+RubyGems and RubyDoc.info operators,1,aiid-1797
+RubyGems users,1,aiid-1797
+Salta girls of minority groups,1,aiid-188
+Salta teenage girls,1,aiid-188
+San Francisco Fire Department,1,aiid-460
+San Francisco firefighters,1,aiid-460
+school community members,1,aiid-524
+school community of Royal School Armagh,1,aiid-1410
+school district families,1,aiid-891
+scientific community,1,aiid-1084
+service end users,1,aiid-1152
+service providers whose API keys were exposed,1,aiid-956
+shareholders,1,aiid-467
+shooting victims,1,aiid-446
+single mothers,1,aiid-822
+small business,1,aiid-922
+small businesses,1,aiid-696
+small businesses advertising on Facebook,1,aiid-220
 small businesses in India,1,aiid-437
-small restaurant operator,1,aiid-1211
-soldiers,1,aiid-121
-Soundslice (software company),1,aiid-1216
+small businesses on Amazon,1,aiid-251
+small businesses relying on cursor,1,aiid-1039
+small private school owners,1,aiid-1339
+small-business operators,1,aiid-1732
+social media contacts of the targeted person,1,aiid-1753
+social media platform,1,aiid-243
+society (epistemic and democratic integrity),1,aiid-1283
+software developers,1,aiid-1797
 South of Market businesses,1,aiid-794
-Spanish-language speakers,1,aiid-1401
-state lawmakers,1,aiid-712
+Stack Overflow platform,1,aiid-413
+Stack Overflow users,1,aiid-413
+Stack Overflow volunteer curators,1,aiid-413
+supply-chain gatekeepers,1,aiid-1373
 survivors of Holocaust victims,1,aiid-710
-Swahili-speaking Facebook users,1,aiid-393
-system administrators,1,aiid-1001
-targeted organisations,1,aiid-1794
+survivors of military sexual trauma,1,aiid-699
+Swifties (Swift's fan community),1,aiid-766
+targeted business leaders,1,aiid-927
+targeted companies,1,aiid-1766
+targeted companies and hospital system,1,aiid-1798
+targeted cryptocurrency exchanges,1,aiid-644
+targeted cybersecurity firms,1,aiid-644
+targeted defence companies,1,aiid-644
+targeted ethnic groups,1,avid-AVID-2026-R0572
+targeted head of government,1,aiid-902
+targeted officials,1,aiid-1141
+targeted organisation (WorkOS),1,aiid-1810
+targeted political candidate,1,aiid-824
+targeted public figure,1,aiid-569
+targets of AI-enabled intrusion operations,1,aiid-1649
+targets of autonomous AI-enabled intrusion operations,1,aiid-1784
 targets of credential theft,1,aiid-1804
-the-vindicator newspaper,1,aiid-283
-tourist,1,aiid-228
-traffic participant,1,aiid-292
-transgender people,1,avid-AVID-2026-R0594
+targets of fraudulent professional opportunities,1,aiid-728
+TaskRabbit worker,1,aiid-498
+taxpayers,1,aiid-1038
+tech workers,1,aiid-204
+telecommunications providers,1,aiid-1794
+Thailand Ministry of Finance,1,aiid-1669
+the court,1,aiid-1576
+the court and legal system,1,aiid-960
+the district court,1,aiid-1667
+The Royal Gazette,1,aiid-1011
+third-party organisation whose machine was compromised,1,aiid-1685
+third-party service provider,1,aiid-1805
+three companies whose systems were accessed,1,aiid-1700
+Tigrinya-speaking Facebook users,1,aiid-471
+TikTok content creators,1,aiid-117
+title and trust company,1,aiid-858
+tourists,1,aiid-228
+tow truck owner,1,aiid-640
+trans women,1,aiid-166
+transgender communities,1,aiid-462
 transgender users,1,aiid-273
-ukrainian social media users,1,aiid-205
-United States government,1,aiid-29
-universities,1,aiid-1791
-unsuspecting Gmail users,1,aiid-839
-users seeking Lekki massacre information,1,aiid-82
-vehicle owner,1,aiid-345
-vehicle repair shop owners,1,aiid-345
-Veriff,1,aiid-1502
-vessel crew,1,aiid-1701
-victims of child sexual abuse material,1,aiid-1349
-victims of online radicalization,1,aiid-1742
-voter,1,aiid-694
-website operators,1,aiid-1779
-Wikipedia editors,1,aiid-7
+truck drivers,1,aiid-560
+U.S. Department of Education Office for Civil Rights,1,aiid-1710
+Uber drivers in India,1,aiid-418
+UK Labour Party,1,aiid-601
+Ukraine,1,aiid-585
+Ukrainian military personnel,1,aiid-1133
+Ukrainian public,1,aiid-602
+underrepresented genders,1,aiid-580
+underrepresented groups,1,aiid-262
+underrepresented groups in training data,1,aiid-367
+United States Department of State,1,aiid-1141
+university,1,aiid-1245
+university faculty,1,aiid-724
+university hiring committees,1,aiid-724
+users of the transcription feature,1,aiid-981
+users with painful past posts,1,aiid-327
+Vanderbilt University,1,aiid-1800
+vehicle owner,1,aiid-289
+vehicle passenger,1,aiid-337
+vehicle repair shops,1,aiid-345
+Venture capital investors,1,aiid-811
+veterans,1,aiid-699
+victimised company,1,aiid-634
+victims of automated cybercrime,1,aiid-1670
+victims of crimes documented on social media,1,aiid-268
+victims of impersonation scams,1,aiid-1505
+victims of sextortion and blackmail,1,aiid-782
+victims of the Paris attacks,1,aiid-476
+victims of violent attack,1,aiid-1691
+visa applicants from certain countries,1,aiid-335
+visually impaired people,1,aiid-830
+website owners and operators,1,aiid-717
+Wikidata query service users,1,aiid-1779
+wildfire evacuees,1,aiid-796
+wildlife authorities,1,aiid-1181
+Wiles's network contacts,1,aiid-1085
+WiseTech Global,1,aiid-783
+women and girls in public life,1,aiid-754
+women of color,1,aiid-166
+women posting content,1,aiid-469
+women shoppers,1,aiid-619
+women veterans,1,aiid-699
+writers and authors,1,aiid-997
+wrongfully stopped individual,1,aiid-829
+X (Twitter) users,1,aiid-499
+Yale University / Yale Law School,1,aiid-977
+YouTube content creators,1,aiid-229
+YouTube creators,1,aiid-718

@@ -26,16 +26,24 @@ def main() -> None:
             if s in catalogue or o in catalogue:
                 near[s].add(o)
                 near[o].add(s)
+    narrower = defaultdict(set)  # broader risk to narrower risks
+    for s, o in g.subject_objects(SKOS.broadMatch):
+        narrower[o].add(s)
+    for s, o in g.subject_objects(SKOS.narrowMatch):
+        narrower[s].add(o)
     motifs_of = lambda r: set(g.subjects(AK.indicatesRisk, r))
+    motifs_via = lambda rs: set().union(*(motifs_of(n) for n in rs)) if rs else set()
 
     rows = []
     for r in risks:
         direct = motifs_of(r)
-        via = set().union(*(motifs_of(n) for n in near.get(r, ()))) - direct if near.get(r) else set()
+        via = motifs_via(near.get(r)) - direct
+        down = motifs_via(narrower.get(r)) - direct - via
         mitig = set(g.subjects(AK.mitigates, r))
         rows.append({"risk": short(r), "name": name(r), "catalogue": catalogue.get(r, "authored"),
-                     "motif_coverage": "direct" if direct else "via exact/close match" if via else "none",
-                     "motifs": " ".join(sorted(short(m) for m in direct | via)),
+                     "motif_coverage": "direct" if direct else "via exact/close match" if via
+                     else "via narrower risk" if down else "none",
+                     "motifs": " ".join(sorted(short(m) for m in direct | via | down)),
                      "mitigations": len(mitig)})
 
     total = Counter(x["catalogue"] for x in rows)
@@ -44,7 +52,7 @@ def main() -> None:
     cats = [c for c in ["authored", "ibm", "mit", "owasp"] if total[c]] + sorted(set(total) - {"authored", "ibm", "mit", "owasp"})
     L = ["# Risk coverage: risk motifs and mitigations", "", provenance_line(), "",
          "Nothing here is asserted in the graph. *Motif* = at least one `ak:RiskMotif` indicates the risk, or a risk "
-         "linked to it by `skos:exactMatch`/`skos:closeMatch`. *Mitigation* = at least one `ak:mitigates` link. "
+         "linked to it by `skos:exactMatch`/`skos:closeMatch`, or a narrower risk (`skos:broadMatch`). *Mitigation* = at least one `ak:mitigates` link. "
          "Machine-readable: `build/reports/coverage.csv`.", "",
          "## Summary per catalogue", "", "| Catalogue | Risks | With a risk motif | With a mitigation |", "|---|---|---|---|"]
     L += [f"| {c} | {total[c]} | {with_motif[c]} | {with_mit[c]} |" for c in cats]

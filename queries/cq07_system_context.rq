@@ -3,11 +3,11 @@ PREFIX ak: <http://example.org/airkg#>
 
 SELECT ?system ?workflow ?property ?value ?valueName
 WHERE {
-  VALUES ?property { ak:hasDomain ak:hasTask ak:hasDeploymentEnvironment ak:hasAutonomyLevel
-                     ak:hasLifecycleStage ak:hasRegulatoryContext }
   ?system a ak:AISystem ;
           ak:hasWorkflow ?workflow .
   { ?system ?property ?value } UNION { ?workflow ?property ?value }
+  VALUES ?property { ak:hasDomain ak:hasTask ak:hasDeploymentEnvironment ak:hasAutonomyLevel
+                     ak:hasLifecycleStage ak:hasRegulatoryContext }
   OPTIONAL { ?value ak:name ?valueName }
 }
 ORDER BY ?system ?property ?value

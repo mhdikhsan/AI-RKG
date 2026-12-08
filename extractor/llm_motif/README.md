@@ -47,6 +47,7 @@ Options:
 - `provider`: `anthropic` or `openai` (OpenAI or any OpenAI-compatible server). Settings in the `openai:` block; SDK: `pip install -e "extractor/llm_mitigation[openai]"`.
 - `--per-source SOURCE=N`: `aiid`, `avid`, `aiid-gmf`, `aiid-nogmf`; seeded random sample with `scope.sample: random`.
 - `concurrency`: parallel profile calls (abstract stays sequential).
+- `shortlist.mode`: `hybrid` (all risk names, descriptions for the TF-IDF top `k_risks`), `top_k` or `all`; `shortlist.scorer`: `tfidf` or `bm25`. Ranking per record in `output/profiles/shortlists.csv`.
 - `--replay`: cache only, stops at the first miss (no key, no cost).
 - `estimate --stage S`, `run --dry-run`, `review-status`, `export-systems`.
 
