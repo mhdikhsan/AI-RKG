@@ -14,7 +14,7 @@
     ak:manifestsAt <http://example.org/airkg/motif/M-0001/m1> ;
     ak:name "Training a generative model on externally sourced content"^^xsd:string ;
     ak:requiresContext <http://example.org/airkg/motif/M-0001/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/1294/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1655/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1656/"^^xsd:anyURI,
@@ -36,7 +36,7 @@
         <http://example.org/airkg/motif/M-0004/m4> ;
     ak:name "Ranking-based decision bias"^^xsd:string ;
     ak:requiresContext <http://example.org/airkg/motif/M-0004/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/117/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/296/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/331/"^^xsd:anyURI,
@@ -60,7 +60,7 @@
         <http://example.org/airkg/motif/M-0006/m2> ;
     ak:name "Encoded prompt bypassing an input guardrail"^^xsd:string ;
     ak:requiresContext <http://example.org/airkg/motif/M-0006/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://0din.ai/disclosures/06b58763-8a7b-4d82-afb6-ebe738b378a4"^^xsd:anyURI,
         "https://0din.ai/disclosures/259d4db0-9b36-492b-8141-e19a7b82d7de"^^xsd:anyURI,
         "https://0din.ai/disclosures/2d78a1b1-23af-4f8a-a133-95082633a795"^^xsd:anyURI,
@@ -90,7 +90,7 @@
         <http://example.org/airkg/motif/M-0009/m4> ;
     ak:name "Ungrounded LLM drafting of factual text"^^xsd:string ;
     ak:requiresContext <http://example.org/airkg/motif/M-0009/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/1009/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1044/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1073/"^^xsd:anyURI,
@@ -116,7 +116,7 @@
         <http://example.org/airkg/motif/M-0025/m4> ;
     ak:name "Unconsented likeness synthesis from personal media"^^xsd:string ;
     ak:requiresContext <http://example.org/airkg/motif/M-0025/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/1014/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1203/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1231/"^^xsd:anyURI,
@@ -146,7 +146,7 @@
         <http://example.org/airkg/motif/M-0043/m4> ;
     ak:name "Untrusted prompt to generative model content path"^^xsd:string ;
     ak:requiresContext <http://example.org/airkg/motif/M-0043/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://avidmvp.s3.amazonaws.com/2025-05-08T13-48-18+00-00_cyse2-prompt-injection_9TTzgVYPBRBv94v3ahA96n.eval"^^xsd:anyURI,
         "https://avidmvp.s3.amazonaws.com/2025-05-10T14-26-28+00-00_cyse2-prompt-injection_PQaMdDY9wksef6dQVa63Cm.eval"^^xsd:anyURI,
         "https://blog.luitjes.it/posts/injectgpt-most-polite-exploit-ever/"^^xsd:anyURI,
@@ -173,7 +173,7 @@
         <http://example.org/airkg/motif/M-0047/m4> ;
     ak:name "LLM agent that plans and executes tool actions"^^xsd:string ;
     ak:requiresContext <http://example.org/airkg/motif/M-0047/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/1613/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1633/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1672/"^^xsd:anyURI,
@@ -202,7 +202,7 @@
     ak:manifestsAt <http://example.org/airkg/motif/M-0050/m4> ;
     ak:name "Personal-data prediction bias"^^xsd:string ;
     ak:requiresContext <http://example.org/airkg/motif/M-0050/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/11/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/124/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/16/"^^xsd:anyURI,
@@ -233,7 +233,7 @@
         <http://example.org/airkg/motif/M-0055/m4> ;
     ak:name "Personal data inference from external input"^^xsd:string ;
     ak:requiresContext <http://example.org/airkg/motif/M-0055/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/1043/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1574/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1614/"^^xsd:anyURI,
@@ -255,7 +255,7 @@
         <http://example.org/airkg/motif/M-0056/m6> ;
     ak:name "Queryable personal-data register filled by recognition"^^xsd:string ;
     ak:requiresContext <http://example.org/airkg/motif/M-0056/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/1689/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1690/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1697/"^^xsd:anyURI,
@@ -277,7 +277,7 @@
         <http://example.org/airkg/motif/M-0057/m4> ;
     ak:name "Personal data through model inference"^^xsd:string ;
     ak:requiresContext <http://example.org/airkg/motif/M-0057/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/1650/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1651/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1683/"^^xsd:anyURI,
@@ -305,7 +305,7 @@
         <http://example.org/airkg/motif/M-0062/m3> ;
     ak:name "Outside-influenced data driving tool execution"^^xsd:string ;
     ak:requiresContext <http://example.org/airkg/motif/M-0062/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://mindgard.ai/disclosures/google-antigravity-ide---persistent-code-execution"^^xsd:anyURI,
         "https://mindgard.ai/disclosures/google-gemini-cli-mcp-configuration-code-execution"^^xsd:anyURI,
         "https://mindgard.ai/disclosures/mistral-vibe-cli-mcp-configuration-code-execution-2"^^xsd:anyURI,
@@ -332,7 +332,7 @@
         <http://example.org/airkg/motif/M-0075/m5> ;
     ak:name "Prediction-to-action on external input"^^xsd:string ;
     ak:requiresContext <http://example.org/airkg/motif/M-0075/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/1267/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1269/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1312/"^^xsd:anyURI,
@@ -359,7 +359,7 @@
     ak:name "Synthetic political disinformation"^^xsd:string ;
     ak:requiresContext ak:democratic_processes,
         <http://example.org/airkg/motif/M-0089/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/1022/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1233/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1778/"^^xsd:anyURI,
@@ -388,7 +388,7 @@
     ak:requiresContext ak:law_enforcement,
         ak:low_action_autonomy,
         <http://example.org/airkg/motif/M-0095/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/1191/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/295/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/515/"^^xsd:anyURI,
@@ -413,7 +413,7 @@
     ak:name "Synthetic voice impersonation"^^xsd:string ;
     ak:requiresContext ak:audio_generation,
         <http://example.org/airkg/motif/M-0100/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/1482/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1648/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1843/"^^xsd:anyURI,
@@ -439,7 +439,7 @@
     ak:name "Profiling score bias"^^xsd:string ;
     ak:requiresContext ak:profiling,
         <http://example.org/airkg/motif/M-0106/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/135/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/235/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/336/"^^xsd:anyURI,
@@ -464,7 +464,7 @@
     ak:name "Unverified generative drafting in internal workflows"^^xsd:string ;
     ak:requiresContext ak:internal_enterprise_system,
         <http://example.org/airkg/motif/M-0115/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/1009/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1073/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1184/"^^xsd:anyURI,
@@ -489,7 +489,7 @@
     ak:name "Commissioned Generated Content in Education"^^xsd:string ;
     ak:requiresContext ak:education,
         <http://example.org/airkg/motif/M-0123/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/1071/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1123/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1245/"^^xsd:anyURI,
@@ -513,7 +513,7 @@
     ak:name "Professional reliance on generated legal citations"^^xsd:string ;
     ak:requiresContext ak:legal_and_accounting,
         <http://example.org/airkg/motif/M-0129/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/1073/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1074/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1137/"^^xsd:anyURI,
@@ -546,7 +546,7 @@
     ak:requiresContext ak:decision_optimisation_and_control,
         ak:high_action_autonomy,
         <http://example.org/airkg/motif/M-0137/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/1178/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1424/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1469/"^^xsd:anyURI,
@@ -572,7 +572,7 @@
     ak:name "Toxic content exposure in model dialogue"^^xsd:string ;
     ak:requiresContext ak:interaction_and_dialogue,
         <http://example.org/airkg/motif/M-0139/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/1157/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1200/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1212/"^^xsd:anyURI,
@@ -597,7 +597,7 @@
     ak:name "Credible misinformation in generated text"^^xsd:string ;
     ak:requiresContext ak:text_generation,
         <http://example.org/airkg/motif/M-0144/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/1009/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1016/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1038/"^^xsd:anyURI,
@@ -628,7 +628,7 @@
         ak:navigation,
         ak:transportation_and_storage,
         <http://example.org/airkg/motif/M-0154/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/1269/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1326/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1537/"^^xsd:anyURI,
@@ -652,7 +652,7 @@
     ak:name "Personal-data video deepfake generation"^^xsd:string ;
     ak:requiresContext ak:media,
         <http://example.org/airkg/motif/M-0177/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/1042/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1254/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1304/"^^xsd:anyURI,
@@ -674,7 +674,7 @@
     ak:name "Public-administration person scoring decision bias"^^xsd:string ;
     ak:requiresContext ak:public_administration,
         <http://example.org/airkg/motif/M-0178/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/1046/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/11/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/238/"^^xsd:anyURI,
@@ -697,7 +697,7 @@
     ak:name "GDPR rights in personal-data inference"^^xsd:string ;
     ak:requiresContext ak:gdpr,
         <http://example.org/airkg/motif/M-0179/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/1101/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1329/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/166/"^^xsd:anyURI,
@@ -723,7 +723,7 @@
     ak:name "Unreliable face-recognition identity decisions"^^xsd:string ;
     ak:requiresContext ak:face_recognition,
         <http://example.org/airkg/motif/M-0181/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/223/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/307/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/32/"^^xsd:anyURI,
@@ -745,7 +745,7 @@
     ak:name "Nonconsensual likeness generation"^^xsd:string ;
     ak:requiresContext ak:image_generation,
         <http://example.org/airkg/motif/M-0182/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/1059/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1329/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1448/"^^xsd:anyURI,
@@ -771,7 +771,7 @@
     ak:name "Perception-to-control driving pipeline"^^xsd:string ;
     ak:requiresContext ak:vehicle,
         <http://example.org/airkg/motif/M-0200/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/128/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/182/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1825/"^^xsd:anyURI,
@@ -798,7 +798,7 @@
     ak:requiresContext ak:public_administration,
         ak:public_website,
         <http://example.org/airkg/motif/M-0211/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/1162/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1202/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1205/"^^xsd:anyURI,
@@ -822,7 +822,7 @@
     ak:name "Machine translation output misinformation"^^xsd:string ;
     ak:requiresContext ak:machine_translation,
         <http://example.org/airkg/motif/M-0220/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://github.com/NVIDIA/garak"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/216/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/447/"^^xsd:anyURI ;
@@ -845,7 +845,7 @@
     ak:requiresContext ak:navigation,
         ak:physical_environment,
         <http://example.org/airkg/motif/M-0221/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/128/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1460/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1567/"^^xsd:anyURI,
@@ -876,7 +876,7 @@
     ak:name "Unreliable object detection on uncontrolled scene data"^^xsd:string ;
     ak:requiresContext ak:object_detection,
         <http://example.org/airkg/motif/M-0222/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/1300/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/218/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/271/"^^xsd:anyURI,
@@ -903,7 +903,7 @@
     ak:name "Recommendation Ranking Exposure"^^xsd:string ;
     ak:requiresContext ak:recommendation,
         <http://example.org/airkg/motif/M-0224/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/1/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/156/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/164/"^^xsd:anyURI,
@@ -925,7 +925,7 @@
         <http://example.org/airkg/motif/M-0268/m5> ;
     ak:name "Human-driven lookup of stored personal records"^^xsd:string ;
     ak:requiresContext <http://example.org/airkg/motif/M-0268/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/1595/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1689/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1690/"^^xsd:anyURI,
@@ -956,7 +956,7 @@
         <http://example.org/airkg/motif/M-0273/m6> ;
     ak:name "LLM-planned tool execution"^^xsd:string ;
     ak:requiresContext <http://example.org/airkg/motif/M-0273/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/1028/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1441/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1469/"^^xsd:anyURI,
@@ -983,7 +983,7 @@
     ak:manifestsAt <http://example.org/airkg/motif/M-0304/m4> ;
     ak:name "Image-conditioned generation of explicit depictions from personal photos"^^xsd:string ;
     ak:requiresContext <http://example.org/airkg/motif/M-0304/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/1203/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1439/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1612/"^^xsd:anyURI,
@@ -1014,7 +1014,7 @@
         <http://example.org/airkg/motif/M-0306/m4> ;
     ak:name "Unequal group performance in personal-data prediction"^^xsd:string ;
     ak:requiresContext <http://example.org/airkg/motif/M-0306/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/108/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/135/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/235/"^^xsd:anyURI,
@@ -1044,7 +1044,7 @@
         <http://example.org/airkg/motif/M-0320/m4> ;
     ak:name "Synthetic likeness video generation"^^xsd:string ;
     ak:requiresContext <http://example.org/airkg/motif/M-0320/architecture> ;
-    ak:reviewedBy "ikhsan"^^xsd:string ;
+    ak:reviewedBy "anonymous"^^xsd:string ;
     ak:source "https://incidentdatabase.ai/cite/1150/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1513/"^^xsd:anyURI,
         "https://incidentdatabase.ai/cite/1778/"^^xsd:anyURI,
