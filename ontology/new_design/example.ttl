@@ -27,7 +27,7 @@
 ###  http://example.org/airkg#bank_support_assistant
 :bank_support_assistant rdf:type owl:NamedIndividual ,
                                  :AISystem ;
-                        :hasDeploymentEnvironment :public_website ;
+                        :hasDeploymentEnvironment :virtual_environment ;
                         :hasDomain :financial_services ;
                         :hasWorkflow :fraud_scoring_workflow ,
                                      :question_answering_workflow ;
@@ -71,7 +71,6 @@
                                  :AIWorkflow ;
                         :hasArchitecturalContext :fraud_architecture ;
                         :hasLifecycleStage :operation ;
-                        :hasTask :fraud_detection ;
                         :isWorkflowOf :bank_support_assistant .
 
 
