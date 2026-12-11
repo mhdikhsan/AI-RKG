@@ -1,15 +1,15 @@
 
-base_iri: "http://example.org/airkg/"
-ak_namespace: "http://example.org/airkg#"
+base_iri: "https://w3id.org/airism/"
+ak_namespace: "https://w3id.org/airism#"
 ontology:
   core: ontology/new_design/airkg.ttl
-  core_iri: "http://example.org/airkg"
+  core_iri: "https://w3id.org/airism"
   contexts: ontology/new_design/contexts.ttl
   shapes: ontology/new_design/shapes.ttl
   examples: ontology/new_design/example.ttl
-  core_sha256: "cbcfb79d647fb645bbd143d2d1b60205c34fab5bebb42d1112f7104737998708"
-  contexts_sha256: "de42fa87567e0c13ae28db2ffe2a726c9874626eda55845c6ef811f85940ada0"
-  shapes_sha256: "fb51ef8f74ef0e8d8c1c51e0b798867df3c7f4340d6910a900e3cd2ed2fe67a9"
+  core_sha256: "3e96c6d98461a79398829933fd3337bc03600449c10395c3c7806ac7362a4a7a"
+  contexts_sha256: "36839157cfb3244780ed8a5d95cd3412e7b18bab31ad6f6dedaf71161caeaaa9"
+  shapes_sha256: "fb6ab9e486fa14d1df429c4dd11164cc163b8a913b58da75e416c2e83369ff24"
 
 authored_instances:
   keep: [context_values, stakeholders, mitigation_links, risk_motifs]
