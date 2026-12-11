@@ -1,7 +1,7 @@
 [project]
 name = "airkg-core-pipeline"
 version = "0.1.0"
-description = "Construction pipeline for AIRiMO-KG, the knowledge graph of the AI Risk Motif (AIRiMO) ontology"
+description = "Construction pipeline for AIRISM-KG, the knowledge graph of the AI Risk Motif (AIRISM) ontology"
 requires-python = ">=3.11"
 # Exact pins are in requirements.txt (pip freeze); these are the direct dependencies.
 dependencies = [

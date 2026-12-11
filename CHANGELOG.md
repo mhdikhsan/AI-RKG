@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.0 - 2026-12-11
+
+Risk motifs from a full run, persistent identifiers, and a deployable website.
+
+- All identifiers moved from the placeholder `http://example.org/airkg` to `https://w3id.org/airism`.
+- 27 accepted risk motifs with the 180 AI systems they were derived from (`staging/motifs/`).
+- `llm_motif`: two checking stages by a second language model (extracted systems, candidate motifs), a blind audit by people, and an evaluation on held-out incidents.
+- `llm_motif`: an unclear application context, further risk or failure point is removed from a system; an unclear element, flow or main risk is kept and marked.
+- `llm_motif`: the evaluation now uses the same motif definitions as the graph (extra element classes were dropped before).
+- The website offers the ontology and graph files for download.
+- New `deploy/`: container for the website with content negotiation, and a draft for the w3id.org registration.
+- New documentation in `docs/`.
+
 ## 0.2.0 - 2026-11-24
 
 Moved the pipeline to the new ontology (`ontology/new_design/`).

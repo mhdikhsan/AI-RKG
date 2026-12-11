@@ -1,19 +1,10 @@
 # AIRISM-KG
 
-Knowledge graph of the AI Risk Motif (AIRISM) ontology.
+A knowledge graph of AI risk motifs: recurring arrangements of system components and usage contexts in which a catalogued AI risk has been reported. It connects 133 risks from the IBM AI Risk Atlas, the MIT AI Risk Repository and the OWASP Top 10 for LLM Applications to 27 risk motifs derived from incident reports.
 
-| Path | Content |
-|---|---|
-| `ontology/new_design/` | ontology (`airkg.ttl`) and SHACL shapes (`shapes.ttl`) |
-| `config/pipeline.yaml` | pinned sources, licences, paths |
-| `scripts/` | pipeline: fetch, stage, map, merge, validate, coverage, report, site |
-| `mappings/` | RML mappings (CSV to RDF) |
-| `extractor/` | LLM-assisted extraction with human review (`llm_mitigation`, `llm_motif`) |
-| `build/` | the knowledge graph (`airkg-core-kg.ttl`) and reports |
+Documentation: [docs/](docs/README.md).
 
-Run with `python -m scripts.run all` or `make all`. Extractors: [extractor/README.md](extractor/README.md). Licences: [LICENSES.md](LICENSES.md).
-
-## Reproduce the site
+## Quick start
 
 ```sh
 python -m venv .venv
@@ -22,4 +13,21 @@ python -m venv .venv
 .venv/Scripts/python -m http.server 8000 --directory site
 ```
 
-Open <http://localhost:8000>. Incident titles and links on the evidence pages need `staging/incidents/incidents.csv`, run `scripts.run fetch` and `scripts.run stage` first, or `scripts.run all` for the whole pipeline.
+Open <http://localhost:8000>. The graph itself is `build/airkg-core-kg.ttl`.
+
+## Repository
+
+| Path | Content |
+| --- | --- |
+| `ontology/new_design/` | ontology (`airkg.ttl`), context values (`contexts.ttl`), SHACL shapes (`shapes.ttl`), examples |
+| `build/` | the knowledge graph and the reports |
+| `queries/` | example questions as SPARQL |
+| `scripts/` | the pipeline: fetch, stage, map, merge, validate, coverage, report, site |
+| `config/pipeline.yaml` | pinned sources, licences, paths |
+| `mappings/` | RML mappings from tables to RDF |
+| `staging/` | tables made from the sources, and the accepted risk motifs |
+| `extractor/` | language-model tools with human review (`llm_motif`, `llm_mitigation`) |
+| `deploy/` | container for the website and the draft for the w3id.org identifiers |
+| `docs/` | documentation |
+
+Identifiers use `https://w3id.org/airism`. Licences: [LICENSES.md](LICENSES.md). Changes: [CHANGELOG.md](CHANGELOG.md).
