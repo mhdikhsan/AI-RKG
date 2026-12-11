@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/airkg/llm_motif/judge_system.schema.json",
+  "title": "Judgement of one extracted AI system against its incident record",
+  "type": "object",
+  "properties": {
+    "elements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "supported",
+              "not_supported",
+              "unclear"
+            ]
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 600
+          },
+          "quote": {
+            "type": "string",
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "id",
+          "verdict",
+          "rationale",
+          "quote"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "flows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "supported",
+              "not_supported",
+              "unclear"
+            ]
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 600
+          },
+          "quote": {
+            "type": "string",
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "id",
+          "verdict",
+          "rationale",
+          "quote"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "contexts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "supported",
+              "not_supported",
+              "unclear"
+            ]
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 600
+          },
+          "quote": {
+            "type": "string",
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "id",
+          "verdict",
+          "rationale",
+          "quote"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "risks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "supported",
+              "not_supported",
+              "unclear"
+            ]
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 600
+          },
+          "quote": {
+            "type": "string",
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "id",
+          "verdict",
+          "rationale",
+          "quote"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "failure_point": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "supported",
+              "not_supported",
+              "unclear"
+            ]
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 600
+          },
+          "quote": {
+            "type": "string",
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "id",
+          "verdict",
+          "rationale",
+          "quote"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "elements",
+    "flows",
+    "contexts",
+    "risks",
+    "failure_point"
+  ],
+  "additionalProperties": false
+}

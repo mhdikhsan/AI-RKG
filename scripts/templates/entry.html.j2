@@ -18,7 +18,8 @@
 {% if e.description %}<h2>Description</h2>
 <p>{{ e.description }}</p>{% endif %}
 {% if e.provenance %}<p class="note">{{ e.provenance }}</p>{% endif %}
-{% if e.system_note %}<p class="warn">The workflow below is how the LLM read the incident report; it was checked only as part of reviewing the motifs derived from it.</p>{% endif %}
+{% if e.system_note %}<p class="note">Incident. The title is the title of the incident report; this page shows the AI system extracted from it (<code>ak:AISystem</code>).</p>
+<p class="warn">The workflow below is how the LLM read the incident report; it was checked only as part of reviewing the motifs derived from it.</p>{% endif %}
 {% if e.deprecated %}<p class="warn"><b>Deprecated</b>{% if e.deprecated.date %} on {{ e.deprecated.date }}{% endif %}{% if e.deprecated.replaced_by %}; replaced by {% if e.deprecated.replaced_by.href %}<a href="{{ e.deprecated.replaced_by.href }}">{{ e.deprecated.replaced_by.text }}</a>{% else %}{{ e.deprecated.replaced_by.text }}{% endif %}{% endif %}. Kept for reference; it is no longer used to detect risks.</p>{% endif %}
 
 {% if e.structure %}
@@ -66,8 +67,15 @@
 {% else %}
 {% if e.why %}
 <h3>Why</h3>
-<p>{{ e.why }}</p>
-<p class="note">Reasons given by the LLM when it proposed the motif; the motif itself was accepted in expert review.</p>
+<style>.why td { vertical-align: top; } .why td:first-child { width: 24%; } .why ul { margin: 0; } .why li + li { margin-top: 4px; }</style>
+<table class="list why">
+  <tr><th>About</th><th>Reason</th></tr>
+{% for r in e.why %}
+  <tr><td>{% if r.kind %}<b>{{ r.kind }}</b>{% endif %}{% if r.name %}<br>{{ r.name }}{% endif %}</td>
+      <td>{% if r.points|length > 1 %}<ul>{% for p in r.points %}<li>{{ p }}</li>{% endfor %}</ul>{% else %}{{ r.points|first }}{% endif %}</td></tr>
+{% endfor %}
+</table>
+<p class="note">Reasons given by the LLM when it proposed the motif. Who accepted the motif is stated above.</p>
 {% endif %}
 
 <h3>Risk located at</h3>
@@ -81,9 +89,9 @@
 
 {% if e.examples %}
 <h2>Derived from</h2>
-<p class="note">The AI systems this motif was abstracted from; the system page shows its workflow. Incident fields as described by the incident database.</p>
+<p class="note">The incidents this motif was abstracted from; the incident page shows the workflow of the AI system extracted from its report. Incident fields as described by the incident database.</p>
 <table class="list">
-  <tr><th>AI system</th><th>Deployer</th><th>Developer</th><th>Purpose</th><th>Technology</th><th>Data inputs</th></tr>
+  <tr><th>Incident</th><th>Deployer</th><th>Developer</th><th>Purpose</th><th>Technology</th><th>Data inputs</th></tr>
 {% for x in e.examples %}
   <tr><td>{% if x.system.href %}<a href="{{ x.system.href }}">{{ x.system.text }}</a>{% else %}{{ x.system.text }}{% endif %}
       {% if x.url %}<br><span class="note"><a href="{{ x.url }}">incident</a>{% if x.date %}, {{ x.date }}{% endif %}</span>{% endif %}</td>
@@ -94,7 +102,7 @@
 {% endif %}
 {% if e.detected_in %}
 <h2>Also detected in</h2>
-<p class="note">Other AI systems in the KG whose workflow matches this motif (validate step), although the motif was not derived from them.</p>
+<p class="note">Other incidents in the KG whose extracted AI system matches this motif (validate step), although the motif was not derived from them.</p>
 <ul>{% for v in e.detected_in %}<li>{% if v.href %}<a href="{{ v.href }}">{{ v.text }}</a>{% else %}{{ v.text }}{% endif %}</li>{% endfor %}</ul>
 {% endif %}
 <script type="module">
