@@ -4,14 +4,14 @@ from pathlib import Path
 from llm_mitigation.config import Config, read_csv, write_csv
 from . import accepted as accepted_mod
 from .core import ARCH, out_file, Vocab, elements_text, label_flags, level_of, located_at, slug, structure_text
-from .stages import read_jsonl
+from .stages import read_jsonl, read_systems
 
 NEW, EXTEND = "new motif", "add incident to accepted motif"
-AFFECTS = "risk affects stakeholder"  # accept adds risk affects stakeholder
+AFFECTS = "risk affects stakeholder"
 LEADS = "risk leads to risk"
-CHANGE = "review accepted motif"  # accept keeps, reject deprecates
+CHANGE = "review accepted motif"
 NEWCTX = "new context value"
-NEWVER = "new version of accepted motif"  # accept replaces the old
+NEWVER = "new version of accepted motif"
 KIND = {NEW: accepted_mod.MOTIF, CHANGE: accepted_mod.MOTIF, NEWVER: accepted_mod.MOTIF, EXTEND: accepted_mod.SOURCE, AFFECTS: accepted_mod.AFFECTS,
         LEADS: accepted_mod.LEADS, NEWCTX: accepted_mod.CONTEXT}
 SHEET_COLS = ["review_item", "motif_id", "version", "context_value", "motif_level", "architectural_motif_id", "application_context", "name",
@@ -19,8 +19,17 @@ SHEET_COLS = ["review_item", "motif_id", "version", "context_value", "motif_leve
               "risk_located_at_ids", "affected_stakeholders", "based_on_incidents", "number_of_incidents", "few_incidents",
               "quotes_found_in_text", "matches_own_incidents", "matches_other_incidents", "broader_motif_same_risk",
               "same_template_linked_risk", "previously_rejected", "proposed_change", "replaced_by", "llm_confidence", "llm_reasons",
-              "llm_notes", "loaded_label_words", "reviewer", "decision", "review_note", "model", "model_version", "prompt_sha256", "run_date"]
+              "llm_notes", "loaded_label_words", "motif_validation", "match_share", "judge_decision", "judge_verdicts",
+              "reviewer", "role", "decision", "review_note", "model", "model_version", "prompt_sha256", "run_date"]
 VALID = {"accept", "reject", ""}
+ROLES = ("reviewer", "judge")
+
+
+def judgement_columns(cfg: Config) -> dict[tuple, dict]:
+    """Judge result per motif version, for the sheet"""
+    path = out_file(cfg, "motif_judgements.csv")
+    return {(r["motif_id"], r["version"]): {"judge_decision": r["decision"], "judge_verdicts": r["verdicts"]}
+            for r in (read_csv(path) if path.exists() else [])}
 ADJ_COLS = ["review_item", "motif_id", "version", "context_value", "based_on_incidents", "name", "risk_id", "risk_name", "linked_to",
             "architecture", "proposed_change", "accept", "reject", "votes", "review_notes", "risk_located_at_ids",
             "replaced_by", "adjudicator", "final_decision", "adjudication_note"]
@@ -65,9 +74,10 @@ def item_key(r: dict) -> tuple[str, str, str]:
     return KIND.get(item, item), r["motif_id"], (r.get("version") or "").strip()
 
 
-# export
 def export(cfg: Config, xlsx: bool = False, force: bool = False, reviewer: str | None = None,
-           vocab: Vocab | None = None, include_accepted: bool = False) -> Path:
+           vocab: Vocab | None = None, include_accepted: bool = False, role: str = "reviewer",
+           decisions: dict | None = None) -> Path:
+    """decisions: (motif_id, version) -> (decision, note), filled in for a judge sheet"""
     out = sheet_path(cfg, xlsx, reviewer)
     if out.exists() and not force:
         if any((r.get("decision") or "").strip() for r in read_sheet(out)):
@@ -76,8 +86,9 @@ def export(cfg: Config, xlsx: bool = False, force: bool = False, reviewer: str |
     q, theta = accepted_mod.policy(cfg)
     risks = {r["nexus_id"]: r for r in read_csv(cfg.path("risks"))}
     out_dir = Path(cfg.path("output_dir"))
-    profiles = {p["incident_id"]: p for p in read_jsonl(out_file(cfg, "profiles.jsonl"))}
-    checks = {r["motif_id"]: r for r in read_csv(out_file(cfg, "check.csv"))} if (out_file(cfg, "check.csv")).exists() else {}
+    profiles = {p["incident_id"]: p for p in read_systems(cfg)}
+    judged = judgement_columns(cfg)
+    checks ={r["motif_id"]: r for r in read_csv(out_file(cfg, "check.csv"))} if (out_file(cfg, "check.csv")).exists() else {}
     log = accepted_mod.read_votes(cfg)
     items = accepted_mod.by_item(log)
     timelines = accepted_mod.motif_timelines(cfg, log)
@@ -102,7 +113,7 @@ def export(cfg: Config, xlsx: bool = False, force: bool = False, reviewer: str |
             "architecture": structure_text(a, labels=False), "architecture_with_labels": structure_text(a),
             "required_contexts": _contexts_text(a),
             "risk_appears_at": elements_text(a, located_at(a)),
-            "risk_located_at_ids": " ".join(located_at(a)),  # the reviewer may correct it
+            "risk_located_at_ids": " ".join(located_at(a)),
             "affected_stakeholders": _stakeholders_text([profiles[s] for s in sup]),
             "based_on_incidents": " ".join(sup), "number_of_incidents": len(sup),
             "few_incidents": "yes" if len(sup) < cfg["group"]["min_support_flag"] else "",
@@ -116,9 +127,12 @@ def export(cfg: Config, xlsx: bool = False, force: bool = False, reviewer: str |
             "proposed_change": "contested: " + _votes_text(st) if st.status == accepted_mod.CONTESTED else "",
             "llm_confidence": a["confidence"], "llm_reasons": _motif_reasons(a), "llm_notes": " | ".join(a["issues"]),
             "loaded_label_words": "; ".join(label_flags(a)),
+            "motif_validation": c.get("motif_validation", ""), "match_share": c.get("match_share", ""),
+            **judged.get((key, ver), {}),
             "model": m["model"],
             "model_version": m["model_version"], "prompt_sha256": m["prompt_sha256"], "run_date": m["run_date"],
-            "reviewer": reviewer or "", "decision": "", "review_note": ""})
+            "reviewer": reviewer or "", "decision": (decisions or {}).get((key, ver), ("", ""))[0],
+            "review_note": (decisions or {}).get((key, ver), ("", ""))[1]})
     rows.sort(key=lambda r: (r["architectural_motif_id"] or r["motif_id"], r["motif_level"] != ARCH,
                              r["application_context"], r["motif_id"]))
     rows += _change_rows(cfg, risks, timelines, items, reviewer, include_accepted)
@@ -126,7 +140,7 @@ def export(cfg: Config, xlsx: bool = False, force: bool = False, reviewer: str |
     rows += _affects_rows(cfg, vocab, profiles, risks, log, reviewer)
     rows += _leads_rows(cfg, profiles, risks, log, reviewer)
     rows += _new_context_rows(cfg, vocab, profiles, read_jsonl(out_file(cfg, "motifs.jsonl")), log, reviewer)
-    rows = [{c: r.get(c, "") for c in SHEET_COLS} for r in rows]
+    rows = [{c: r.get(c, "") for c in SHEET_COLS} | {"role": role} for r in rows]
     if xlsx:
         from openpyxl import Workbook
         from openpyxl.worksheet.datavalidation import DataValidation
@@ -215,7 +229,7 @@ def _change_rows(cfg: Config, risks: dict, timelines: dict, items: dict, reviewe
     for mid, x in sorted(timelines.items()):
         if not x.ever_active:
             continue
-        if not x.active:  # deprecated, only on request
+        if not x.active:
             if not include_accepted or x.version != x.active_version:
                 continue
             reasons, todo = ["deprecated"], []
@@ -261,7 +275,7 @@ def _extension_rows(cfg: Config, vocab: Vocab, profiles: dict, risks: dict, log:
     rows = []
     for e in sorted(ext, key=lambda x: (x["motif_id"], x["incident_id"])):
         m, p = acc.get(e["motif_id"]), profiles.get(e["incident_id"])
-        if not m or not p:  # stale file
+        if not m or not p:
             continue
         item = f"{e['motif_id']} {e['incident_id']}"
         if accepted_mod.simple_status(cfg, accepted_mod.SOURCE, item, [e["incident_id"]], log).status in (accepted_mod.ACCEPTED, accepted_mod.REJECTED):
@@ -352,7 +366,6 @@ def _leads_rows(cfg: Config, profiles: dict, risks: dict, log: list[dict], revie
     return rows
 
 
-# sheets to votes
 def collect(paths: list[Path]) -> tuple[dict[tuple, dict], list[str]]:
     items, errors = {}, []
     for path in paths:
@@ -367,12 +380,17 @@ def collect(paths: list[Path]) -> tuple[dict[tuple, dict], list[str]]:
                 errors.append(f"{where}: unknown review_item {r['review_item']!r}")
                 continue
             it = items.setdefault(item_key(r), {"row": r, "votes": {}, "notes": {}, "locations": {}, "replaced_by": {},
-                                                "reasons": {}, "broader": {}})
+                                                "reasons": {}, "broader": {}, "roles": {}})
             if not d:
                 continue
             if not who:
                 errors.append(f"{where}: {d} without a reviewer")
                 continue
+            role = (r.get("role") or "reviewer").strip()
+            if role not in ROLES:
+                errors.append(f"{where}: role {role!r} is not one of {', '.join(ROLES)}")
+                continue
+            it["roles"][who] = role
             if who in it["votes"] and it["votes"][who] != d:
                 errors.append(f"{where}: {who} decided this row differently in another sheet of this apply")
                 continue
@@ -381,7 +399,7 @@ def collect(paths: list[Path]) -> tuple[dict[tuple, dict], list[str]]:
             it["locations"][who] = " ".join((r.get("risk_located_at_ids") or "").replace(",", " ").split())
             it["replaced_by"][who] = (r.get("replaced_by") or "").strip()
             it["reasons"][who] = (r.get("proposed_change") or "").strip()
-            if r["review_item"] == NEWCTX:  # parent accepted by the reviewer
+            if r["review_item"] == NEWCTX:
                 it["broader"][who] = (r.get("linked_to") or "").strip()
     return items, errors
 
@@ -427,7 +445,7 @@ def build_votes(cfg: Config, vocab: Vocab, paths: list[Path], adjudication: Path
         motifs[(m["motif_key"], accepted_mod.motif_version(m["answer"]))] = m
     stored = accepted_mod.read_versions(cfg)
     known = {(mid, r["version"]): r for mid, vs in stored.items() for r in vs}
-    profiles = {p["incident_id"]: p for p in read_jsonl(out_file(cfg, "profiles.jsonl"))}
+    profiles = {p["incident_id"]: p for p in read_systems(cfg)}
     risks = {r["nexus_id"]: r for r in read_csv(cfg.path("risks"))}
     stakeholders = {i for i, _ in vocab.stakeholders}
     motif_ids = {k[0] for k in motifs} | set(stored)
@@ -442,7 +460,7 @@ def build_votes(cfg: Config, vocab: Vocab, paths: list[Path], adjudication: Path
             return known[(mid, ver)]["answer"]
         return motifs[(mid, ver)]["answer"] if (mid, ver) in motifs else None
 
-    def check(key, row, decisions, adjudicator=False, it_broader=None):  # who, decision, location, replacement
+    def check(key, row, decisions, adjudicator=False, it_broader=None):
         it_broader = it_broader or {}
         kind, item, ver = key
         if kind == accepted_mod.MOTIF:
@@ -515,7 +533,7 @@ def build_votes(cfg: Config, vocab: Vocab, paths: list[Path], adjudication: Path
         if errs:
             continue
         for w, d in sorted(it["votes"].items()):
-            out.append(seen(key, _vote(key, it["row"], w, "reviewer", d, stamp, it["notes"][w], it["locations"][w],
+            out.append(seen(key, _vote(key, it["row"], w, it["roles"].get(w, "reviewer"), d, stamp, it["notes"][w], it["locations"][w],
                                        it["replaced_by"][w], it["reasons"][w], url_of(key), it["broader"].get(w, ""))))
     for r in adj_rows:
         key = item_key(r)
@@ -530,7 +548,6 @@ def build_votes(cfg: Config, vocab: Vocab, paths: list[Path], adjudication: Path
     return out, list(versions.values()), items, errors
 
 
-# status and apply
 def adjudication_path(cfg: Config) -> Path:
     return out_file(cfg, "adjudication.csv")
 
@@ -558,7 +575,7 @@ def _outcomes(cfg: Config, log: list[dict], versions: dict, items: dict) -> dict
 def write_adjudication(cfg: Config, items: dict, outcomes: dict, keep_filled: bool = False) -> int:
     path = adjudication_path(cfg)
     keep = ("adjudicator", "final_decision", "adjudication_note", "risk_located_at_ids", "replaced_by")
-    old = {item_key(r): r for r in read_sheet(path)} if path.exists() else {}  # filled decisions survive a rewrite
+    old = {item_key(r): r for r in read_sheet(path)} if path.exists() else {}
     rows = []
     for key, it in sorted(items.items()):
         st = outcomes.get(key)

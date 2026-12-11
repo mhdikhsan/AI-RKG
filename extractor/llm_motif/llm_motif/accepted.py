@@ -10,7 +10,6 @@ from llm_mitigation.config import Config, read_csv, write_csv
 from .core import element_types, elements_text, located_at, structure_text
 
 
-# review log and status
 VOTES, VERSIONS = "review_votes.csv", "motif_versions.jsonl"
 VOTE_COLS = ["kind", "item", "version", "reviewer", "role", "decision", "voted_at", "evidence",
              "risk_located_at_ids", "replaced_by", "reasons", "url", "note", "broader"]
@@ -18,7 +17,6 @@ MOTIF, SOURCE, AFFECTS, LEADS, CONTEXT = "motif", "source", "affects", "leads", 
 ACCEPTED, REJECTED, CONTESTED, PENDING = "accepted", "rejected", "contested", "pending"
 
 
-# storage
 def votes_path(cfg: Config) -> Path:
     return Path(cfg.path("accepted_dir")) / VOTES
 
@@ -92,7 +90,6 @@ def store_versions(cfg: Config, records: list[dict]) -> int:
     return added
 
 
-# status function
 def policy(cfg: Config) -> tuple[int, Fraction]:
     rc = cfg.get("review") or {}
     q = max(1, int(rc.get("min_reviewers", 1)))
@@ -105,7 +102,7 @@ def policy(cfg: Config) -> tuple[int, Fraction]:
 @dataclass
 class Status:
     status: str = PENDING
-    counted: dict = field(default_factory=dict)  # vote that counts per reviewer
+    counted: dict = field(default_factory=dict)
     void: dict = field(default_factory=dict)
     adjudicator: dict | None = None
 
@@ -116,7 +113,7 @@ def status_of(votes: list[dict], version: str, evidence, q: int, theta: Fraction
     on_v = sorted((v for v in votes if v["version"] == version), key=lambda x: x["voted_at"])
     latest = {}
     for v in on_v:
-        if v["role"] == "reviewer":
+        if v["role"] in ("reviewer", "judge"):
             latest[v["reviewer"]] = v
     s = Status(counted={r: v for r, v in latest.items() if valid(v)},
                void={r: v for r, v in latest.items() if not valid(v)})
@@ -140,12 +137,12 @@ def status_of(votes: list[dict], version: str, evidence, q: int, theta: Fraction
 @dataclass
 class Timeline:
     status: Status
-    version: str  # current version
+    version: str
     active: bool = False
     ever_active: bool = False
-    active_version: str = ""  # version last in the KG
-    since: str = ""  # became active
-    ended: str = ""  # stopped being active
+    active_version: str = ""
+    since: str = ""
+    ended: str = ""
 
 
 def replay(votes: list[dict], versions: list[tuple[str, str, list]], q: int, theta: Fraction) -> Timeline:
@@ -160,7 +157,7 @@ def replay(votes: list[dict], versions: list[tuple[str, str, list]], q: int, the
         st = status_of(seen, cur, ev, q, theta)
         if st.status == ACCEPTED or (st.status == CONTESTED and active and active_v == cur):  # hysteresis
             now_v = cur
-        elif active and active_v != cur:  # newer version not accepted
+        elif active and active_v != cur:
             old_ev = next(e for v, _, e in versions if v == active_v)
             old = status_of(seen, active_v, old_ev, q, theta)
             now_v = active_v if old.status in (ACCEPTED, CONTESTED) else ""
@@ -180,7 +177,6 @@ def replay(votes: list[dict], versions: list[tuple[str, str, list]], q: int, the
                     since=since, ended=ended)
 
 
-# views used by the pipeline
 def by_item(votes: list[dict]) -> dict[tuple[str, str], list[dict]]:
     out: dict[tuple[str, str], list[dict]] = defaultdict(list)
     for v in votes:
@@ -244,8 +240,7 @@ def fleiss_kappa(groups: list[dict]) -> tuple[float | None, int, int]:
     return (None if p_e == 1 else round((p_bar - p_e) / (1 - p_e), 3)), len(rows), n
 
 
-# reviewed knowledge as RDF
-ACCEPTED_TTL = "accepted_motifs.ttl"  # derived from the review log
+ACCEPTED_TTL = "accepted_motifs.ttl"
 SYSTEM_NOTE = "Extracted by an LLM from an incident report; not a verified architecture."
 LEDGER = "profiled_incidents.csv"
 LEDGER_COLS = ["incident_id", "first_profiled"]
@@ -259,7 +254,6 @@ def accepted_path(cfg: Config) -> Path:
     return Path(cfg.path("accepted_dir")) / ACCEPTED_TTL
 
 
-# incident ledger
 def read_ledger(cfg: Config) -> dict[str, str]:
     p = Path(cfg.path("accepted_dir")) / LEDGER
     return {r["incident_id"]: r["first_profiled"] for r in read_csv(p)} if p.exists() else {}
@@ -276,7 +270,6 @@ def update_ledger(cfg: Config, incident_ids) -> int:
     return len(new)
 
 
-# what goes into the KG
 def reviewed_state(cfg: Config, vocab) -> dict:
     q, theta = policy(cfg)
     log, versions = read_votes(cfg), read_versions(cfg)
@@ -372,7 +365,7 @@ def to_graph(s: dict, vocab) -> "Graph":
             + [f"{e['label']} ({e['class']}): {e['rationale']}" for e in a["elements"] if e.get("rationale")] \
             + [f"Requires {c['class']} {c['value']}: {c['rationale']}" for c in a["contexts"] if c.get("rationale")] \
             + ([f"Risk location: {a['manifests_rationale']}"] if a.get("manifests_rationale") else [])
-        if why:  # LLM reasons, not facts
+        if why:
             g.add((motif, RDFS.comment, L(" ".join(why), lang="en")))
         if not x.active:  # never deleted, only deprecated
             g.add((motif, OWL.deprecated, L(True)))
@@ -380,7 +373,7 @@ def to_graph(s: dict, vocab) -> "Graph":
             if m["replaced_by"]:
                 g.add((motif, DCTERMS.isReplacedBy, U(f"{base}motif/{m['replaced_by']}")))
                 g.add((U(f"{base}motif/{m['replaced_by']}"), DCTERMS.replaces, motif))
-        for n in m["reviewers"]:  # who accepted it
+        for n in m["reviewers"]:
             g.add((motif, AK.reviewedBy, L(n, datatype=XSD.string)))
         if m["adjudicator"]:
             g.add((motif, AK.adjudicatedBy, L(m["adjudicator"], datatype=XSD.string)))
@@ -474,7 +467,6 @@ def derive(cfg: Config, vocab) -> dict:
             "new_context_values": len(s["values"]), "evidence_systems": len(systems), "rdf_triples": len(g)}
 
 
-# reading accepted motifs
 def load(cfg: Config, vocab, incident_by_url: dict[str, str]) -> list[dict]:
     s = reviewed_state(cfg, vocab)
     risk_id = {r["iri"]: r["nexus_id"] for r in read_csv(cfg.path("risks"))}
@@ -487,7 +479,7 @@ def load(cfg: Config, vocab, incident_by_url: dict[str, str]) -> list[dict]:
                     "replaced_by": m["replaced_by"], "answer": {
             "name": a["name"], "description": a["description"],
             "risk_id": risk_id.get(rec["risk_iri"], rec["risk_iri"]), "risk_iri": rec["risk_iri"],
-            "elements": [{k: e[k] for k in ("id", "class", "label") if k in e} for e in a["elements"]],
+            "elements": [{k: e[k] for k in ("id", "class", "extra_classes", "label") if k in e} for e in a["elements"]],
             "flows": a["flows"],
             "contexts": [{**c, "iri": vocab.context_iri(c)} for c in a["contexts"]],
             "manifests_at": sorted(m["located"]),

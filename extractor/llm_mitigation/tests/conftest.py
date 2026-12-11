@@ -21,7 +21,7 @@ def cfg(tmp_path):
         shutil.copytree(PKG_ROOT / sub, tmp_path / sub)
     data = tmp_path / "data"
     data.mkdir()
-    B = "http://example.org/airkg/"
+    B = "https://w3id.org/airism/"
     _w(data / "risks.csv", [
         {"nexus_id": "r-injection", "catalogue": "ibm", "name": "Prompt injection attack",
          "catalogue_identifier": "r-injection", "description": "Crafted prompt input changes model behaviour.",

@@ -250,7 +250,7 @@ def test_apply_keeps_only_accepted(cfg):
     assert stats["accepted"] == 2 == len(out)
     assert {(o["risk_id"], o["mitigation_id"]) for o in out} == {(rows[0]["risk_id"], rows[0]["mitigation_id"]),
                                                                 (rows[3]["risk_id"], rows[3]["mitigation_id"])}
-    assert all(o["risk_iri"].startswith("http://example.org/airkg/risk/") and o["mitigation_iri"] for o in out)
+    assert all(o["risk_iri"].startswith("https://w3id.org/airism/risk/") and o["mitigation_iri"] for o in out)
 
 
 def test_apply_rejects_bad_sheet(cfg):
