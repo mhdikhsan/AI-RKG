@@ -84,13 +84,13 @@ def ratio(a: int, b: int) -> str:
 
 def run_evaluate(cfg: Config, vocab: Vocab | None = None, accepted_only: bool = False) -> dict:
     from .check import detect
-    from .stages import incident_subsets
+    from .stages import incident_subsets, read_systems
     vocab = vocab or Vocab()
     subsets = incident_subsets(cfg)
     if float(eval_cfg(cfg)["test_fraction"]) <= 0:
         raise SystemExit("evaluate: set evaluation.test_fraction in config.yaml (for example 0.2)")
     incidents = {r["incident_id"]: r for r in read_csv(cfg.path("incidents"))}
-    profiles = [p for p in (json.loads(x) for x in out_file(cfg, "profiles.jsonl").read_text(encoding="utf-8").splitlines() if x)]
+    profiles = read_systems(cfg)
     held = test_ids(cfg)
     test = [p for p in profiles if p["incident_id"] in held]
     labelled = [p for p in test if p["incident_id"] in incidents]

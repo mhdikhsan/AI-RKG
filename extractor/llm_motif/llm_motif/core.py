@@ -23,8 +23,13 @@ OUTPUT_GROUPS = {
     "groups": ["groups.csv"],
     "motifs": ["motifs.jsonl", "invalid_motifs.jsonl", "motif_log.csv"],
     "check": ["check.csv", "extensions.csv", "accepted_motif_flags.csv"],
-    "review": ["adjudication.csv", "review_status.csv", "new_stakeholder_proposals.csv"],   # plus review sheets
+    "review": ["adjudication.csv", "review_status.csv", "new_stakeholder_proposals.csv"],
     "systems": ["incident_systems.ttl"],
+    "judge": ["system_judgements.jsonl", "system_judgements.csv", "judged_systems.jsonl", "system_judge_log.csv",
+              "invalid_system_judgements.jsonl", "motif_judgements.jsonl", "motif_judgements.csv",
+              "motif_judge_log.csv", "invalid_motif_judgements.jsonl"],
+    "audit": ["audit_systems_sample.csv", "audit_motifs_sample.csv", "audit_systems_summary.json",
+              "audit_motifs_summary.json", "audit_systems_disagreements.csv", "audit_motifs_disagreements.csv"],
     "evaluation": ["evaluation_motifs.csv", "evaluation_detections.csv", "evaluation_summary.json",
                    "test_incidents.csv"],
 }
@@ -32,7 +37,8 @@ _GROUP_OF = {name: group for group, names in OUTPUT_GROUPS.items() for name in n
 
 
 def out_file(cfg: Config, name: str) -> Path:
-    group = "review" if name.startswith("review_sheet") else _GROUP_OF.get(name)
+    group = ("review" if name.startswith("review_sheet") else "audit" if name.startswith("audit_sheet")
+             else _GROUP_OF.get(name))
     if group is None:
         raise KeyError(f"out_file: no output folder defined for {name!r} (add it to OUTPUT_GROUPS)")
     folder = Path(cfg.path("output_dir")) / group
@@ -45,11 +51,28 @@ def load_cfg(path: str | Path | None = None, overrides: dict | None = None) -> C
 
 
 def stage_cfg(cfg: Config, stage: str) -> Config:
+    """Settings of one stage; judge_systems (J1) falls back to judge (J2)"""
+    base = "judge" if stage == "judge_systems" else stage
     c = Config(copy.deepcopy(dict(cfg)), cfg.base)
-    c["effort"] = cfg["effort"][stage]
+    c["effort"] = cfg["effort"].get(stage) or cfg["effort"].get(base, "medium")
     if isinstance(cfg["model"], dict):
-        c["model"] = cfg["model"][stage]
+        model = cfg["model"].get(stage) or cfg["model"].get(base)
+        if not model:
+            raise SystemExit(f"config: model.{base} is not set")
+        c["model"] = model
+    if base == "judge":
+        jc = cfg.get("judge") or {}
+        own = jc.get("systems_provider") if stage == "judge_systems" else None
+        c["provider"] = own or jc.get("provider") or cfg["provider"]
+        c["max_tokens"] = jc.get("max_tokens") or cfg["max_tokens"]
+        if jc.get("openai"):
+            c["openai"] = {**(cfg.get("openai") or {}), **jc["openai"]}
     return c
+
+
+def judge_cfg(cfg: Config) -> dict:
+    return {"systems": False, "audit_seed": "airkg-2026", "system_audit_count": 50, "motif_audit_fraction": 0.25,
+            "motif_audit_min": 40, "motif_audit_all_up_to": 60, "max_evidence_systems": 5, **(cfg.get("judge") or {})}
 
 
 def slug(text: str) -> str:
@@ -115,7 +138,7 @@ class Vocab:
         self.ns = self.onto.ns
         o = self.onto
         self.element_classes = [c for c in o.subclasses("Element") if c != "Element"]
-        self.class_parent = {c: self._direct_parent(c) for c in self.element_classes}   # element class hierarchy
+        self.class_parent = {c: self._direct_parent(c) for c in self.element_classes}
         self.class_comment = {c: " ".join(str(o.g.value(o.iri(c), RDFS.comment) or "").split()) for c in self.element_classes}
         CLASS_PARENT.clear()
         CLASS_PARENT.update(self.class_parent)
@@ -123,7 +146,7 @@ class Vocab:
         self.existing = {c: o.individuals(c) for c in self.context_classes}
         self.context_props = self._context_properties()
         self.stakeholders = o.individuals("Stakeholder")
-        self.parents, self.ancestors = self._hierarchy()  # context value hierarchy
+        self.parents, self.ancestors = self._hierarchy()
         desc = o.iri("description")
         self.grouping = {i for vals in self.existing.values() for i, _ in vals
                          if str(o.g.value(o.iri(i), desc) or "").startswith("Grouping node")}
@@ -201,7 +224,6 @@ class Vocab:
     def branch_of(self, value_id: str) -> set[str]:
         return self.with_ancestors(value_id) & self.grouping
 
-    #  IRIs 
     def class_iri(self, local: str) -> str:
         return self.ns + local
 
@@ -210,7 +232,6 @@ class Vocab:
             return self.ns + ctx["existing"]
         return f"{self.base}context/{slug(ctx['class'])}/{slug(ctx['value'])}"
 
-    #  prompt blocks
     def element_classes_block(self) -> str:
         children = defaultdict(list)
         for c in self.element_classes:
@@ -229,7 +250,7 @@ class Vocab:
 
     def stakeholders_block(self) -> str:
         return ", ".join(f"`{i}` ({n})" if n else f"`{i}`" for i, n in self.stakeholders
-                         if i not in self.stakeholder_grouping) or "no values yet (use `new`)"
+                         if i not in self.stakeholder_grouping) or "no values"
 
     def context_values_block(self) -> str:
         lines = []
@@ -239,24 +260,25 @@ class Vocab:
             return f"`{i}`" + (f" ({n}" if n else " (") + (f"; under {', '.join(up)}" if up else "") + note + ")"
         for c in self.context_classes:
             vals = self.existing[c]
-            lines.append(f"- {c}: " + (", ".join(show(i, n) for i, n in vals) if vals else "no values yet (use `new`)"))
+            lines.append(f"- {c}: " + (", ".join(show(i, n) for i, n in vals) if vals else "no values"))
         return "\n".join(lines)
 
 
-#  schema with per-call enums
 def fill_schema(base: dict, *, element_classes: list[str], context_classes: list[str], existing_ids: list[str],
                 risk_ids: list[str], support_ids: list[str] | None = None, limits: dict | None = None,
-                stakeholder_ids: list[str] | None = None, value_ids: list[str] | None = None) -> dict:
+                stakeholder_ids: list[str] | None = None, value_ids: list[str] | None = None,
+                allow_new: bool = False) -> dict:
     s = copy.deepcopy(base)
     p = s["properties"]
+    new = ["new"] if allow_new else []  # one source per vocabulary: no new terms
     if "affected_stakeholders" in p and stakeholder_ids is not None:
-        p["affected_stakeholders"]["items"]["properties"]["existing"]["enum"] = list(stakeholder_ids) + ["new"]
+        p["affected_stakeholders"]["items"]["properties"]["existing"]["enum"] = list(stakeholder_ids) + new
     p["elements"]["items"]["properties"]["class"]["enum"] = list(element_classes)
     if "extra_classes" in p["elements"]["items"]["properties"]:
         p["elements"]["items"]["properties"]["extra_classes"]["items"]["enum"] = list(element_classes)
     p["contexts"]["items"]["properties"]["class"]["enum"] = list(context_classes)
-    p["contexts"]["items"]["properties"]["existing"]["enum"] = list(value_ids or existing_ids) + ["new"]
-    if "broader" in p["contexts"]["items"]["properties"]:  # parent of a new value
+    p["contexts"]["items"]["properties"]["existing"]["enum"] = list(value_ids or existing_ids) + new
+    if "broader" in p["contexts"]["items"]["properties"]:
         p["contexts"]["items"]["properties"]["broader"]["enum"] = list(existing_ids) + [""]
     if "risks" in p:
         p["risks"]["items"]["properties"]["risk_id"]["enum"] = list(risk_ids) or ["none"]
@@ -319,13 +341,11 @@ def tidy_profile(data: dict, vocab: Vocab) -> dict:
     return drop_unlisted_chains(drop_superclasses(data, vocab))
 
 
-#  ontology checks on an answer
 def check_structure(data: dict, vocab: Vocab, manifest_key: str) -> list[str]:
     errors = []
     ids = [e["id"] for e in data["elements"]]
     if len(ids) != len(set(ids)):
         errors.append("duplicate element ids")
-    # extra classes from other branches
     for e in data["elements"]:
         extra = e.get("extra_classes") or []
         if not extra:
@@ -344,7 +364,6 @@ def check_structure(data: dict, vocab: Vocab, manifest_key: str) -> list[str]:
             for b in types:
                 if a != b and a in class_chain(b):
                     errors.append(f"{e['id']}: {a} is a superclass of {b}; give only the more specific class {b}")
-    # fill names of existing values
     names = {i: n for vals in vocab.existing.values() for i, n in vals}
     for c in data.get("contexts") or []:
         if not c.get("value", "").strip():
@@ -372,7 +391,6 @@ def check_structure(data: dict, vocab: Vocab, manifest_key: str) -> list[str]:
         if cls[f["to"]] not in vocab.range[f["relation"]]:
             errors.append(f"flow {f['from']} {f['relation']} {f['to']}: {cls[f['to']]} cannot be the object of {f['relation']} "
                           f"(only {', '.join(sorted(vocab.range[f['relation']]))})")
-    # boxology rules
     procs, things, agents = vocab.domain["uses"], vocab.range["uses"] | vocab.range["produces"], vocab.domain["participatedIn"]
     roles: dict[str, set] = {i: set() for i in cls}
     for f in data["flows"]:
@@ -391,13 +409,13 @@ def check_structure(data: dict, vocab: Vocab, manifest_key: str) -> list[str]:
         elif c in agents and "participatedIn" not in roles[eid]:
             errors.append(f"agent {eid} ({c}) takes part in no process (participatedIn)")
     chain_risks = {r["risk_id"] for r in data.get("risks") or []}
-    for c in data.get("risk_chain") or []:                # risk chain links
+    for c in data.get("risk_chain") or []:
         if c["cause"] == c["effect"]:
             errors.append(f"risk_chain {c['cause']} -> {c['effect']}: a risk cannot lead to itself")
         elif not {c["cause"], c["effect"]} <= chain_risks:
             errors.append(f"risk_chain {c['cause']} -> {c['effect']}: both risks must be listed in `risks`")
     mc = data.get(manifest_key) or []
-    for m in ([mc] if isinstance(mc, str) else mc):       # failure point or list
+    for m in ([mc] if isinstance(mc, str) else mc):
         if m and m not in cls:
             errors.append(f"{manifest_key} {m!r} is not an element id")
     if isinstance(mc, list) and len(mc) != len(set(mc)):
@@ -407,11 +425,11 @@ def check_structure(data: dict, vocab: Vocab, manifest_key: str) -> list[str]:
         if c["existing"] != "new":
             if c["existing"] not in valid:
                 errors.append(f"context {c['existing']!r} is not an existing {c['class']} value")
-        elif "broader" in c and c["broader"] not in valid:  # new value names parent
+        elif "broader" in c and c["broader"] not in valid:
             errors.append(f"new {c['class']} value {c['value']!r} needs `broader`: an existing {c['class']} value it is a kind of")
         if c["existing"] in vocab.grouping:
             errors.append(f"{c['existing']} is a grouping node, not a value: choose a value under it")
-    if manifest_key == "failure_point":  # profile only rules
+    if manifest_key == "failure_point":
         errors += profile_context_errors(data, vocab)
     return errors
 
@@ -419,22 +437,13 @@ def check_structure(data: dict, vocab: Vocab, manifest_key: str) -> list[str]:
 def profile_context_errors(data: dict, vocab: Vocab) -> list[str]:
     errors = []
     tasks = [c["existing"] if c["existing"] != "new" else c["value"] for c in data["contexts"] if c["class"] == "Task"]
-    if not tasks:
-        errors.append("no Task value: give exactly one, the task of the workflow in which the failure shows up")
     if len(tasks) > 1:
-        errors.append(f"{len(tasks)} Task values ({', '.join(tasks)}): give exactly one, the task of the workflow "
+        errors.append(f"{len(tasks)} Task values ({', '.join(tasks)}): give at most one, the task of the workflow "
                       f"in which the failure shows up")
-    per_branch = defaultdict(list)
-    for c in data["contexts"]:
-        if c["class"] != "Domain":
-            continue
-        new = c["existing"] == "new"
-        for b in vocab.branch_of(c.get("broader", "") if new else c["existing"]):
-            per_branch[b].append(c["value"] if new else c["existing"])
-    for b, vals in sorted(per_branch.items()):
-        if len(vals) > 1:
-            errors.append(f"Domain: at most one value under {b}, the most specific one the text supports "
-                          f"(got {', '.join(vals)})")
+    domains = [c["existing"] for c in data["contexts"] if c["class"] == "Domain"]
+    if len(domains) > 1:
+        errors.append(f"{len(domains)} Domain values ({', '.join(domains)}): give at most one, the sector the "
+                      f"system is used in")
     return errors
 
 
@@ -463,7 +472,7 @@ def evidence_report(data: dict, source_text: str) -> tuple[int, int]:
 def located_at(data: dict) -> list[str]:
     if data.get("manifests_at"):
         return list(data["manifests_at"])
-    if data.get("manifest_condition"):                 # older single location answers
+    if data.get("manifest_condition"):
         return [data["manifest_condition"]]
     return [data["failure_point"]] if data.get("failure_point") else []
 

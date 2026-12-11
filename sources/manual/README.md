@@ -8,4 +8,4 @@ Files that the pipeline cannot download from a pinned source. `fetch` records th
 | `iso22989_roles.csv` | not used by any step yet | Stakeholder role names of ISO/IEC 22989:2022 clause 5.19 (columns `id,name,parent_id,clause`), from a secondary source. Candidate source for `Stakeholder` values. |
 | `ai_models/` | not used by any step yet | Epoch AI "Data on AI models" (CC BY 4.0; see `ai_models/README.md`). Candidate source for `Model` instances. |
 
-The curated mitigation links are in `sources/mapping/` (see `docs/mitigations.md`); `stage` reads them through `manual_mitigation_links` in `config/pipeline.yaml`.
+The curated mitigation links are in `sources/mapping/` (156 control-to-risk links curated by the authors); `stage` reads them through `manual_mitigation_links` in `config/pipeline.yaml`.

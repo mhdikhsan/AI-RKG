@@ -1,4 +1,4 @@
-.venv/
+﻿.venv/
 __pycache__/
 *.pyc
 .pytest_cache/
@@ -24,3 +24,9 @@ doc_local/
 
 # secrets
 .env
+
+extractor/llm_motif/output/judge/
+extractor/llm_motif/output/audit/
+extractor/llm_motif/output/review/review_sheet_*
+*.log
+*.tar

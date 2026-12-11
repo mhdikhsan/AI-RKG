@@ -78,18 +78,21 @@
     <summary class="finding-head"><span class="num">1.3</span><h3>Context-dependent risks</h3></summary>
     <div class="finding-body">
     <div class="finding-text">
-      {{ badges([(a.changes.pairs|length, "motif pairs")]) }}
-      <p>Motif pairs with the same architecture whose risk changes when an application context is added</p>
+      {{ badges([(a.changes.groups|length, "shared architectures"), (a.changes.motifs, "motifs")]) }}
+      <p>Motifs that have the same element classes but indicate different risks. Each row is a separate motif, derived from its own incidents</p>
+      <p>A motif with "Any context" indicates its risk wherever the architecture occurs. A motif with a required context indicates its risk only in that context. The risks hold side by side: a context does not replace one risk with another</p>
     </div>
     <div class="finding-viz">
+      {% if a.changes.groups %}
       <table class="pairs">
-        <tr><th>Architectural context</th><th>Context added</th><th>Application context</th></tr>
-        {% for p in a.changes.pairs %}<tr>
-          <td><a href="{{ p.base.motif.href }}">{{ p.base.id }}</a><span class="sub">{{ p.base.risk.text }}</span></td>
-          <td>{{ p.added }}</td>
-          <td><a href="{{ p.ext.motif.href }}">{{ p.ext.id }}</a><span class="sub">{{ p.ext.risk.text }}</span></td></tr>{% endfor %}
+        <tr><th>Motif</th><th>Applies in</th><th>Indicated risk</th></tr>
+        {% for x in a.changes.groups %}<tr class="arch"><td colspan="3">{{ x.classes }}<span class="sub">{{ x.rows|length }} motifs, {{ x.risks }} risks</span></td></tr>
+        {% for m in x.rows %}<tr>
+          <td class="id"><a href="{{ m.motif.href }}" title="{{ m.motif.text }}">{{ m.id }}</a></td>
+          <td>{{ m.applies }}</td>
+          <td>{{ risk_link(m.risk) }}</td></tr>{% endfor %}{% endfor %}
       </table>
-      {% for s in a.changes.same %}<p class="caption"><a href="{{ s.a.motif.href }}">{{ s.a.id }}</a> and <a href="{{ s.b.motif.href }}">{{ s.b.id }}</a> share the same architecture without context, yet indicate different risks</p>{% endfor %}
+      {% else %}<p class="caption">No motifs share an architecture with different risks</p>{% endif %}
       <h4 class="tight">Application context</h4>
       <p class="caption rel"><code>ak:requiresContext</code> with a subclass of <code>ak:ApplicationContext</code></p>
       <div class="bars">
@@ -109,26 +112,26 @@
     <header class="finding-head"><span class="num">1.4</span><h3>Risks associated with AI systems (from incident reports)</h3></header>
     <div class="finding-body">
     <div class="finding-text">
-      {{ badges([(a.detected_pct ~ "%", "of " ~ a.completeness.total ~ " incident systems match a motif")]) }}
-      <p>Systems per motif detected by SHACL, by task or domain</p>
+      {{ badges([(a.detected_pct ~ "%", "of " ~ a.completeness.total ~ " incidents match a motif")]) }}
+      <p>Incidents per motif detected by SHACL on the AI system extracted from each incident, by task or domain</p>
     </div>
     <div class="finding-viz">
-      <div class="switch" role="group" aria-label="Group systems by">
+      <div class="switch" role="group" aria-label="Group incidents by">
         <button type="button" data-heat="heat-task" aria-pressed="true">Task</button>
         <button type="button" data-heat="heat-domain" aria-pressed="false">Domain</button>
       </div>
       {% for key, h in [("heat-task", a.heat_task), ("heat-domain", a.heat_domain)] %}
       <div class="heatwrap" id="{{ key }}"{% if not loop.first %} hidden{% endif %}>
         <table class="heat">
-          <tr><th></th>{% for c in h.cols %}<th class="col"><span>{{ c }}</span></th>{% endfor %}<th class="n">All</th></tr>
+          <tr><th></th>{% for c in h.cols %}<th class="col" title="{{ c.name }}"><span>{{ c.short }}</span></th>{% endfor %}<th class="n">All</th></tr>
           {% for r in h.rows %}<tr><th class="rowh"><a href="{{ r.motif.motif.href }}">{{ r.motif.id }}</a></th>
           {% for c in r.cells %}<td class="h{{ c.step }}"{% if c.n %} tabindex="0" data-tip="{{ c.tip }}"{% endif %}>{{ c.n or "" }}</td>{% endfor %}<td class="n">{{ r.total }}</td></tr>{% endfor %}
         </table>
       </div>
       {% endfor %}
-      <div class="legend"><span>Fewer systems</span>{% for i in range(1, 6) %}<i class="key step h{{ i }}"></i>{% endfor %}<span>More</span></div>
+      <div class="legend"><span>Fewer incidents</span>{% for i in range(1, 6) %}<i class="key step h{{ i }}"></i>{% endfor %}<span>More</span></div>
       <details class="fold sm"><summary><h4>Motifs detected together</h4></summary>
-      <table><tr><th>Motifs</th><th class="n">Shared systems</th><th class="n">Overlap</th></tr>
+      <table><tr><th>Motifs</th><th class="n">Shared incidents</th><th class="n">Overlap</th></tr>
       {% for r in a.codetect %}<tr><td><a href="{{ r.a.motif.href }}">{{ r.a.id }}</a> {{ r.a.risk.text }}<br><a href="{{ r.b.motif.href }}">{{ r.b.id }}</a> {{ r.b.risk.text }}</td><td class="n">{{ r.shared }}</td><td class="n">{{ r.pct }}%</td></tr>{% endfor %}
       </table></details>
     </div>
@@ -189,10 +192,10 @@
              ak:indicatesRisk ?risk .
       ...
     }""" ] .</pre>
-      <p class="caption">A motif is detected when the workflow has its required context, elements and flows. Shown on the incident systems the motifs were built from</p>
+      <p class="caption">A motif is detected when the workflow has its required context, elements and flows. Shown on the incidents the motifs were built from; each has one AI system extracted from its report</p>
     </div>
     <div class="example-answer">
-      <label class="pick">AI system
+      <label class="pick">Incident
         <select data-pick="uc2">{% for x in I.systems %}<option value="{{ x.key }}"{% if x.key == I.default %} selected{% endif %} title="{{ x.system.text }}">{{ x.system.text|truncate(64, True, "…", 0) }}</option>{% endfor %}</select>
       </label>
       {% for x in I.systems %}
@@ -208,7 +211,7 @@
             <td>{{ risk_link(r.risk) }}<span class="sub">{{ r.catalogue }}</span></td>
             <td>{% for m in r.motifs %}{{ why(m, m.here) }}{% endfor %}</td></tr>{% endfor %}
         </table>
-        {% else %}<p class="caption">No motif matches this system</p>{% endif %}
+        {% else %}<p class="caption">No motif matches the AI system of this incident</p>{% endif %}
       </div>
       {% endfor %}
     </div>
@@ -259,6 +262,9 @@
   </header>
   <div class="data-grid">
     <div>
+      <details class="fold sm" open><summary><h4>Ontology and data files</h4></summary>
+      <table><tr><th>File</th><th>Content</th><th class="n">Size</th></tr>
+      {% for f in R.files %}<tr><td><a href="{{ f.href }}"><code>{{ f.name }}</code></a></td><td>{{ f.what }}</td><td class="n">{{ f.size }}</td></tr>{% endfor %}</table></details>
       <details class="fold sm"><summary><h4>Namespaces</h4></summary>
       <table><tr><th>Prefix</th><th>IRI</th><th>Used for</th></tr>
       {% for n in R.namespaces %}<tr><td><code>{{ n.prefix or "base" }}</code></td><td><code>{{ n.iri }}</code></td><td>{{ n.what }}</td></tr>{% endfor %}</table></details>
@@ -270,16 +276,15 @@
       <details class="fold sm"><summary><h4>Limits</h4></summary>
       <ul class="limits">
         <li>AI systems are LLM extractions from incident reports, not verified architectures</li>
-        <li>Detections cover only the {{ a.completeness.total }} incident systems</li>
-        {% if base.startswith("http://example.org") %}<li>IRIs use a placeholder base and do not resolve</li>{% endif %}
+        <li>Detections cover only the {{ a.completeness.total }} incidents</li>
         {% if a.dropped %}<li>{{ a.dropped }} detections of SHACL test motifs left out</li>{% endif %}
         <li>Application-context motifs are found only where the context is recorded</li>
       </ul></details>
-      <details class="fold sm"><summary><h4>Context recorded per system</h4></summary>
+      <details class="fold sm"><summary><h4>Context recorded per incident</h4></summary>
       <div class="bars compact">
       {% for r in a.completeness.rows %}
         <div class="row"><div class="lab">{{ r.label }}</div>
-          <span class="track meter" tabindex="0" data-tip="{{ r.label }} recorded for {{ r.n }} of {{ r.total }} systems"><span class="seg s1" style="width:{{ '%.2f'|format(r.pct) }}%"></span></span>
+          <span class="track meter" tabindex="0" data-tip="{{ r.label }} recorded for {{ r.n }} of {{ r.total }} incidents"><span class="seg s1" style="width:{{ '%.2f'|format(r.pct) }}%"></span></span>
           <div class="val">{{ r.n }} / {{ r.total }}</div></div>
       {% endfor %}
       </div></details>
@@ -388,7 +393,13 @@
   details.tv { margin-top: var(--sp2); font-size: 13px; }
   details.tv summary { cursor: pointer; color: var(--muted); }
   details.tv table { margin-top: var(--sp1); }
-  .pairs td { width: 33%; }
+  .pairs { font-size: 14px; line-height: 20px; }
+  .pairs td { vertical-align: top; padding-top: 6px; padding-bottom: 6px; }
+  .pairs td.id { white-space: nowrap; width: 80px; font-family: var(--mono); font-size: 13px; }
+  .pairs td:nth-child(2) { width: 38%; }
+  .pairs tr.arch td { padding-top: var(--sp3); font-weight: 600; border-bottom: 1px solid var(--fg); }
+  .pairs tr.arch .sub { display: inline; margin-left: var(--sp1); font-weight: 400; }
+  table.heat th.col span { max-height: 190px; overflow: hidden; }
   /* heatmap */
   .switch { display: inline-flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; margin-bottom: var(--sp2); }
   .switch button { font: inherit; font-size: 13px; padding: 4px var(--sp2); border: 0; background: transparent; color: var(--muted); cursor: pointer; }

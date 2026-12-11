@@ -12,35 +12,35 @@
       "relatedMatch"
     ]
   },
-  "test_incidents_profiled": 299,
-  "test_incidents_with_mit_labels": 299,
+  "test_incidents_profiled": 275,
+  "test_incidents_with_mit_labels": 275,
   "excluded_without_mit_labels": 0,
-  "motifs_evaluated": 40,
-  "motifs_without_mit_match": 8,
+  "motifs_evaluated": 27,
+  "motifs_without_mit_match": 4,
   "motifs_built_from_test_incidents": [],
-  "detections_with_mit_match": 672,
-  "precision_strict": "0.118",
-  "precision_lenient": "0.323",
-  "recall_strict": "0.221",
-  "recall_lenient": "0.395",
-  "mit_labels": 299,
-  "mit_domains": 299,
+  "detections_with_mit_match": 894,
+  "precision_strict": "0.130",
+  "precision_lenient": "0.390",
+  "recall_strict": "0.404",
+  "recall_lenient": "0.589",
+  "mit_labels": 275,
+  "mit_domains": 275,
   "by_subset": {
     "aiid-gmf": {
-      "test_incidents_with_mit_labels": 63,
-      "detections_with_mit_match": 118,
-      "precision_strict": "0.246",
-      "precision_lenient": "0.441",
-      "recall_strict": "0.365",
-      "recall_lenient": "0.429"
+      "test_incidents_with_mit_labels": 50,
+      "detections_with_mit_match": 201,
+      "precision_strict": "0.154",
+      "precision_lenient": "0.403",
+      "recall_strict": "0.600",
+      "recall_lenient": "0.700"
     },
     "aiid-nogmf": {
-      "test_incidents_with_mit_labels": 236,
-      "detections_with_mit_match": 554,
-      "precision_strict": "0.090",
-      "precision_lenient": "0.298",
-      "recall_strict": "0.182",
-      "recall_lenient": "0.386"
+      "test_incidents_with_mit_labels": 225,
+      "detections_with_mit_match": 693,
+      "precision_strict": "0.123",
+      "precision_lenient": "0.387",
+      "recall_strict": "0.360",
+      "recall_lenient": "0.564"
     }
   }
 }

@@ -1,4 +1,5 @@
 from __future__ import annotations
+import math
 import os
 import threading
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -10,11 +11,27 @@ from llm_mitigation.config import Config, read_csv, write_csv
 from llm_mitigation.ontology import REPO_ROOT
 from . import accepted as accepted_mod
 from .core import out_file, Vocab, check_structure, element_types, located_at
-from .stages import read_jsonl
+from .evaluate import test_ids
+from .stages import read_jsonl, read_systems
 
 CHECK_COLS = ["motif_id", "risk_id", "number_of_incidents", "matches_own_incidents", "own_incidents_not_matched",
               "matches_other_incidents", "all_matched_incidents", "broader_motif_same_risk",
-              "same_template_linked_risk"]
+              "same_template_linked_risk", "matches_training_systems", "match_share", "too_generic",
+              "matches_shown_systems", "fits_group", "motif_validation"]
+
+
+def validation(cfg: Config, m: dict, fired: set, train: set) -> dict:
+    """Match numbers of one candidate against the two bounds"""
+    mc = cfg.get("motif_checks") or {}
+    max_share, min_group = float(mc.get("max_match_share", 1)), float(mc.get("min_group_matched", 0))
+    hits = len(fired & train)
+    share = hits / len(train) if train else 0.0
+    shown = set(m.get("shown_incident_ids") or m["answer"]["support"])
+    got = len(fired & shown)
+    generic, fits = share > max_share, got >= math.ceil(len(shown) * min_group)
+    return {"matches_training_systems": f"{hits} of {len(train)}", "match_share": f"{share:.3f}",
+            "too_generic": "yes" if generic else "no", "matches_shown_systems": f"{got} of {len(shown)}",
+            "fits_group": "yes" if fits else "no", "motif_validation": "pass" if fits and not generic else "fail"}
 EXTENSION_COLS = ["motif_id", "incident_id", "incident_title", "incident_url"]
 TEMPLATE = "motif-template-"           
 SCHEMA_TYPES = {OWL.Class, OWL.ObjectProperty, OWL.DatatypeProperty, OWL.AnnotationProperty, OWL.Ontology,
@@ -26,7 +43,7 @@ def tbox(vocab: Vocab) -> Graph:
     inst = {s for s, o in g.subject_objects(RDF.type) if o not in SCHEMA_TYPES}
     out = Graph()
     for t in g:
-        if t[0] not in inst or t[1] == SKOS.broader:  # plus the context value hierarchy
+        if t[0] not in inst or t[1] == SKOS.broader:
             out.add(t)
     return out
 
@@ -40,7 +57,7 @@ def add_context(g: Graph, vocab: Vocab, c: dict, ci: URIRef) -> None:
 def add_structure(g: Graph, answer: dict, prefix: str, ns: str, arch: URIRef) -> None:
     for e in answer["elements"]:
         g.add((arch, URIRef(ns + "hasElement"), URIRef(prefix + e["id"])))
-        for c in element_types(e):  # main class and extra classes
+        for c in element_types(e):
             g.add((URIRef(prefix + e["id"]), RDF.type, URIRef(ns + c)))
     for f in answer["flows"]:
         g.add((URIRef(prefix + f["from"]), URIRef(ns + f["relation"]), URIRef(prefix + f["to"])))
@@ -73,7 +90,7 @@ def build_graph(vocab: Vocab, profiles: list[dict], motifs: list[dict], risks: d
                                                                      else vocab.base + "risk/" + a["risk_id"]))))
         g.add((motif, AK.requiresContext, arch))
         g.add((arch, RDF.type, AK.ArchitecturalContext))
-        for m in located_at(a):  # one or more elements
+        for m in located_at(a):
             g.add((motif, AK.manifestsAt, URIRef(f"{base}motif/{key}/{m}")))
         add_structure(g, a, f"{base}motif/{key}/", ns, arch)
         for c in a["contexts"]:
@@ -136,12 +153,12 @@ def _structure_key(vocab: Vocab, answer: dict) -> str:
 _SHAPES: dict[str, Graph] = {}
 _POOL = None
 _POOL_LOCK = threading.Lock()
-CHUNK = 50  # workflows per SHACL job
+CHUNK = 50
 
 
 def _pool():
     global _POOL
-    with _POOL_LOCK:  # shared by threads
+    with _POOL_LOCK:
         if _POOL is None:
             _POOL = ProcessPoolExecutor(max_workers=max(1, (os.cpu_count() or 2) - 1))
         return _POOL
@@ -169,7 +186,6 @@ def detect(vocab: Vocab, workflows: list[dict], motifs: list[dict], risks: dict,
            stop_after: int | None = None) -> dict[str, set[str]]:
     shapes_path = str(REPO_ROOT / vocab.pcfg["ontology"]["shapes"])
     args = (shapes_path, vocab.ns + "MotifDetectionShape", vocab.base + "check/workflow/", vocab.base + "check/motif/")
-    # identical structures give identical results
     groups: dict[str, list[str]] = {}
     reps = []
     for w in workflows:
@@ -185,7 +201,7 @@ def detect(vocab: Vocab, workflows: list[dict], motifs: list[dict], risks: dict,
     for m in motifs:
         need_cls, need_flows, need_ctx = sig.motif(m["answer"])
         cand = [w for w, (c, f, x) in ws if need_cls <= c and need_flows <= f and need_ctx <= x]
-        for i in range(0, len(cand), CHUNK):  # workflows are checked independently
+        for i in range(0, len(cand), CHUNK):
             jobs.append(build_graph(vocab, cand[i:i + CHUNK], [m], risks).serialize(format="nt"))
     fired: dict[str, set[str]] = {}
 
@@ -197,7 +213,7 @@ def detect(vocab: Vocab, workflows: list[dict], motifs: list[dict], risks: dict,
     if len(jobs) >= 4:
         futures = [_pool().submit(_shacl_job, j, *args) for j in jobs]
         for f in as_completed(futures):
-            if add(f.result()):  # enough matches seen
+            if add(f.result()):
                 for rest in futures:
                     rest.cancel()
                 break
@@ -244,7 +260,7 @@ def systems_graph(vocab: Vocab, profiles: list[dict]) -> Graph:
 def export_systems(cfg: Config, vocab: Vocab | None = None) -> Path:
     vocab = vocab or Vocab()
     out = out_file(cfg, "incident_systems.ttl")
-    g = systems_graph(vocab, read_jsonl(out_file(cfg, "profiles.jsonl")))
+    g = systems_graph(vocab, read_systems(cfg))
     out.write_text(g.serialize(format="turtle"), encoding="utf-8")
     return out
 
@@ -252,10 +268,10 @@ def export_systems(cfg: Config, vocab: Vocab | None = None) -> Path:
 def run_check(cfg: Config, vocab: Vocab | None = None) -> dict:
     vocab = vocab or Vocab()
     out_dir = Path(cfg.path("output_dir"))
-    profiles, motifs = read_jsonl(out_file(cfg, "profiles.jsonl")), read_jsonl(out_file(cfg, "motifs.jsonl"))
+    profiles, motifs = read_systems(cfg), read_jsonl(out_file(cfg, "motifs.jsonl"))
     by_url = {p["url"]: p["incident_id"] for p in profiles if p.get("url")}
     loaded = accepted_mod.load(cfg, vocab, by_url)
-    acc = [m for m in loaded if not m["deprecated"]]  # deprecated motifs are not detected
+    acc = [m for m in loaded if not m["deprecated"]]
     acc_keys = {m["motif_key"] for m in acc}
     proposals = [m for m in motifs if m["motif_key"] not in acc_keys]
     if not profiles or not (motifs or acc):
@@ -270,11 +286,13 @@ def run_check(cfg: Config, vocab: Vocab | None = None) -> dict:
     twins = same_template_linked(proposals + acc, on_templates, crosswalk_links(cfg))
     mark = lambda k: f"{k}(accepted)" if k in acc_keys else k
     profile_ids = {p["incident_id"] for p in profiles}
+    train = profile_ids - test_ids(cfg)
     rows = []
     for m in proposals:
         sup = set(m["answer"]["support"]) & profile_ids
         f = fired.get(m["motif_key"], set())
-        rows.append({"motif_id": m["motif_key"], "risk_id": m["answer"]["risk_id"], "number_of_incidents": len(sup),
+        rows.append({**validation(cfg, m, f, train),
+                     "motif_id": m["motif_key"], "risk_id": m["answer"]["risk_id"], "number_of_incidents": len(sup),
                      "matches_own_incidents": f"{len(f & sup)} of {len(sup)}",
                      "own_incidents_not_matched": " ".join(sorted(sup - f)),
                      "matches_other_incidents": len(f - sup), "all_matched_incidents": " ".join(sorted(f)),
@@ -299,6 +317,9 @@ def run_check(cfg: Config, vocab: Vocab | None = None) -> dict:
     write_csv(out_file(cfg, "accepted_motif_flags.csv"), FLAG_COLS, flags)
     full = sum(1 for r in rows if not r["own_incidents_not_matched"])
     return {"motifs": len(rows), "fire_on_all_their_support": full, "profiles": len(profiles),
+            "motif_validation_pass": sum(1 for r in rows if r["motif_validation"] == "pass"),
+            "too_generic": sum(1 for r in rows if r["too_generic"] == "yes"),
+            "not_fitting_group": sum(1 for r in rows if r["fits_group"] == "no"),
             "detections": sum(len(v) for v in fired.values()), "covered_by_another": len(covered),
             "accepted_motifs": len(acc), "deprecated_motifs": len(loaded) - len(acc),
             "proposals_already_accepted": len(motifs) - len(proposals),

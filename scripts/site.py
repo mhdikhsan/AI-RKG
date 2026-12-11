@@ -16,7 +16,7 @@ from scripts.analysis import write_home
 # pages for motif evidence systems
 SECTIONS = [("risks", "Risks", ["Risk"]),
             ("risk-motifs", "Risk motifs", ["RiskMotif"]),
-            ("ai-systems", "AI systems", ["AISystem"]),
+            ("ai-systems", "Incidents (extracted AI systems)", ["AISystem"]),
             ("mitigations", "Mitigations", ["Mitigation", "TechnicalMitigation", "OrganisationalMitigation"]),
             ("contexts", "Context values", ["Domain", "RegulatoryContext", "DeploymentEnvironment", "Task",
                                             "AutonomyLevel", "LifecycleStage"]),
@@ -264,6 +264,24 @@ class Site:
         text += (f", adjudicated by {adj}" if adj is not None else "")
         return text + f"; accepted on {str(acc)[:10]}."
 
+    def why_rows(self, s: URIRef, text: str) -> list[dict]:
+        """The LLM reasons of a motif as rows: generalisation, one per element or context, risk location"""
+        g, AK = self.g, self.AK
+        labels = {str(g.value(e, RDFS.label)) for a in g.objects(s, AK.requiresContext)
+                  for e in g.objects(a, AK.hasElement) if g.value(e, RDFS.label)}
+        heads = [re.escape(l) + r" \([^()]*\)" for l in sorted(labels, key=len, reverse=True)]
+        heads += ["Generalisation", "Risk location", r"Requires \w+ [^:.]{1,60}"]
+        parts = re.split(r"(?:^|(?<=[.!?] ))(" + "|".join(heads) + r"): ", text)
+        pairs = list(zip(parts[1::2], parts[2::2])) or [("", text)]
+        rows = []
+        for head, body in pairs:
+            kind = ("Generalisation" if head == "Generalisation" else "Risk location" if head == "Risk location"
+                    else "Required context" if head.startswith("Requires ") else "Element" if head else "")
+            name = head[len("Requires "):] if kind == "Required context" else head if kind == "Element" else ""
+            points = [p[:1].upper() + p[1:] for p in re.split(r"(?<=[.!?])\s+(?=[A-Z])|;\s+", body.strip()) if p]
+            rows.append({"kind": kind, "name": name, "points": [p.rstrip(".") for p in points]})
+        return rows
+
     def deprecation(self, s: URIRef, from_rel: str) -> dict | None:
         """Deprecation note of a motif"""
         if str(self.g.value(s, OWL.deprecated) or "").lower() != "true":
@@ -303,7 +321,7 @@ class Site:
         cand = any((str(s), str(o)) in self.candidates for o in g.objects(s, self.AK.mitigates))
         return {"iri": str(s), "title": self.title(s), "types": types,
                 "structure": structure, "provenance": self.provenance(s),
-                "deprecated": self.deprecation(s, rel), "why": why,
+                "deprecated": self.deprecation(s, rel), "why": self.why_rows(s, why) if why else [],
                 "examples": self.examples(s, rel) if is_motif else [],
                 "detected_in": self.detected_in(s, rel) if is_motif else [],
                 "system_motifs": self.system_motifs(s, rel) if system else [],

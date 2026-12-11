@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/airkg/llm_motif/judge_motif.schema.json",
+  "title": "Judgement of one candidate motif against the acceptance criteria",
+  "type": "object",
+  "properties": {
+    "C1_evidence": {
+      "type": "object",
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "unclear"
+          ]
+        },
+        "rationale": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "quote": {
+          "type": "string",
+          "maxLength": 400
+        }
+      },
+      "required": [
+        "verdict",
+        "rationale",
+        "quote"
+      ],
+      "additionalProperties": false
+    },
+    "C2_risk_fit": {
+      "type": "object",
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "unclear"
+          ]
+        },
+        "rationale": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "quote": {
+          "type": "string",
+          "maxLength": 400
+        }
+      },
+      "required": [
+        "verdict",
+        "rationale",
+        "quote"
+      ],
+      "additionalProperties": false
+    },
+    "C3_necessity": {
+      "type": "object",
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "unclear"
+          ]
+        },
+        "rationale": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "quote": {
+          "type": "string",
+          "maxLength": 400
+        }
+      },
+      "required": [
+        "verdict",
+        "rationale",
+        "quote"
+      ],
+      "additionalProperties": false
+    },
+    "C5_distinctness": {
+      "type": "object",
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "unclear"
+          ]
+        },
+        "rationale": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "quote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "same_as": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "verdict",
+        "rationale",
+        "quote",
+        "same_as"
+      ],
+      "additionalProperties": false
+    },
+    "C6_architecture_determined": {
+      "type": "object",
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "unclear"
+          ]
+        },
+        "rationale": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "quote": {
+          "type": "string",
+          "maxLength": 400
+        }
+      },
+      "required": [
+        "verdict",
+        "rationale",
+        "quote"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "C1_evidence",
+    "C2_risk_fit",
+    "C3_necessity",
+    "C5_distinctness",
+    "C6_architecture_determined"
+  ],
+  "additionalProperties": false
+}

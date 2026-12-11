@@ -1,0 +1,15 @@
+# AIRISM-KG
+#
+# https://w3id.org/airism/ redirects to SERVER_URL
+#
+# ## Contact
+# This space is administered by:
+#
+# FIRSTNAME LASTNAME
+# EMAIL
+# GitHub username: mhdikhsan
+
+Options +FollowSymLinks
+RewriteEngine on
+RewriteRule ^$ SERVER_URL/ [R=302,L]
+RewriteRule ^(.*)$ SERVER_URL/$1 [R=302,L]

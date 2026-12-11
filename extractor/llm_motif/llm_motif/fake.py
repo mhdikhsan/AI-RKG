@@ -18,6 +18,13 @@ class FakeMotifProvider(Provider):
         self.calls += 1
         if self.responses:
             text = self.responses.pop(0)
+        elif "C1_evidence" in schema["properties"]:
+            text = json.dumps({c: {k: "pass" if k == "verdict" else "Fake verdict." if k == "rationale" else ""
+                                   for k in p["properties"]} for c, p in schema["properties"].items()})
+        elif "verdict" in schema["properties"]["elements"]["items"]["properties"]:
+            ids = lambda k: schema["properties"][k]["items"]["properties"]["id"].get("enum", [])
+            text = json.dumps({k: [{"id": i, "verdict": "supported", "rationale": "Fake verdict.", "quote": ""}
+                                   for i in ids(k)] for k in schema["properties"]})
         else:
             p = schema["properties"]
             classes = p["elements"]["items"]["properties"]["class"]["enum"]
@@ -41,7 +48,7 @@ class FakeMotifProvider(Provider):
                 risks, contexts = p["risk_id"]["enum"], []
                 need = re.search(r"class `(\w+)`, existing `([^`]+)`", user)
                 if "Level: **application-context-based**" in user and need:
-                    contexts = [{"class": need[1], "existing": need[2], "value": need[2], "broader": "",
+                    contexts = [{"class": need[1], "existing": need[2], "value": need[2],
                                  "rationale": "Fake context reason."}]
                     used = re.search(r"- risk: (\S+) \(choose a different risk\)", user)
                     risks = [r for r in risks if not used or r != used[1]] or risks
@@ -56,11 +63,11 @@ class FakeMotifProvider(Provider):
                     f["rationale"] = "Fake relation reason."
                 risk_enum = p["risks"]["items"]["properties"]["risk_id"]["enum"]
                 st_enum = (p.get("affected_stakeholders", {}).get("items", {}).get("properties", {})
-                           .get("existing", {}).get("enum") or ["new"])
-                stakeholders = [] if st_enum[0] == "new" else [{"existing": st_enum[0], "value": st_enum[0],
+                           .get("existing", {}).get("enum") or [])
+                stakeholders = [] if not st_enum else [{"existing": st_enum[0], "value": st_enum[0],
                                                                 "evidence": "", "rationale": "Fake reason."}]
                 task = re.search(r"^- Task: `([^`]+)`", system + "\n" + user, re.M)
-                contexts = [{"class": "Task", "existing": task[1], "value": "", "broader": "",
+                contexts = [{"class": "Task", "existing": task[1], "value": "",
                              "rationale": "Fake task reason."}] if task else []
                 ans = {"elements": elements, "flows": flows, "contexts": contexts, "affected_stakeholders": stakeholders,
                        "failure_point": ids[3], "failure_point_rationale": "Fake failure reason.",
@@ -74,6 +81,9 @@ class FakeMotifProvider(Provider):
 
 
 def get_provider(cfg: dict) -> Provider:
+    if cfg["provider"] == "answers":
+        from .judge import AnswersProvider
+        return AnswersProvider(cfg)
     if cfg["provider"] == "fake" and not cfg.get("replay"):
         return FakeMotifProvider(cfg)
     return _get_provider(cfg)   

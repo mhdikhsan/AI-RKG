@@ -1,63 +1,65 @@
-provider: anthropic           
+﻿provider: openai
 model:
-  profile: claude-haiku-5-5
-  abstract: claude-sonnet-5-5
-max_tokens: 16000              
-server_side_fallback: false     
-retries_on_invalid: 1
-concurrency: 8                  # parallel profile calls
-abstract_concurrency: 1         # parallel abstract calls
-temperature: null              
+  profile: deepseek-v4.1-flash-1017
+  abstract: deepseek-v4.1-flash-1017
+  judge_systems: claude-agent
+  judge: claude-sonnet-5-5
+max_tokens: 32000
+server_side_fallback: false
+retries_on_invalid: 2
+concurrency: 16
+abstract_concurrency: 4
+temperature: null
 effort:
   profile: medium
   abstract: high
-openai:                         # used when provider is openai
-  base_url: null                # null means api openai com
-  api_key_env: OPENAI_API_KEY   # null for local servers
-  send_effort: false            # effort as reasoning effort
-  strict: false                 # strict json schema mode
+  judge: medium
+openai:
+  base_url: https://router.ariaseta.com/v1
+  api_key_env: ARIA_ROUTER_API_KEY
+  send_effort: false
+  strict: false
   max_tokens_param: max_completion_tokens
   seed: null
 
 scope:
   sources: [aiid, avid]
-  aiid_require_gmf: true
-  aiid_require_mit: false        # only AIID with MIT label
+  aiid_require_gmf: false
+  aiid_require_mit: false
   sample: random
   sample_seed: airkg-2026
   avid_record_classes: ["ATLAS Case Study", "Third-party Report", "LLM Evaluation"]
 
 shortlist:
-  k_risks: 8                     
+  k_risks: 8
   catalogues: [owasp, ibm, mit]
-  mode: hybrid                   # top_k, all or hybrid
-  scorer: tfidf                  # tfidf or bm25
-  description_catalogues: [ibm, mit]  # descriptions used for matching
+  mode: hybrid
+  scorer: tfidf
+  description_catalogues: [ibm, mit]
   always_include_aiid_mit: true
 
 profile:
   max_elements: 8
   max_flows: 12
   max_contexts: 6
-  max_stakeholders: 4            
+  max_stakeholders: 4
   max_risks: 3
   evidence_max_chars: 200
 
 group:
-  min_support: 5             
-  min_support_flag: 8        
-  application_min_support: 8    
-  risks_per_system: 3          # top risks per system
-  extra_risk_min_confidence: medium   # for further risks
+  min_support: 8
+  min_support_flag: 8
+  application_min_support: 10
+  risks_per_system: 3
+  extra_risk_min_confidence: medium
   application_context_classes: [Domain, Task, DeploymentEnvironment, AutonomyLevel, RegulatoryContext]
   max_profiles_per_call: 8
+  sample_seed: airkg-2026
 
 affects:
-  min_support: 5            
+  min_support: 5
 leads_to:
-  min_support: 5            
-new_context:
-  min_support: 5             
+  min_support: 5
 motif_checks:
   max_match_share: 0.3
   min_group_matched: 0.5
@@ -66,9 +68,19 @@ evaluation:
   seed: airkg-2026
   strict_predicates: [exactMatch, closeMatch]
   lenient_predicates: [broadMatch, relatedMatch]
-review:                      
-  min_reviewers: 1           
-  threshold: 2/3             
+judge:
+  provider: anthropic
+  systems_provider: answers
+  systems: true
+  max_tokens: 16000
+  audit_seed: airkg-2026
+  system_audit_count: 50
+  motif_audit_fraction: 0.25
+  motif_audit_min: 40
+  motif_audit_all_up_to: 60
+review:
+  min_reviewers: 1
+  threshold: 2/3
 
 paths:
   incidents: ../../staging/incidents/incidents.csv
@@ -78,16 +90,22 @@ paths:
   prompt_abstract: prompts/abstract_motif.md
   schema_profile: schema/profile.schema.json
   schema_motif: schema/motif.schema.json
+  prompt_judge_system: prompts/judge_system.md
+  prompt_judge_motif: prompts/judge_motif.md
+  schema_judge_system: schema/judge_system.schema.json
+  schema_judge_motif: schema/judge_motif.schema.json
   output_dir: output
   cache_dir: cache
   accepted_dir: ../../staging/motifs
 
 pricing:
+  deepseek-v4-flash: {input: 0.15, output: 0.60}
+  deepseek-v4.1-flash-1017: {input: 0.15, output: 0.60}
   claude-opus-5-5:   {input: 4.00, output: 20.00}
   claude-sonnet-5-5: {input: 2.00, output: 10.00}
-  claude-haiku-5-5:  {input: 0.10, output: 0.50}  
+  claude-haiku-5-5:  {input: 0.10, output: 0.50}
 
 estimate:
   chars_per_token: 3.5
-  answer_tokens_per_call: {profile: 900, abstract: 1200}
+  answer_tokens_per_call: {profile: 900, abstract: 1200, judge: 900}
   thinking_tokens_per_call: {low: 300, medium: 1500, high: 3500, xhigh: 7000, max: 12000}

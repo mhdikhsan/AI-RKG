@@ -1,5 +1,5 @@
 # CQ: Who is potentially affected by a manifested risk?
-PREFIX ak: <http://example.org/airkg#>
+PREFIX ak: <https://w3id.org/airism#>
 PREFIX owl: <http://www.w3.org/2002/07/owl#>
 
 SELECT ?stakeholder ?stakeholderName ?risk ?riskName ?motif ?identifier

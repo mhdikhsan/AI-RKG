@@ -1,5 +1,5 @@
 # CQ: Under which names do other catalogues list the risk a motif indicates?
-PREFIX ak: <http://example.org/airkg#>
+PREFIX ak: <https://w3id.org/airism#>
 PREFIX owl: <http://www.w3.org/2002/07/owl#>
 PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
 
