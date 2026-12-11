@@ -1,5 +1,5 @@
 # CQ: Which change of context would make a new risk relevant?
-PREFIX ak: <http://example.org/airkg#>
+PREFIX ak: <https://w3id.org/airism#>
 PREFIX owl: <http://www.w3.org/2002/07/owl#>
 
 SELECT DISTINCT ?motif ?identifier ?class

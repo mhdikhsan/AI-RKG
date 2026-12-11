@@ -1,5 +1,5 @@
 # CQ: Through which arrangements can a risk listed in an existing catalogue arise?
-PREFIX ak: <http://example.org/airkg#>
+PREFIX ak: <https://w3id.org/airism#>
 PREFIX owl: <http://www.w3.org/2002/07/owl#>
 PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
 
