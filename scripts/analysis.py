@@ -1,12 +1,13 @@
 from __future__ import annotations
 
+import shutil
 from collections import Counter, defaultdict
 from itertools import combinations
 
 from rdflib import RDF, RDFS, Graph, Namespace, URIRef
 from rdflib.namespace import DCTERMS, PROV, SKOS
 
-from scripts.common import BUILD, QUERIES, REPORTS, SITE, log, read_csv, write_text
+from scripts.common import BUILD, QUERIES, REPORTS, ROOT, SITE, log, read_csv, write_text
 
 VOID = Namespace("http://rdfs.org/ns/void#")
 DEFAULT_DOMAIN = "transportation_and_storage"    # worked example shown first (falls back to the largest domain)
@@ -30,6 +31,12 @@ def and_join(items: list[str]) -> str:
 
 def sentence(s: str) -> str:
     return s[:1].upper() + s[1:]
+
+
+def short_label(s: str, n: int = 26) -> str:
+    """Column label: first part of the name, cut to n characters"""
+    s = s.split(";")[0].strip()
+    return s if len(s) <= n else s[:n - 1].rstrip() + "…"
 
 
 def shown(name: str) -> str:
@@ -152,21 +159,20 @@ class Analysis:
         classes: dict[str, frozenset] = defaultdict(frozenset)
         for r in self.query("cq05_motif_architecture.rq"):
             classes[str(r["motif"])] |= {local(r["class"])}
-        info = {m["iri"]: m for m in motifs}
-        pairs, same = [], []
-        for a, b in combinations(sorted(info, key=lambda i: info[i]["id"]), 2):
-            if not classes.get(a) or classes.get(a) != classes.get(b):
+        # motifs with the same element classes, kept when they indicate different risks
+        by_arch: dict[frozenset, list] = defaultdict(list)
+        for m in motifs:
+            if classes.get(m["iri"]):
+                by_arch[classes[m["iri"]]].append(m)
+        groups = []
+        for cls, ms in by_arch.items():
+            if len({m["risk"]["text"] for m in ms}) < 2:
                 continue
-            ma, mb = info[a], info[b]
-            if ma["risk"]["text"] == mb["risk"]["text"]:
-                continue
-            if bool(ma["contexts"]) != bool(mb["contexts"]):
-                base, ext = (ma, mb) if not ma["contexts"] else (mb, ma)
-                pairs.append({"classes": ", ".join(sorted(classes[a])), "base": base, "ext": ext,
-                              "added": "; ".join(ext["contexts"])})
-            elif not ma["contexts"] and not mb["contexts"]:
-                same.append({"a": ma, "b": mb})
-        return {"pairs": pairs, "same": same}
+            ms = sorted(ms, key=lambda m: (bool(m["contexts"]), m["id"]))
+            groups.append({"classes": ", ".join(sorted(cls)), "risks": len({m["risk"]["text"] for m in ms}),
+                           "rows": [{**m, "applies": "; ".join(m["contexts"]) or "Any context"} for m in ms]})
+        groups.sort(key=lambda x: (-len(x["rows"]), x["classes"]))
+        return {"groups": groups, "motifs": sum(len(x["rows"]) for x in groups)}
 
     # detections per task or domain (cq07)
     def heatmap(self, motifs: list[dict], detected: dict[str, set], prop: str) -> dict:
@@ -184,9 +190,9 @@ class Analysis:
             peak = max([peak, *c.values()])
         for r in rows:
             r["cells"] = [{"n": n, "step": 0 if not n else 1 + min(HEAT_STEPS - 1, (n - 1) * HEAT_STEPS // peak),
-                           "tip": f"{r['motif']['id']} in {col}: {n} system{'s' if n != 1 else ''}"}
+                           "tip": f"{r['motif']['id']} in {col}: {n} incident{'s' if n != 1 else ''}"}
                           for n, col in zip(r["cells"], cols)]
-        return {"cols": cols, "rows": rows, "label": PROPERTY_LABEL[prop]}
+        return {"cols": [{"name": c, "short": short_label(c)} for c in cols], "rows": rows, "label": PROPERTY_LABEL[prop]}
 
     @staticmethod
     def codetection(motifs: list[dict], detected: dict[str, set], top: int = 5) -> list[dict]:
@@ -386,7 +392,25 @@ class Analysis:
               {"prefix": "prov", "iri": str(PROV), "what": "Evidence, motif derived from incident systems"},
               {"prefix": "skos", "iri": str(SKOS), "what": "Crosswalks between catalogue risks"},
               {"prefix": "dct", "iri": str(DCTERMS), "what": "Sources, licences, review dates"}]
-        return {"parts": parts, "namespaces": ns}
+        return {"parts": parts, "namespaces": ns, "files": self.files()}
+
+    def files(self) -> list[dict]:
+        o = self.site.cfg["ontology"]
+        wanted = [("ontology", ROOT / o["core"], "Ontology: classes and properties"),
+                  ("ontology", ROOT / o["contexts"], "Context values and imported vocabulary terms"),
+                  ("ontology", ROOT / o["shapes"], "SHACL shapes: validation and motif detection"),
+                  ("data", BUILD / "airkg-core-kg.ttl", "Knowledge graph (Turtle)"),
+                  ("data", BUILD / "airkg-core-kg.nt", "Knowledge graph (N-Triples)"),
+                  ("data", BUILD / "dataset.ttl", "Dataset description (VoID)")]
+        out = []
+        for folder, src, what in wanted:
+            if not src.exists():
+                continue
+            (SITE / folder).mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, SITE / folder / src.name)
+            out.append({"href": f"{folder}/{src.name}", "name": src.name, "what": what,
+                        "size": f"{src.stat().st_size / 1024:,.0f} kB"})
+        return out
 
     @staticmethod
     def license_name(url: str) -> str:
@@ -405,7 +429,7 @@ class Analysis:
         facts = [("Triples", f"{len(g):,}"),
                  ("Risk motifs", str(len(motifs))),
                  ("Catalogue risks", f"{cov['total']} from {len(cov['catalogues'])} catalogues"),
-                 ("Incident AI systems", f"{len(self.systems)} from AIID and AVID"),
+                 ("Incidents", f"{len(self.systems)} from AIID and AVID"),
                  ("Mitigations", f"{len({s for c in ('Mitigation', 'TechnicalMitigation', 'OrganisationalMitigation') for s in g.subjects(RDF.type, self.AK[c])}):,}")]
         return {"facts": facts, "levels": Counter(r["level"] for r in reach["rows"]),
                 "reach": reach, "coverage": cov, "contexts": self.contexts(),

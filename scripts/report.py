@@ -26,7 +26,7 @@ def main() -> None:
     base, ak = cfg["base_iri"], cfg["ak_namespace"]
     AK = Namespace(ak)
     g = Graph().parse(kg)
-    L =["# AIRiMO-KG: statistics", "", provenance_line(),
+    L =["# AIRISM-KG: statistics", "", provenance_line(),
          f"Merged graph: `build/airkg-core-kg.ttl`, {len(g)} triples.", ""]
 
     onto = Graph().parse(ROOT / cfg["ontology"]["core"])
