@@ -1,30 +1,30 @@
-@prefix : <http://example.org/airkg#> .
+@prefix : <https://w3id.org/airism#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix xml: <http://www.w3.org/XML/1998/namespace> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
-@base <http://example.org/airkg/example> .
+@base <https://w3id.org/airism/example> .
 
-<http://example.org/airkg/example> rdf:type owl:Ontology ;
-                                    owl:imports <http://example.org/airkg> ;
+<https://w3id.org/airism/example> rdf:type owl:Ontology ;
+                                    owl:imports <https://w3id.org/airism> ;
                                     rdfs:label "AIRiMO Ontology: examples"@en .
 
 #################################################################
 #    Individuals
 #################################################################
 
-###  http://example.org/airkg#account_records
+###  https://w3id.org/airism#account_records
 :account_records rdf:type owl:NamedIndividual ,
                           :PersonalData .
 
 
-###  http://example.org/airkg#answer
+###  https://w3id.org/airism#answer
 :answer rdf:type owl:NamedIndividual ,
                  :Data .
 
 
-###  http://example.org/airkg#bank_support_assistant
+###  https://w3id.org/airism#bank_support_assistant
 :bank_support_assistant rdf:type owl:NamedIndividual ,
                                  :AISystem ;
                         :hasDeploymentEnvironment :virtual_environment ;
@@ -34,19 +34,19 @@
                         :name "Bank AI Asisstant" .
 
 
-###  http://example.org/airkg#content_filtering
+###  https://w3id.org/airism#content_filtering
 :content_filtering rdf:type owl:NamedIndividual ,
                             :TechnicalMitigation ;
                    :mitigates :prompt_injection ;
                    :name "Content Filtering" .
 
 
-###  http://example.org/airkg#customer_question
+###  https://w3id.org/airism#customer_question
 :customer_question rdf:type owl:NamedIndividual ,
                             :Data .
 
 
-###  http://example.org/airkg#fraud_architecture
+###  https://w3id.org/airism#fraud_architecture
 :fraud_architecture rdf:type owl:NamedIndividual ,
                              :ArchitecturalContext ;
                     :hasElement :fraud_model ,
@@ -55,18 +55,18 @@
                                 :transactions .
 
 
-###  http://example.org/airkg#fraud_model
+###  https://w3id.org/airism#fraud_model
 :fraud_model rdf:type owl:NamedIndividual ,
                       :StatisticalModel ;
              :name "Transaction fraud classifier" .
 
 
-###  http://example.org/airkg#fraud_score
+###  https://w3id.org/airism#fraud_score
 :fraud_score rdf:type owl:NamedIndividual ,
                       :Data .
 
 
-###  http://example.org/airkg#fraud_scoring_workflow
+###  https://w3id.org/airism#fraud_scoring_workflow
 :fraud_scoring_workflow rdf:type owl:NamedIndividual ,
                                  :AIWorkflow ;
                         :hasArchitecturalContext :fraud_architecture ;
@@ -74,7 +74,7 @@
                         :isWorkflowOf :bank_support_assistant .
 
 
-###  http://example.org/airkg#generate_answer
+###  https://w3id.org/airism#generate_answer
 :generate_answer rdf:type owl:NamedIndividual ,
                           :Infer ;
                  :produces :answer ;
@@ -83,19 +83,19 @@
                        :retrieved_records .
 
 
-###  http://example.org/airkg#gpt-4o
+###  https://w3id.org/airism#gpt-4o
 :gpt-4o rdf:type owl:NamedIndividual ,
                  :LLM .
 
 
-###  http://example.org/airkg#human_oversight
+###  https://w3id.org/airism#human_oversight
 :human_oversight rdf:type owl:NamedIndividual ,
                           :OrganisationalMitigation ;
                  :mitigates :unexplainable_output ;
                  :name "Human Oversight" .
 
 
-###  http://example.org/airkg#motif1
+###  https://w3id.org/airism#motif1
 :motif1 rdf:type owl:NamedIndividual ,
                  :RiskMotif ;
         :indicatesRisk :prompt_injection ;
@@ -106,7 +106,7 @@
         :name "LLLM infer on supplied data" .
 
 
-###  http://example.org/airkg#motif1_architeture
+###  https://w3id.org/airism#motif1_architeture
 :motif1_architeture rdf:type owl:NamedIndividual ,
                              :ArchitecturalContext ;
                     :hasElement :motif1_infer ,
@@ -116,7 +116,7 @@
                     :name "Motif 1 Architecture" .
 
 
-###  http://example.org/airkg#motif1_infer
+###  https://w3id.org/airism#motif1_infer
 :motif1_infer rdf:type owl:NamedIndividual ,
                        :Infer ;
               :produces :motif1_output ;
@@ -124,22 +124,22 @@
                     :motif1_llm .
 
 
-###  http://example.org/airkg#motif1_input
+###  https://w3id.org/airism#motif1_input
 :motif1_input rdf:type owl:NamedIndividual ,
                        :Data .
 
 
-###  http://example.org/airkg#motif1_llm
+###  https://w3id.org/airism#motif1_llm
 :motif1_llm rdf:type owl:NamedIndividual ,
                      :LLM .
 
 
-###  http://example.org/airkg#motif1_output
+###  https://w3id.org/airism#motif1_output
 :motif1_output rdf:type owl:NamedIndividual ,
                         :Data .
 
 
-###  http://example.org/airkg#motif2
+###  https://w3id.org/airism#motif2
 :motif2 rdf:type owl:NamedIndividual ,
                  :RiskMotif ;
         :indicatesRisk :sensitive_data_exposure ;
@@ -151,7 +151,7 @@
         :name "LLLM infer on supplied personal data" .
 
 
-###  http://example.org/airkg#motif2_architeture
+###  https://w3id.org/airism#motif2_architeture
 :motif2_architeture rdf:type owl:NamedIndividual ,
                              :ArchitecturalContext ;
                     :hasElement :motif2_infer ,
@@ -161,7 +161,7 @@
                     :name "Motif 2 Architecture" .
 
 
-###  http://example.org/airkg#motif2_infer
+###  https://w3id.org/airism#motif2_infer
 :motif2_infer rdf:type owl:NamedIndividual ,
                        :Infer ;
               :produces :motif2_output ;
@@ -169,22 +169,22 @@
                     :motif2_stored .
 
 
-###  http://example.org/airkg#motif2_llm
+###  https://w3id.org/airism#motif2_llm
 :motif2_llm rdf:type owl:NamedIndividual ,
                      :LLM .
 
 
-###  http://example.org/airkg#motif2_output
+###  https://w3id.org/airism#motif2_output
 :motif2_output rdf:type owl:NamedIndividual ,
                         :Data .
 
 
-###  http://example.org/airkg#motif2_stored
+###  https://w3id.org/airism#motif2_stored
 :motif2_stored rdf:type owl:NamedIndividual ,
                         :PersonalData .
 
 
-###  http://example.org/airkg#motif3
+###  https://w3id.org/airism#motif3
 :motif3 rdf:type owl:NamedIndividual ,
                  :RiskMotif ;
         :indicatesRisk :unexplainable_output ;
@@ -196,7 +196,7 @@
         :name "LLM use in financial services domain" .
 
 
-###  http://example.org/airkg#motif3_architecture
+###  https://w3id.org/airism#motif3_architecture
 :motif3_architecture rdf:type owl:NamedIndividual ,
                               :ArchitecturalContext ;
                      :hasElement :motif3_infer ,
@@ -205,30 +205,30 @@
                      :name "Motif3 Architecture" .
 
 
-###  http://example.org/airkg#motif3_infer
+###  https://w3id.org/airism#motif3_infer
 :motif3_infer rdf:type owl:NamedIndividual ,
                        :Infer ;
               :produces :motif3_output ;
               :uses :motif3_llm .
 
 
-###  http://example.org/airkg#motif3_llm
+###  https://w3id.org/airism#motif3_llm
 :motif3_llm rdf:type owl:NamedIndividual ,
                      :LLM .
 
 
-###  http://example.org/airkg#motif3_output
+###  https://w3id.org/airism#motif3_output
 :motif3_output rdf:type owl:NamedIndividual ,
                         :Data .
 
 
-###  http://example.org/airkg#prompt_injection
+###  https://w3id.org/airism#prompt_injection
 :prompt_injection rdf:type owl:NamedIndividual ,
                            :Risk ;
                   :name "Prompt Injection" .
 
 
-###  http://example.org/airkg#qa_architecture
+###  https://w3id.org/airism#qa_architecture
 :qa_architecture rdf:type owl:NamedIndividual ,
                           :ArchitecturalContext ;
                  :hasElement :account_records ,
@@ -240,7 +240,7 @@
                              :retrieved_records .
 
 
-###  http://example.org/airkg#question_answering_workflow
+###  https://w3id.org/airism#question_answering_workflow
 :question_answering_workflow rdf:type owl:NamedIndividual ,
                                       :AIWorkflow ;
                              :hasArchitecturalContext :qa_architecture ;
@@ -250,7 +250,7 @@
                              :isWorkflowOf :bank_support_assistant .
 
 
-###  http://example.org/airkg#retrieve_records
+###  https://w3id.org/airism#retrieve_records
 :retrieve_records rdf:type owl:NamedIndividual ,
                            :Transform ;
                   :produces :retrieved_records ;
@@ -258,12 +258,12 @@
                         :customer_question .
 
 
-###  http://example.org/airkg#retrieved_records
+###  https://w3id.org/airism#retrieved_records
 :retrieved_records rdf:type owl:NamedIndividual ,
                             :PersonalData .
 
 
-###  http://example.org/airkg#score_transactions
+###  https://w3id.org/airism#score_transactions
 :score_transactions rdf:type owl:NamedIndividual ,
                              :Infer ;
                     :produces :fraud_score ;
@@ -271,18 +271,18 @@
                           :transactions .
 
 
-###  http://example.org/airkg#sensitive_data_exposure
+###  https://w3id.org/airism#sensitive_data_exposure
 :sensitive_data_exposure rdf:type owl:NamedIndividual ,
                                   :Risk ;
                          :name "Sensitive Data Exposure" .
 
 
-###  http://example.org/airkg#transactions
+###  https://w3id.org/airism#transactions
 :transactions rdf:type owl:NamedIndividual ,
                        :PersonalData .
 
 
-###  http://example.org/airkg#unexplainable_output
+###  https://w3id.org/airism#unexplainable_output
 :unexplainable_output rdf:type owl:NamedIndividual ,
                                :Risk ;
                       :name "Unexplainable Output" .

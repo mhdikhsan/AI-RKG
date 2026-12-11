@@ -1,4 +1,4 @@
-@prefix :    <http://example.org/airkg#> .
+@prefix :    <https://w3id.org/airism#> .
 @prefix sh:  <http://www.w3.org/ns/shacl#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
@@ -83,7 +83,7 @@
         sh:select """
             SELECT $this
             WHERE {
-                FILTER (!STRSTARTS(STR($this), "http://example.org/airkg#"))
+                FILTER (!STRSTARTS(STR($this), "https://w3id.org/airism#"))
                 FILTER NOT EXISTS { $this skos:broader ?parent }
             }
         """ ;
@@ -199,7 +199,7 @@
 
 
 :airkgPrefixes a owl:Ontology ;
-    sh:declare [ sh:prefix "" ;     sh:namespace "http://example.org/airkg#"^^xsd:anyURI ] ,
+    sh:declare [ sh:prefix "" ;     sh:namespace "https://w3id.org/airism#"^^xsd:anyURI ] ,
                [ sh:prefix "rdfs" ; sh:namespace "http://www.w3.org/2000/01/rdf-schema#"^^xsd:anyURI ] ,
                [ sh:prefix "owl" ;  sh:namespace "http://www.w3.org/2002/07/owl#"^^xsd:anyURI ] ,
                [ sh:prefix "skos" ; sh:namespace "http://www.w3.org/2004/02/skos/core#"^^xsd:anyURI ] .
