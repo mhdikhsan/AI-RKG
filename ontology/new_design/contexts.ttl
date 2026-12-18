@@ -19,7 +19,7 @@
 #   Autonomy Level          DPV 2.3, dpv:AutomationLevel
 #   Stakeholder             DPV 2.3, tech:Actor and dpv:HumanSubject
 #   Regulatory Context      DPV 2.3, legal-eu
-# skos:broader is stated only where the source states it.
+
 
 #################################################################
 #    Annotation properties
@@ -383,15 +383,13 @@ airisp:labelling_binary a airisp:Task ;
     airisp:name "Labelling: Binary" ;
     airisp:description "Finding a label for the input when there are two possible labels." ;
     airisp:identifier "Task: Labelling, specification Binary" ;
-    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" ;
-    skos:broader airisp:labelling .
+    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" .
 
 airisp:labelling_multi_class a airisp:Task ;
     airisp:name "Labelling: Multi-Class" ;
     airisp:description "Finding a label for the input when there are more than two possible labels." ;
     airisp:identifier "Task: Labelling, specification Multi-Class" ;
-    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" ;
-    skos:broader airisp:labelling .
+    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" .
 
 airisp:ranking a airisp:Task ;
     airisp:name "Ranking" ;
@@ -427,169 +425,145 @@ airisp:generation_creation a airisp:Task ;
     airisp:name "Generation-Creation" ;
     airisp:description "Grouping node. Creating output based on the input where the output is new or original to a significant degree." ;
     airisp:identifier "Task: Generation, specification Creation" ;
-    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" ;
-    skos:broader airisp:generation .
+    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" .
 
 airisp:generation_transformation a airisp:Task ;
     airisp:name "Generation-Transformation" ;
     airisp:description "Grouping node. Creating output based on the input where the output is a transformation of the input in content or form." ;
     airisp:identifier "Task: Generation, specification Transformation" ;
-    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" ;
-    skos:broader airisp:generation .
+    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" .
 
 airisp:generation_creation_static_2d_image a airisp:Task ;
     airisp:name "Generation-Creation-Static 2D Image" ;
     airisp:description "Generating new or original output in the form static 2d image." ;
     airisp:identifier "Task: Generation, specification Creation, output Static 2D Image" ;
-    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" ;
-    skos:broader airisp:generation_creation .
+    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" .
 
 airisp:generation_creation_static_3d_image a airisp:Task ;
     airisp:name "Generation-Creation-Static 3D Image" ;
     airisp:description "Generating new or original output in the form static 3d image." ;
     airisp:identifier "Task: Generation, specification Creation, output Static 3D Image" ;
-    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" ;
-    skos:broader airisp:generation_creation .
+    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" .
 
 airisp:generation_creation_token a airisp:Task ;
     airisp:name "Generation-Creation-Token" ;
     airisp:description "Generating new or original output in the form token." ;
     airisp:identifier "Task: Generation, specification Creation, output Token" ;
-    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" ;
-    skos:broader airisp:generation_creation .
+    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" .
 
 airisp:generation_creation_structured_text a airisp:Task ;
     airisp:name "Generation-Creation-Structured Text" ;
     airisp:description "Generating new or original output in the form structured text." ;
     airisp:identifier "Task: Generation, specification Creation, output Structured Text" ;
-    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" ;
-    skos:broader airisp:generation_creation .
+    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" .
 
 airisp:generation_creation_unstructured_text a airisp:Task ;
     airisp:name "Generation-Creation-Unstructured Text" ;
     airisp:description "Generating new or original output in the form unstructured text." ;
     airisp:identifier "Task: Generation, specification Creation, output Unstructured Text" ;
-    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" ;
-    skos:broader airisp:generation_creation .
+    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" .
 
 airisp:generation_creation_audio_data a airisp:Task ;
     airisp:name "Generation-Creation-Audio Data" ;
     airisp:description "Generating new or original output in the form audio data." ;
     airisp:identifier "Task: Generation, specification Creation, output Audio Data" ;
-    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" ;
-    skos:broader airisp:generation_creation .
+    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" .
 
 airisp:generation_creation_video_data a airisp:Task ;
     airisp:name "Generation-Creation-Video Data" ;
     airisp:description "Generating new or original output in the form video data." ;
     airisp:identifier "Task: Generation, specification Creation, output Video Data" ;
-    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" ;
-    skos:broader airisp:generation_creation .
+    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" .
 
 airisp:generation_creation_structured_data a airisp:Task ;
     airisp:name "Generation-Creation-Structured Data" ;
     airisp:description "Generating new or original output in the form structured data." ;
     airisp:identifier "Task: Generation, specification Creation, output Structured Data" ;
-    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" ;
-    skos:broader airisp:generation_creation .
+    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" .
 
 airisp:generation_creation_time_series_data a airisp:Task ;
     airisp:name "Generation-Creation-Time-Series Data" ;
     airisp:description "Generating new or original output in the form time-series data." ;
     airisp:identifier "Task: Generation, specification Creation, output Time-Series Data" ;
-    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" ;
-    skos:broader airisp:generation_creation .
+    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" .
 
 airisp:generation_creation_graph_data a airisp:Task ;
     airisp:name "Generation-Creation-Graph Data" ;
     airisp:description "Generating new or original output in the form graph data." ;
     airisp:identifier "Task: Generation, specification Creation, output Graph Data" ;
-    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" ;
-    skos:broader airisp:generation_creation .
+    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" .
 
 airisp:generation_creation_multimedia a airisp:Task ;
     airisp:name "Generation-Creation-Multimedia" ;
     airisp:description "Generating new or original output in the form multimedia." ;
     airisp:identifier "Task: Generation, specification Creation, output Multimedia" ;
-    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" ;
-    skos:broader airisp:generation_creation .
+    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" .
 
 airisp:generation_transformation_static_2d_image a airisp:Task ;
     airisp:name "Generation-Transformation-Static 2D Image" ;
     airisp:description "Generating a transformation of the input in the form static 2d image." ;
     airisp:identifier "Task: Generation, specification Transformation, output Static 2D Image" ;
-    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" ;
-    skos:broader airisp:generation_transformation .
+    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" .
 
 airisp:generation_transformation_static_3d_image a airisp:Task ;
     airisp:name "Generation-Transformation-Static 3D Image" ;
     airisp:description "Generating a transformation of the input in the form static 3d image." ;
     airisp:identifier "Task: Generation, specification Transformation, output Static 3D Image" ;
-    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" ;
-    skos:broader airisp:generation_transformation .
+    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" .
 
 airisp:generation_transformation_token a airisp:Task ;
     airisp:name "Generation-Transformation-Token" ;
     airisp:description "Generating a transformation of the input in the form token." ;
     airisp:identifier "Task: Generation, specification Transformation, output Token" ;
-    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" ;
-    skos:broader airisp:generation_transformation .
+    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" .
 
 airisp:generation_transformation_structured_text a airisp:Task ;
     airisp:name "Generation-Transformation-Structured Text" ;
     airisp:description "Generating a transformation of the input in the form structured text." ;
     airisp:identifier "Task: Generation, specification Transformation, output Structured Text" ;
-    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" ;
-    skos:broader airisp:generation_transformation .
+    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" .
 
 airisp:generation_transformation_unstructured_text a airisp:Task ;
     airisp:name "Generation-Transformation-Unstructured Text" ;
     airisp:description "Generating a transformation of the input in the form unstructured text." ;
     airisp:identifier "Task: Generation, specification Transformation, output Unstructured Text" ;
-    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" ;
-    skos:broader airisp:generation_transformation .
+    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" .
 
 airisp:generation_transformation_audio_data a airisp:Task ;
     airisp:name "Generation-Transformation-Audio Data" ;
     airisp:description "Generating a transformation of the input in the form audio data." ;
     airisp:identifier "Task: Generation, specification Transformation, output Audio Data" ;
-    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" ;
-    skos:broader airisp:generation_transformation .
+    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" .
 
 airisp:generation_transformation_video_data a airisp:Task ;
     airisp:name "Generation-Transformation-Video Data" ;
     airisp:description "Generating a transformation of the input in the form video data." ;
     airisp:identifier "Task: Generation, specification Transformation, output Video Data" ;
-    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" ;
-    skos:broader airisp:generation_transformation .
+    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" .
 
 airisp:generation_transformation_structured_data a airisp:Task ;
     airisp:name "Generation-Transformation-Structured Data" ;
     airisp:description "Generating a transformation of the input in the form structured data." ;
     airisp:identifier "Task: Generation, specification Transformation, output Structured Data" ;
-    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" ;
-    skos:broader airisp:generation_transformation .
+    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" .
 
 airisp:generation_transformation_time_series_data a airisp:Task ;
     airisp:name "Generation-Transformation-Time-Series Data" ;
     airisp:description "Generating a transformation of the input in the form time-series data." ;
     airisp:identifier "Task: Generation, specification Transformation, output Time-Series Data" ;
-    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" ;
-    skos:broader airisp:generation_transformation .
+    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" .
 
 airisp:generation_transformation_graph_data a airisp:Task ;
     airisp:name "Generation-Transformation-Graph Data" ;
     airisp:description "Generating a transformation of the input in the form graph data." ;
     airisp:identifier "Task: Generation, specification Transformation, output Graph Data" ;
-    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" ;
-    skos:broader airisp:generation_transformation .
+    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" .
 
 airisp:generation_transformation_multimedia a airisp:Task ;
     airisp:name "Generation-Transformation-Multimedia" ;
     airisp:description "Generating a transformation of the input in the form multimedia." ;
     airisp:identifier "Task: Generation, specification Transformation, output Multimedia" ;
-    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" ;
-    skos:broader airisp:generation_transformation .
+    dct:source "TÜV AI System Taxonomy, version 0.1 (TÜV AI.Lab, 2025)" .
 
 # Capabilities of an AI system (source: DPV-AI 2.3, ai:Capability). Optional; not an application context.
 
