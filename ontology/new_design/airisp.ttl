@@ -30,10 +30,28 @@ dcterms:license rdf:type owl:AnnotationProperty .
 #    Object Properties
 #################################################################
 
+###  https://w3id.org/airisp#addressedBy
+airisp:addressedBy rdf:type owl:ObjectProperty ;
+                   rdfs:domain airisp:RiskFinding ;
+                   rdfs:range airisp:Mitigation ;
+                   rdfs:comment "A mitigation that addresses this finding in this case: planned for a design, recommended or in place for an assessment or incident."@en .
+
+
 ###  https://w3id.org/airisp#affects
 airisp:affects rdf:type owl:ObjectProperty ;
-         rdfs:domain airisp:Risk ;
+         rdfs:domain [ rdf:type owl:Class ;
+                       owl:unionOf ( airisp:Risk
+                                     airisp:RiskFinding
+                                   )
+                     ] ;
          rdfs:range airisp:Stakeholder .
+
+
+###  https://w3id.org/airisp#concerns
+airisp:concerns rdf:type owl:ObjectProperty ;
+                rdfs:domain airisp:AISystemCase ;
+                rdfs:range airisp:AISystem ;
+                rdfs:comment "The AI system a case is about: involved in an incident, assessed, or designed."@en .
 
 
 ###  https://w3id.org/airisp#dependsOn
@@ -59,6 +77,7 @@ airisp:hasAutonomyLevel rdf:type owl:ObjectProperty ;
 
 ###  https://w3id.org/airisp#hasCapability
 airisp:hasCapability rdf:type owl:ObjectProperty ;
+               rdfs:subPropertyOf airisp:hasContext ;
                rdfs:domain airisp:AISystem ;
                rdfs:range airisp:Capability .
 
@@ -95,6 +114,12 @@ airisp:hasElement rdf:type owl:ObjectProperty ;
             rdfs:range airisp:Element .
 
 
+###  https://w3id.org/airisp#hasFindingStatus
+airisp:hasFindingStatus rdf:type owl:ObjectProperty ;
+                        rdfs:domain airisp:RiskFinding ;
+                        rdfs:range airisp:FindingStatus .
+
+
 ###  https://w3id.org/airisp#hasLifecycleStage
 airisp:hasLifecycleStage rdf:type owl:ObjectProperty ;
                    rdfs:subPropertyOf airisp:hasContext ;
@@ -107,6 +132,20 @@ airisp:hasRegulatoryContext rdf:type owl:ObjectProperty ;
                       rdfs:subPropertyOf airisp:hasContext ;
                       rdfs:domain airisp:AISystem ;
                       rdfs:range airisp:RegulatoryContext .
+
+
+###  https://w3id.org/airisp#hasRiskFinding
+airisp:hasRiskFinding rdf:type owl:ObjectProperty ;
+                      rdfs:domain airisp:AISystemCase ;
+                      rdfs:range airisp:RiskFinding .
+
+
+###  https://w3id.org/airisp#hasStakeholder
+airisp:hasStakeholder rdf:type owl:ObjectProperty ;
+                      rdfs:subPropertyOf airisp:hasContext ;
+                      rdfs:domain airisp:AISystem ;
+                      rdfs:range airisp:Stakeholder ;
+                      rdfs:comment "A stakeholder the AI system is applied to or affects in its use, for example students or patients. Who was harmed by a risk is stated with affects."@en .
 
 
 ###  https://w3id.org/airisp#hasTask
@@ -147,7 +186,11 @@ airisp:leadsTo rdf:type owl:ObjectProperty ;
 
 ###  https://w3id.org/airisp#manifestsAt
 airisp:manifestsAt rdf:type owl:ObjectProperty ;
-             rdfs:domain airisp:RiskPattern ;
+             rdfs:domain [ rdf:type owl:Class ;
+                           owl:unionOf ( airisp:RiskFinding
+                                         airisp:RiskPattern
+                                       )
+                         ] ;
              rdfs:range airisp:Element .
 
 
@@ -164,6 +207,12 @@ airisp:mitigates rdf:type owl:ObjectProperty ;
            rdfs:subPropertyOf owl:topObjectProperty ;
            rdfs:domain airisp:Mitigation ;
            rdfs:range airisp:Risk .
+
+
+###  https://w3id.org/airisp#ofRisk
+airisp:ofRisk rdf:type owl:ObjectProperty ;
+              rdfs:domain airisp:RiskFinding ;
+              rdfs:range airisp:Risk .
 
 
 ###  https://w3id.org/airisp#participatedIn
@@ -230,10 +279,34 @@ airisp:uses rdf:type owl:ObjectProperty ;
 #    Data properties
 #################################################################
 
+###  https://w3id.org/airisp#confidence
+airisp:confidence rdf:type owl:DatatypeProperty ;
+                  rdfs:subPropertyOf owl:topDataProperty ;
+                  rdfs:domain airisp:RiskFinding ;
+                  rdfs:range xsd:string ;
+                  rdfs:comment "How sure a finding is: high, medium or low."@en .
+
+
+###  https://w3id.org/airisp#date
+airisp:date rdf:type owl:DatatypeProperty ;
+            rdfs:subPropertyOf owl:topDataProperty ;
+            rdfs:domain airisp:AISystemCase ;
+            rdfs:range xsd:date ;
+            rdfs:comment "When the incident happened, or the assessment or design was made."@en .
+
+
 ###  https://w3id.org/airisp#description
 airisp:description rdf:type owl:DatatypeProperty ;
              rdfs:subPropertyOf owl:topDataProperty ;
              rdfs:range xsd:string .
+
+
+###  https://w3id.org/airisp#explicitSupport
+airisp:explicitSupport rdf:type owl:DatatypeProperty ;
+                       rdfs:subPropertyOf owl:topDataProperty ;
+                       rdfs:domain airisp:RiskPattern ;
+                       rdfs:range xsd:integer ;
+                       rdfs:comment "Cases whose whole system is the pattern."@en .
 
 
 ###  https://w3id.org/airisp#identifier
@@ -248,16 +321,40 @@ airisp:level rdf:type owl:DatatypeProperty ;
        rdfs:range xsd:integer .
 
 
+###  https://w3id.org/airisp#lift
+airisp:lift rdf:type owl:DatatypeProperty ;
+            rdfs:subPropertyOf owl:topDataProperty ;
+            rdfs:domain airisp:RiskPattern ;
+            rdfs:range xsd:decimal ;
+            rdfs:comment "The share against the risk's rate across all cases; 1 means no association."@en .
+
+
 ###  https://w3id.org/airisp#name
 airisp:name rdf:type owl:DatatypeProperty ;
       rdfs:subPropertyOf owl:topDataProperty ;
       rdfs:range xsd:string .
 
 
+###  https://w3id.org/airisp#share
+airisp:share rdf:type owl:DatatypeProperty ;
+             rdfs:subPropertyOf owl:topDataProperty ;
+             rdfs:domain airisp:RiskPattern ;
+             rdfs:range xsd:decimal ;
+             rdfs:comment "Part of the pattern's cases that name its risk."@en .
+
+
 ###  https://w3id.org/airisp#source
 airisp:source rdf:type owl:DatatypeProperty ;
         rdfs:subPropertyOf owl:topDataProperty ;
         rdfs:range xsd:anyURI .
+
+
+###  https://w3id.org/airisp#support
+airisp:support rdf:type owl:DatatypeProperty ;
+               rdfs:subPropertyOf owl:topDataProperty ;
+               rdfs:domain airisp:RiskPattern ;
+               rdfs:range xsd:integer ;
+               rdfs:comment "Cases whose system contains the pattern."@en .
 
 
 ###  https://w3id.org/airisp#version
@@ -269,6 +366,18 @@ airisp:version rdf:type owl:DatatypeProperty ;
 #################################################################
 #    Classes
 #################################################################
+
+###  https://w3id.org/airisp#AIAgent
+airisp:AIAgent rdf:type owl:Class ;
+               rdfs:subClassOf airisp:Agent ;
+               rdfs:comment "An AI system acting as an agent: it decides and takes actions with some autonomy."@en .
+
+
+###  https://w3id.org/airisp#AIIncident
+airisp:AIIncident rdf:type owl:Class ;
+                  rdfs:subClassOf airisp:AISystemCase ;
+                  rdfs:comment "An event in which a risk of an AI system materialised as harm or near-harm, e.g. an AIID incident."@en .
+
 
 ###  https://w3id.org/airisp#AISystem
 airisp:AISystem rdf:type owl:Class ;
@@ -289,6 +398,27 @@ airisp:AISystem rdf:type owl:Class ;
                             owl:onProperty airisp:version ;
                             owl:maxCardinality "1"^^xsd:nonNegativeInteger
                           ] .
+
+
+###  https://w3id.org/airisp#AISystemAssessment
+airisp:AISystemAssessment rdf:type owl:Class ;
+                          rdfs:subClassOf airisp:AISystemCase ;
+                          rdfs:comment "An evaluation, audit or test of an existing AI system, e.g. an AVID evaluation report."@en .
+
+
+###  https://w3id.org/airisp#AISystemCase
+airisp:AISystemCase rdf:type owl:Class ;
+                    rdfs:subClassOf [ rdf:type owl:Restriction ;
+                                      owl:onProperty airisp:concerns ;
+                                      owl:cardinality "1"^^xsd:nonNegativeInteger
+                                    ] ;
+                    rdfs:comment "An occasion on which an AI system is described with its risks: an incident, an assessment or a design. Its AI system is the system as this case describes it."@en .
+
+
+###  https://w3id.org/airisp#AISystemDesign
+airisp:AISystemDesign rdf:type owl:Class ;
+                      rdfs:subClassOf airisp:AISystemCase ;
+                      rdfs:comment "A planned AI system, described before it is built, for risk analysis."@en .
 
 
 ###  https://w3id.org/airisp#AIWorkflow
@@ -341,7 +471,20 @@ airisp:AutonomyLevel rdf:type owl:Class ;
 
 ###  https://w3id.org/airisp#Capability
 airisp:Capability rdf:type owl:Class ;
-            rdfs:comment "A capability of an AI system, for example face recognition. It is not an application context and a risk pattern does not require it."@en .
+            rdfs:subClassOf airisp:ApplicationContext ;
+            rdfs:comment "A capability of an AI system, for example face recognition."@en .
+
+
+###  https://w3id.org/airisp#ConfidentialData
+airisp:ConfidentialData rdf:type owl:Class ;
+                        rdfs:subClassOf airisp:Data ;
+                        rdfs:comment "Data meant to stay hidden from users or outsiders, e.g. a system prompt or a credential."@en .
+
+
+###  https://w3id.org/airisp#ContentGeneration
+airisp:ContentGeneration rdf:type owl:Class ;
+                         rdfs:subClassOf airisp:Infer ;
+                         rdfs:comment "Applying a generative model to produce new content."@en .
 
 
 ###  https://w3id.org/airisp#Context
@@ -380,9 +523,29 @@ airisp:Engineer rdf:type owl:Class ;
           rdfs:subClassOf airisp:Generate .
 
 
+###  https://w3id.org/airisp#FindingStatus
+airisp:FindingStatus rdf:type owl:Class ;
+                     rdfs:comment "How a risk finding is known: materialised, demonstrated, estimated or anticipated."@en .
+
+
 ###  https://w3id.org/airisp#Generate
 airisp:Generate rdf:type owl:Class ;
           rdfs:subClassOf airisp:Process .
+
+
+###  Generated by the OWL API (version 4.5.29.2024-05-13T12:11:03Z) https://github.com/owlcs/owlapi
+
+
+###  https://w3id.org/airisp#GenerativeModel
+airisp:GenerativeModel rdf:type owl:Class ;
+                       rdfs:subClassOf airisp:Model ;
+                       rdfs:comment "A model that produces new content. Every LLM is one."@en .
+
+
+###  https://w3id.org/airisp#Guardrail
+airisp:Guardrail rdf:type owl:Class ;
+                 rdfs:subClassOf airisp:Infer ;
+                 rdfs:comment "Applying a model or a classifier to check the input or output of another model, and to block or change it when it is unsafe, e.g. a filter for prompt injection or unsafe output."@en .
 
 
 ###  https://w3id.org/airisp#Infer
@@ -392,7 +555,8 @@ airisp:Infer rdf:type owl:Class ;
 
 ###  https://w3id.org/airisp#LLM
 airisp:LLM rdf:type owl:Class ;
-     rdfs:subClassOf airisp:NeuralNetwork .
+     rdfs:subClassOf airisp:GenerativeModel ,
+                     airisp:NeuralNetwork .
 
 
 ###  https://w3id.org/airisp#LifecycleStage
@@ -432,7 +596,8 @@ airisp:Model rdf:type owl:Class ;
 
 ###  https://w3id.org/airisp#NeuralNetwork
 airisp:NeuralNetwork rdf:type owl:Class ;
-               rdfs:subClassOf airisp:Model .
+               rdfs:subClassOf airisp:StatisticalModel ;
+               rdfs:comment "A trained neural network; a statistical model, as in Boxology and BEAM."@en .
 
 
 ###  https://w3id.org/airisp#NonPersonalData
@@ -450,6 +615,24 @@ airisp:PersonalData rdf:type owl:Class ;
               rdfs:subClassOf airisp:Data .
 
 
+###  https://w3id.org/airisp#Planning
+airisp:Planning rdf:type owl:Class ;
+                rdfs:subClassOf airisp:Infer ;
+                rdfs:comment "A model or agent deciding a sequence of actions to reach a goal."@en .
+
+
+###  https://w3id.org/airisp#Prediction
+airisp:Prediction rdf:type owl:Class ;
+                  rdfs:subClassOf airisp:Infer ;
+                  rdfs:comment "Applying a model to an input to estimate a value, class or score, e.g. risk prediction, classification or recognition."@en .
+
+
+###  https://w3id.org/airisp#PretrainedModel
+airisp:PretrainedModel rdf:type owl:Class ;
+                       rdfs:subClassOf airisp:Model ;
+                       rdfs:comment "A model trained by someone else and reused as is or fine-tuned, e.g. a foundation model."@en .
+
+
 ###  https://w3id.org/airisp#Process
 airisp:Process rdf:type owl:Class ;
          rdfs:subClassOf airisp:Element .
@@ -460,9 +643,21 @@ airisp:PseudonymisedData rdf:type owl:Class ;
                    rdfs:subClassOf airisp:PersonalData .
 
 
+###  https://w3id.org/airisp#Ranking
+airisp:Ranking rdf:type owl:Class ;
+               rdfs:subClassOf airisp:Infer ;
+               rdfs:comment "Applying a model to order items by relevance or priority."@en .
+
+
 ###  https://w3id.org/airisp#RegulatoryContext
 airisp:RegulatoryContext rdf:type owl:Class ;
                    rdfs:subClassOf airisp:ApplicationContext .
+
+
+###  https://w3id.org/airisp#Retrieval
+airisp:Retrieval rdf:type owl:Class ;
+                 rdfs:subClassOf airisp:Transform ;
+                 rdfs:comment "Fetching documents or records from a source to use as input, e.g. in retrieval-augmented generation."@en .
 
 
 ###  https://w3id.org/airisp#Risk
@@ -483,6 +678,19 @@ airisp:Risk rdf:type owl:Class ;
                         owl:onProperty airisp:identifier ;
                         owl:maxCardinality "1"^^xsd:nonNegativeInteger
                       ] .
+
+
+###  https://w3id.org/airisp#RiskFinding
+airisp:RiskFinding rdf:type owl:Class ;
+                   rdfs:subClassOf [ rdf:type owl:Restriction ;
+                                     owl:onProperty airisp:hasFindingStatus ;
+                                     owl:cardinality "1"^^xsd:nonNegativeInteger
+                                   ] ,
+                                   [ rdf:type owl:Restriction ;
+                                     owl:onProperty airisp:ofRisk ;
+                                     owl:cardinality "1"^^xsd:nonNegativeInteger
+                                   ] ;
+                   rdfs:comment "One risk found in one case, with where it shows (manifestsAt) and whom it affects (affects)."@en .
 
 
 ###  https://w3id.org/airisp#RiskPattern
@@ -532,7 +740,8 @@ airisp:SpecialCategoryPersonalData rdf:type owl:Class ;
 
 
 ###  https://w3id.org/airisp#Stakeholder
-airisp:Stakeholder rdf:type owl:Class .
+airisp:Stakeholder rdf:type owl:Class ;
+             rdfs:subClassOf airisp:ApplicationContext .
 
 
 ###  https://w3id.org/airisp#StatisticalModel
@@ -550,6 +759,12 @@ airisp:TechnicalMitigation rdf:type owl:Class ;
                      rdfs:subClassOf airisp:Mitigation .
 
 
+###  https://w3id.org/airisp#ToolInvocation
+airisp:ToolInvocation rdf:type owl:Class ;
+                      rdfs:subClassOf airisp:Transform ;
+                      rdfs:comment "Calling an external tool, API or function, e.g. by an AI agent."@en .
+
+
 ###  https://w3id.org/airisp#Train
 airisp:Train rdf:type owl:Class ;
        rdfs:subClassOf airisp:Generate .
@@ -560,4 +775,45 @@ airisp:Transform rdf:type owl:Class ;
            rdfs:subClassOf airisp:Process .
 
 
-###  Generated by the OWL API (version 4.5.29.2024-05-13T12:11:03Z) https://github.com/owlcs/owlapi
+#################################################################
+#    Individuals
+#################################################################
+
+###  https://w3id.org/airisp#anticipated
+airisp:anticipated rdf:type owl:NamedIndividual ,
+                            airisp:FindingStatus ;
+                   airisp:description "The risk is expected for a planned system." ;
+                   airisp:name "Anticipated" .
+
+
+###  https://w3id.org/airisp#demonstrated
+airisp:demonstrated rdf:type owl:NamedIndividual ,
+                             airisp:FindingStatus ;
+                    airisp:description "A test or evaluation showed the risk." ;
+                    airisp:name "Demonstrated" .
+
+
+###  https://w3id.org/airisp#estimated
+airisp:estimated rdf:type owl:NamedIndividual ,
+                          airisp:FindingStatus ;
+                 airisp:description "The risk is judged likely for an existing system, by an assessor or from a risk pattern." ;
+                 airisp:name "Estimated" .
+
+
+###  https://w3id.org/airisp#materialised
+airisp:materialised rdf:type owl:NamedIndividual ,
+                             airisp:FindingStatus ;
+                    airisp:description "The risk happened: harm or near-harm." ;
+                    airisp:name "Materialised" .
+
+
+#################################################################
+#    General axioms
+#################################################################
+
+[ rdf:type owl:AllDisjointClasses ;
+  owl:members ( airisp:AIIncident
+                airisp:AISystemAssessment
+                airisp:AISystemDesign
+              )
+] .

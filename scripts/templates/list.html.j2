@@ -1,0 +1,38 @@
+{% extends "_base.html.j2" %}
+{% block title %}{{ x.title }}{% endblock %}
+{% block body %}
+<main class="band"><div class="wrap">
+<h1>{{ x.title }}</h1>
+<p class="lead">{{ x.intro }}</p>
+<p><input type="search" id="q" placeholder="Filter by name or identifier" aria-label="Filter {{ x.title|lower }}"></p>
+{% for s in x.sections %}
+<section class="part">
+<h2>{{ s.title }} <small>{{ s.rows|length }}</small></h2>
+<table class="stack">
+  <thead><tr><th>Name</th><th>Identifier</th>{% if x.source %}<th>Source</th>{% endif %}{% if x.counts %}<th class="n">Risk patterns</th><th class="n">Specific</th>{% endif %}</tr></thead>
+  <tbody>
+  {% for r in s.rows %}
+  <tr><td><a href="{{ r.href }}">{{ r.title }}</a></td><td data-l="Identifier"><code>{{ r.id }}</code></td>
+  {% if x.source %}<td data-l="Source">{% for v in r.source %}{% if v.href %}<a href="{{ v.href }}">{{ v.text }}</a>{% else %}{{ v.text }}{% endif %}{% if not loop.last %}<br>{% endif %}{% else %}–{% endfor %}</td>{% endif %}
+  {% if x.counts %}<td class="n" data-l="Risk patterns">{{ "{:,}".format(r.patterns) }}</td><td class="n" data-l="Specific">{{ "{:,}".format(r.specific) }}</td>{% endif %}</tr>
+  {% endfor %}
+  </tbody>
+</table>
+</section>
+{% endfor %}
+</div></main>
+{% endblock %}
+{% block foot %}{{ provenance }}{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById("q").addEventListener("input", e => {
+  const q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll("section.part").forEach(s => {
+    let n = 0;
+    s.querySelectorAll("tbody tr").forEach(tr => { tr.hidden = !tr.textContent.toLowerCase().includes(q); n += !tr.hidden; });
+    s.querySelector("small").textContent = n;
+    s.hidden = !n;
+  });
+});
+</script>
+{% endblock %}

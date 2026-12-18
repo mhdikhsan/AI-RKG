@@ -1,378 +1,240 @@
 from __future__ import annotations
+
 import json
-import os
 import posixpath
 import re
 import shutil
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
-from rdflib import RDF, RDFS, XSD, Graph, Literal, Namespace, URIRef
-from rdflib.namespace import DCTERMS, OWL, PROV, SKOS
+from rdflib import RDF, RDFS, BNode, Graph, Literal, Namespace, URIRef
+from rdflib.collection import Collection
+from rdflib.namespace import DCTERMS, OWL, SKOS, XSD
 
-from scripts.common import STG_RISKS, STG_MITIGATIONS, STG_INCIDENTS, BUILD, REPORTS, ROOT, SITE, STAGING, load_config, log, provenance_line, read_csv, write_text
+from scripts.common import BUILD, ROOT, SITE, STG_MITIGATIONS, STG_RISKS, load_config, log, ontology_files, provenance_line, read_csv, write_text
 from scripts.merge import bind_prefixes
-from scripts.analysis import write_home
+from scripts.patterns import PATTERNS, SHAPES, Patterns
 
-SECTIONS = [("risks", "Risks", ["Risk"]),
-            ("risk-patterns", "Risk patterns", ["RiskPattern"]),
-            ("ai-workflows", "Incidents (extracted AI workflows)", ["AIWorkflow"]),
-            ("mitigations", "Mitigations", ["Mitigation", "TechnicalMitigation", "OrganisationalMitigation"]),
-            ("contexts", "Context values", ["Domain", "RegulatoryContext", "DeploymentEnvironment", "Task",
-                                            "AutonomyLevel", "LifecycleStage"]),
-            ("stakeholders", "Stakeholders", ["Stakeholder"])]
-SOURCE_SECTIONS = {"contexts", "stakeholders"}  # shown with Source column
+KG = BUILD / "airisp-core-kg.ttl"
+TEMPLATES = ROOT / "scripts" / "templates"
+RENDER_JS = ROOT / "profile_kg" / "shapes_page" / "render.js"
+CONTEXTS = [("Task", "Tasks"), ("Domain", "Domains"), ("Capability", "Capabilities"), ("Stakeholder", "Stakeholders"),
+            ("AutonomyLevel", "Autonomy levels"), ("LifecycleStage", "Lifecycle stages"),
+            ("DeploymentEnvironment", "Deployment environments"), ("RegulatoryContext", "Regulatory contexts")]
+TERMS = [(OWL.Class, "Classes"), (OWL.ObjectProperty, "Object properties"), (OWL.DatatypeProperty, "Datatype properties"),
+         (OWL.AnnotationProperty, "Annotation properties")]
+VOCABULARIES = [("https://w3id.org/dpv/legal/eu/aiact#", "EU AI Act (DPV)"), ("https://w3id.org/dpv/legal/eu#law-", "EU law (DPV)"),
+                ("https://w3id.org/dpv/ai#", "DPV-AI"), ("https://w3id.org/dpv/tech#", "DPV-TECH"), ("https://w3id.org/dpv#", "DPV")]
+TOP_ROWS = 25
 
 
 class Site:
-    def __init__(self, cfg: dict, g: Graph):
-        self.cfg, self.g = cfg, g
-        self.base, self.ak = cfg["base_iri"], cfg["ak_namespace"]
-        self.AK = Namespace(self.ak)
-        bind_prefixes(g, cfg)
-        self.entries: dict[URIRef, str] = {}          # IRI -> section id
-        for sid, _, classes in SECTIONS:
-            for c in classes:
-                for s in g.subjects(RDF.type, self.AK[c]):
-                    if isinstance(s, URIRef):
-                        self.entries.setdefault(s, sid)
-        cats = read_csv(STG_RISKS / "catalogues.csv")
-        self.attribution = {c["license"]: c["attribution"] for c in cats}
-        # catalogue URL to short name
-        self.catalogue_names = {c["catalogue_url"]: c["title"].split(" (")[0] for c in cats if c.get("catalogue_url")}
+    def __init__(self, cfg: dict):
+        self.cfg, self.base, self.ak, self.AK = cfg, cfg["base_iri"], cfg["ak_namespace"], Namespace(cfg["ak_namespace"])
+        self.g = self._graph()
+        self.patterns = Patterns(cfg)
+        catalogues = read_csv(STG_RISKS / "catalogues.csv")
+        self.attribution = {c["license"]: c["attribution"] for c in catalogues}
         self.attribution.setdefault(cfg["mit_mitigations"]["license"],
                                     "MIT AI Risk Repository mitigation database, via IBM AI Atlas Nexus (CC BY 4.0).")
-        # incidents behind accepted patterns
-        inc = STG_INCIDENTS / "incidents.csv"
-        self.incidents = {r["url"]: r for r in read_csv(inc) if r.get("url")} if inc.exists() else {}
-        self.candidates ={(r["mitigation_iri"], r["risk_iri"]) for r in read_csv(STG_MITIGATIONS / "accepted_mitigation_links.csv")} \
-            if (STG_MITIGATIONS / "accepted_mitigation_links.csv").exists() else set()
-        # SHACL pattern detections from validate
-        self.detections: dict[str, dict[URIRef, set]] = {}
-        det = REPORTS / "pattern_detections.csv"
-        for r in read_csv(det) if det.exists() else []:
-            at = self.detections.setdefault(r["workflow"], {}).setdefault(URIRef(r["pattern"]), set())
-            if r.get("location"):
-                at.add(URIRef(r["location"]))
-        if not det.exists():
-            log("  site: build/reports/pattern_detections.csv missing - run validate first; workflow pages show no detections")
+        self.catalogue_names = {c["catalogue_url"]: c["title"].split(" (")[0] for c in catalogues if c.get("catalogue_url")}
+        self.reviewed_links = {(r["mitigation_iri"], r["risk_iri"]) for r in read_csv(STG_MITIGATIONS / "accepted_mitigation_links.csv")}
+        self.risks = self.instances(f"{self.base}risk/")
+        self.mitigations = self.instances(f"{self.base}mitigation/")
+        self.contexts = {s: cls for cls, _ in CONTEXTS for s in self.g.subjects(RDF.type, self.AK[cls])}
+        self.entries = {*self.risks, *self.mitigations, *self.contexts}
+        self.rows = {**{f"risk/{k}": v for k, v in self.patterns.by_risk().items()},
+                     **{f"airisp/{k}": v for k, v in self.patterns.by_context().items()}}
 
-    # paths
+    def _graph(self) -> Graph:
+        """The risk and mitigation entries of the KG with the current ontology"""
+        g = Graph()
+        bind_prefixes(g, self.cfg)
+        for path in ontology_files(self.cfg):
+            g.parse(path)
+        kept = (f"{self.base}risk/", f"{self.base}mitigation/")
+        for t in Graph().parse(KG):
+            if str(t[0]).startswith(kept):
+                g.add(t)
+        return g
+
+    def instances(self, prefix: str) -> list[URIRef]:
+        return sorted({s for s in self.g.subjects() if str(s).startswith(prefix)}, key=str)
+
     def rel(self, iri: URIRef) -> str:
         s = str(iri)
-        if s.startswith(self.base):
-            return s[len(self.base):]
-        return "airisp/" + s[len(self.ak):]
+        return s[len(self.base):] if s.startswith(self.base) else "airisp/" + s[len(self.ak):]
 
-    def href(self, from_rel: str, target: URIRef) -> str:
-        return posixpath.relpath(self.rel(target) + ".html", posixpath.dirname(from_rel) or ".")
+    def href(self, root: str, o: URIRef) -> str | None:
+        if o in self.entries:
+            return f"{root}{self.rel(o)}.html"
+        if str(o).startswith(self.ak):
+            return f"{root}ontology.html#{str(o)[len(self.ak):]}"
+        return str(o) if str(o).startswith(("http://", "https://")) and not str(o).startswith(self.base) else None
 
-    def qname(self, u: URIRef) -> str:
-        try:
-            return self.g.namespace_manager.normalizeUri(u)
-        except Exception:  # noqa: BLE001
-            return str(u)
+    def qname(self, o: URIRef) -> str:
+        name = self.g.namespace_manager.normalizeUri(o)
+        return str(o) if name.startswith("<") else name
 
     def title(self, s: URIRef) -> str:
-        v = self.g.value(s, self.AK.name) or self.g.value(s, RDFS.label)
-        return str(v) if v else self.qname(s)
+        return str(self.g.value(s, self.AK.name) or self.g.value(s, RDFS.label) or self.qname(s))
 
-    def value(self, from_rel: str, o) -> dict:
+    def value(self, root: str, o) -> dict:
+        if isinstance(o, BNode):
+            return {"text": self.expression(o), "href": None}
         if isinstance(o, Literal):
-            if o.datatype == XSD.anyURI and str(o).startswith(("http://", "https://")):   # e.g. incident URLs
-                return {"text": str(o), "href": str(o)}
-            return {"text": str(o), "href": None}
-        if isinstance(o, URIRef):
-            if o in self.entries:
-                return {"text": self.title(o), "href": self.href(from_rel, o)}
-            if str(o).startswith(self.base):  # label for nodes without page
-                lab = self.g.value(o, RDFS.label) or self.g.value(o, self.AK.name)
-                return {"text": self.element_text(o) if self.is_element(o) else str(lab or self.qname(o)), "href": None}
-            if str(o).startswith(("http://", "https://")) and not str(o).startswith(self.ak):
-                return {"text": self.qname(o) if self.qname(o) != str(o) else str(o), "href": str(o)}
-            return {"text": self.qname(o), "href": None}
-        return {"text": "[blank node]", "href": None}
+            return {"text": str(o), "href": str(o) if o.datatype == XSD.anyURI and str(o).startswith(("http://", "https://")) else None}
+        return {"text": self.title(o) if o in self.entries else self.qname(o), "href": self.href(root, o)}
 
-    # pattern template structure
-    def is_element(self, e: URIRef) -> bool:
-        return any(isinstance(x, URIRef) for x in self.g.subjects(self.AK.hasElement, e))
+    def expression(self, o) -> str:
+        """Text of a class expression, e.g. a union or a cardinality restriction"""
+        if not isinstance(o, BNode):
+            return str(o) if isinstance(o, Literal) else self.qname(o).replace("airisp:", "")
+        union = self.g.value(o, OWL.unionOf)
+        if union is not None:
+            return " or ".join(self.expression(x) for x in Collection(self.g, union))
+        words = {OWL.cardinality: "exactly", OWL.qualifiedCardinality: "exactly", OWL.minCardinality: "min",
+                 OWL.minQualifiedCardinality: "min", OWL.maxCardinality: "max", OWL.maxQualifiedCardinality: "max",
+                 OWL.someValuesFrom: "some", OWL.allValuesFrom: "only", OWL.hasValue: "value"}
+        prop, target = self.g.value(o, OWL.onProperty), self.g.value(o, OWL.onClass)
+        parts = [f"{w} {self.expression(self.g.value(o, p))}" for p, w in words.items() if self.g.value(o, p) is not None]
+        return " ".join([self.expression(prop) if prop is not None else "", *parts, self.expression(target) if target is not None else ""]).strip()
 
-    def element_text(self, e: URIRef) -> str:
-        cls = ", ".join(sorted(self.qname(t).replace("airisp:", "") for t in self.g.objects(e, RDF.type)
-                               if t != OWL.NamedIndividual))
-        lab = self.g.value(e, RDFS.label)
-        return f"{lab} ({cls})" if lab else cls
-
-    def is_workflow(self, s: URIRef) -> bool:
-        return (s, RDF.type, self.AK.AIWorkflow) in self.g
-
-    def detected(self, s: URIRef) -> dict[URIRef, set]:
-        return self.detections.get(str(s), {})
-
-    def structure(self, s: URIRef, from_rel: str) -> dict | None:
-        """Template or workflow structure"""
-        g, AK = self.g, self.AK
-        workflow = self.is_workflow(s)
-        if workflow:
-            templates = list(g.objects(s, AK.hasArchitecturalContext))
-            located = set().union(*self.detected(s).values())
-            ctx = [o for x in [s, *g.objects(s, AK.isWorkflowOf)] for _, o in g.predicate_objects(x)
-                   if self.entries.get(o) == "contexts"]
-        else:
-            templates = [o for o in g.objects(s, AK.requiresContext) if (o, RDF.type, AK.ArchitecturalContext) in g]
-            located = set(g.objects(s, AK.manifestsAt))
-            ctx = [o for o in g.objects(s, AK.requiresContext) if o not in templates]
-        if not templates:
-            return None
-        els = sorted({e for t in templates for e in g.objects(t, AK.hasElement)}, key=str)
-        item = lambda e: {"text": self.element_text(e), "risk": e in located}
-        procs = [e for e in els if any(g.objects(e, AK.uses)) or any(g.objects(e, AK.produces))
-                 or any(a in els for a in g.subjects(AK.participatedIn, e))]
-        agents = lambda p: sorted((a for a in g.subjects(AK.participatedIn, p) if a in els), key=str)
-        flows = [{"inputs": [item(x) for x in sorted(g.objects(p, AK.uses), key=str)], "process": item(p),
-                  "outputs": [item(x) for x in sorted(g.objects(p, AK.produces), key=str)],
-                  "agents": [item(a) for a in agents(p)]} for p in procs]
-        linked = (set(procs) | {x for p in procs for r in (AK.uses, AK.produces) for x in g.objects(p, r)}
-                  | {a for p in procs for a in agents(p)})
-        return {"workflow": workflow, "flows": flows, "loose": [item(e) for e in els if e not in linked],
-                "mermaid": self.mermaid(els, procs, located),
-                "located": [self.element_text(e) for e in els if e in located],
-                "contexts": sorted((self.value(from_rel, o) for o in set(ctx)), key=lambda v: v["text"])}
-
-    def workflow_patterns(self, s: URIRef, from_rel: str) -> list[dict]:
-        """Patterns of a workflow page"""
-        g, AK = self.g, self.AK
-        found = self.detected(s)
-        derived = {m for m in g.subjects(PROV.wasDerivedFrom, s) if m in self.entries}
-        rows = []
-        for m in derived | {m for m in found if m in self.entries}:
-            risk = g.value(m, AK.indicatesRisk)
-            rows.append({"pattern": self.value(from_rel, m), "identifier": str(g.value(m, AK.identifier) or ""),
-                         "risk": self.value(from_rel, risk) if risk is not None else {"text": "–", "href": None},
-                         "detected": m in found, "at": sorted(self.element_text(e) for e in found.get(m, ())),
-                         "derived": m in derived})
-        return sorted(rows, key=lambda r: (r["identifier"], r["pattern"]["text"]))
-
-    def detected_in(self, m: URIRef, from_rel: str) -> list[dict]:
-        """Other workflows matching a pattern"""
-        derived = set(self.g.objects(m, PROV.wasDerivedFrom))
-        out = []
-        for w, ms in self.detections.items():
-            wf = URIRef(w)
-            if m in ms and wf in self.entries and wf not in derived:
-                out.append(self.value(from_rel, wf))
-        return sorted(out, key=lambda v: v["text"])
-
-    def element_class(self, e: URIRef) -> str:
-        return ", ".join(sorted(self.qname(t).replace("airisp:", "") for t in self.g.objects(e, RDF.type)
-                                if t != OWL.NamedIndividual))
-
-    def kind(self, e: URIRef, procs) -> str:
-        if e in procs:
-            return "process"
-        supers = {c for t in self.g.objects(e, RDF.type) for c in self.g.transitive_objects(t, RDFS.subClassOf)}
-        return ("model" if self.AK.Model in supers else "data" if self.AK.Data in supers
-                else "agent" if self.AK.Agent in supers else "other")
-
-    def mermaid(self, els, procs, located) -> str:
-        """Mermaid flowchart of a pattern"""
-        esc = lambda t: str(t).replace("&", "#amp;").replace('"', "#quot;").replace("<", "#lt;").replace(">", "#gt;")
-        ids = {e: f"n{i}" for i, e in enumerate(els)}
-        shape = {"data": ('("', '")'), "model": ('[["', '"]]'), "process": ('["', '"]'), "agent": ('{{"', '"}}'), "other": ('["', '"]')}
-        lines = ["flowchart LR"]
-        for e in els:
-            k = self.kind(e, procs)
-            lab = esc(self.g.value(e, RDFS.label) or "")
-            text = f"<b>{lab}</b><br>{esc(self.element_class(e))}" + ("<br>risk" if e in located else "")
-            o, c = shape[k]
-            lines.append(f"  {ids[e]}{o}{text}{c}")
-        for p in procs:
-            # arrow points at the process
-            lines += [f"  {ids[x]} -- used by --> {ids[p]}" for x in sorted(self.g.objects(p, self.AK.uses), key=str) if x in ids]
-            lines += [f"  {ids[p]} -- produces --> {ids[x]}" for x in sorted(self.g.objects(p, self.AK.produces), key=str) if x in ids]
-            lines += [f"  {ids[a]} -- participates in --> {ids[p]}" for a in sorted(self.g.subjects(self.AK.participatedIn, p), key=str) if a in ids]
-        lines += ["  classDef data fill:#eef4fb,stroke:#4a78b5,color:#1a1a1a",
-                  "  classDef model fill:#ffffff,stroke:#444,stroke-width:2px,color:#1a1a1a",
-                  "  classDef process fill:#e6f2e6,stroke:#3d7a3d,color:#1a1a1a",
-                  "  classDef agent fill:#fff6e0,stroke:#b5842a,color:#1a1a1a",
-                  "  classDef other fill:#f4f4f4,stroke:#888,color:#1a1a1a",
-                  "  classDef risk stroke:#c62828,stroke-width:3px"]
-        for e in els:
-            lines.append(f"  class {ids[e]} {self.kind(e, procs)}")
-        lines += [f"  class {ids[e]} risk" for e in els if e in located]
-        return "\n".join(lines)
-
-    def examples(self, s: URIRef, from_rel: str) -> list[dict]:
-        """Workflows a pattern derives from"""
-        def names(v: str) -> str:
-            try:
-                xs = json.loads(v) if v.startswith("[") else [v]
-            except ValueError:
-                xs = [v]
-            xs = [x.replace("-", " ") for x in xs if x and x.lower() not in ("none", "unknown")]
-            return ", ".join(xs) or "–"
-        out = []
-        for wf in sorted((x for x in self.g.objects(s, PROV.wasDerivedFrom) if x in self.entries), key=str):
-            url = str(self.g.value(wf, self.AK.source) or "")
-            r = self.incidents.get(url) or {}
-            purpose = "; ".join(x for x in (r.get("gmf_goal", ""), r.get("cset_ai_task", "")) if x)
-            out.append({"workflow": self.value(from_rel, wf), "url": url, "date": r.get("date", ""),
-                        "deployer": names(r.get("deployer", "")), "developer": names(r.get("developer", "")),
-                        "purpose": purpose or "–", "technology": r.get("gmf_technology") or "–",
-                        "data": r.get("cset_data_inputs") or "–", "sector": r.get("cset_sector") or "–"})
-        return out
-
-    # origin standard of a value
-    VOCAB_SOURCES = [("https://w3id.org/dpv/legal/eu/aiact#", "EU AI Act (DPV)"), ("https://w3id.org/dpv/legal/eu#law-", "EU law (DPV)"),
-                     ("https://w3id.org/dpv/ai#", "DPV-AI"), ("https://w3id.org/dpv/tech#", "DPV-TECH"),
-                     ("https://w3id.org/dpv#", "DPV")]
-
-    def vocab_source(self, s: URIRef) -> list[dict]:
-        out = []
-        ident = self.g.value(s, self.AK.identifier)
-        if ident:
-            oecd = any(str(n).startswith("OECD") for n in self.g.objects(s, SKOS.note))  # domain from OECD list
-            out.append({"text": ("OECD, " if oecd else "") + str(ident), "href": None})
-        # split camel case names
-        words = lambda x: re.sub(r"(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", x)
-        for p, mark in ((SKOS.exactMatch, ""), (SKOS.closeMatch, " (closeMatch)"),
-                        (SKOS.broadMatch, " (broadMatch)"), (SKOS.relatedMatch, " (relatedMatch)")):
-            for o in sorted(self.g.objects(s, p), key=str):
-                ns, name = next(((n, lab) for n, lab in self.VOCAB_SOURCES if str(o).startswith(n)), ("", ""))
-                text = f"{name}: {words(str(o)[len(ns):])}" if ns else self.qname(o)
-                out.append({"text": text + mark, "href": str(o)})
-        return out
+    def grouped(self, root: str, pairs) -> list[dict]:
+        by_property: dict = {}
+        for p, o in pairs:
+            by_property.setdefault(self.qname(p), []).append(self.value(root, o))
+        return [{"label": p, "values": sorted(v, key=lambda x: (x["text"].lower(), x["href"] or ""))} for p, v in sorted(by_property.items())]
 
     def catalogue(self, s: URIRef) -> str:
-        return ", ".join(sorted({self.catalogue_names[str(o)] for o in self.g.objects(s, DCTERMS.source)
-                                 if str(o) in self.catalogue_names}))
+        return ", ".join(sorted({self.catalogue_names[str(o)] for o in self.g.objects(s, DCTERMS.source) if str(o) in self.catalogue_names}))
 
-    def provenance(self, s: URIRef) -> str:
-        """Review provenance of a pattern"""
-        acc = self.g.value(s, DCTERMS.dateAccepted)
-        if acc is None:
-            return ""
-        names = sorted(str(n) for n in self.g.objects(s, self.AK.reviewedBy))
-        adj = self.g.value(s, self.AK.adjudicatedBy)
-        join = lambda xs: xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
-        text = "Reviewed" + (f" by {join(names)}" if names else " by people")
-        text += (f", adjudicated by {adj}" if adj is not None else "")
-        return text + f"; accepted on {str(acc)[:10]}."
-
-    def why_rows(self, s: URIRef, text: str) -> list[dict]:
-        """The LLM reasons of a pattern as rows: generalisation, one per element or context, risk location"""
-        g, AK = self.g, self.AK
-        labels = {str(g.value(e, RDFS.label)) for a in g.objects(s, AK.requiresContext)
-                  for e in g.objects(a, AK.hasElement) if g.value(e, RDFS.label)}
-        heads = [re.escape(l) + r" \([^()]*\)" for l in sorted(labels, key=len, reverse=True)]
-        heads += ["Generalisation", "Risk location", r"Requires \w+ [^:.]{1,60}"]
-        parts = re.split(r"(?:^|(?<=[.!?] ))(" + "|".join(heads) + r"): ", text)
-        pairs = list(zip(parts[1::2], parts[2::2])) or [("", text)]
-        rows = []
-        for head, body in pairs:
-            kind = ("Generalisation" if head == "Generalisation" else "Risk location" if head == "Risk location"
-                    else "Required context" if head.startswith("Requires ") else "Element" if head else "")
-            name = head[len("Requires "):] if kind == "Required context" else head if kind == "Element" else ""
-            points = [p[:1].upper() + p[1:] for p in re.split(r"(?<=[.!?])\s+(?=[A-Z])|;\s+", body.strip()) if p]
-            rows.append({"kind": kind, "name": name, "points": [p.rstrip(".") for p in points]})
-        return rows
-
-    def deprecation(self, s: URIRef, from_rel: str) -> dict | None:
-        """Deprecation note of a pattern"""
-        if str(self.g.value(s, OWL.deprecated) or "").lower() != "true":
-            return None
-        when = self.g.value(s, PROV.invalidatedAtTime)
-        rep = self.g.value(s, DCTERMS.isReplacedBy)
-        return {"date": str(when)[:10] if when else "", "replaced_by": self.value(from_rel, rep) if rep is not None else None}
-
-    def grouped(self, from_rel: str, pairs) -> list[dict]:
-        by_p: dict = {}
-        for p, o in pairs:
-            by_p.setdefault(p, []).append(o)
-        out = []
-        for p in sorted(by_p, key=lambda x: self.qname(x)):
-            vals = sorted((self.value(from_rel, o) for o in by_p[p]), key=lambda v: (v["text"], v["href"] or ""))
-            out.append({"label": self.qname(p), "values": vals})
+    def vocabulary_source(self, s: URIRef) -> list[dict]:
+        identifier = self.g.value(s, self.AK.identifier)
+        out = [{"text": str(identifier), "href": None}] if identifier else []
+        for p, mark in ((SKOS.exactMatch, ""), (SKOS.closeMatch, " (closeMatch)"), (SKOS.broadMatch, " (broadMatch)"), (SKOS.relatedMatch, " (relatedMatch)")):
+            for o in sorted(self.g.objects(s, p), key=str):
+                ns, name = next((v for v in VOCABULARIES if str(o).startswith(v[0])), ("", ""))
+                words = re.sub(r"(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", str(o)[len(ns):])
+                out.append({"text": (f"{name}: {words}" if ns else self.qname(o)) + mark, "href": str(o)})
         return out
 
-    #  build
+    def counts(self, s: URIRef) -> dict:
+        rows = self.rows.get(self.rel(s), [])
+        return {"patterns": len(rows), "specific": sum(r["spec"] for r in rows)}
+
     def entry(self, s: URIRef) -> dict:
         g, rel = self.g, self.rel(s)
-        structure = self.structure(s, rel)
-        template_nodes = {o for o in g.objects(s, self.AK.requiresContext) if (o, RDF.type, self.AK.ArchitecturalContext) in g}
-        is_pattern = (s, RDF.type, self.AK.RiskPattern) in g
-        workflow = self.is_workflow(s)
-        why = str(g.value(s, RDFS.comment) or "") if is_pattern else ""
-        props = [(p, o) for p, o in g.predicate_objects(s)
-                 if p != self.AK.description and not (p == RDF.type and o == OWL.NamedIndividual)
-                 and not (is_pattern and p == RDFS.comment)                                    # shown under "Why"
-                 and not (p == self.AK.requiresContext and o in template_nodes)      # shown under Structure
-                 and not (workflow and (p in (self.AK.hasArchitecturalContext, RDFS.comment)
-                                        or self.entries.get(o) == "contexts"))]
-        incoming = [(p, x) for x, p in g.subject_predicates(s) if x in self.entries
-                    and not (workflow and p == PROV.wasDerivedFrom)]
-        lic = g.value(s, DCTERMS.license)
-        types = sorted(self.qname(t) for t in g.objects(s, RDF.type) if t != OWL.NamedIndividual)
-        cand = any((str(s), str(o)) in self.candidates for o in g.objects(s, self.AK.mitigates))
-        return {"iri": str(s), "title": self.title(s), "types": types,
-                "structure": structure, "provenance": self.provenance(s),
-                "deprecated": self.deprecation(s, rel), "why": self.why_rows(s, why) if why else [],
-                "examples": self.examples(s, rel) if is_pattern else [],
-                "detected_in": self.detected_in(s, rel) if is_pattern else [],
-                "workflow_patterns": self.workflow_patterns(s, rel) if workflow else [],
-                "workflow_note": str(g.value(s, RDFS.comment) or "") if workflow else "",
+        root = "../" * rel.count("/")
+        licence, rows = g.value(s, DCTERMS.license), self.rows.get(rel, [])
+        local = posixpath.basename(rel)
+        top = sorted(rows, key=lambda r: (not r["spec"], -float(r["lift"]), -r["k"], r["pattern"]["id"], r["r"]))[:TOP_ROWS]
+        return {"iri": str(s), "title": self.title(s), "root": root, "ttl": f"{local}.ttl", **self.counts(s),
+                "types": [self.value(root, t) for t in sorted(g.objects(s, RDF.type)) if t != OWL.NamedIndividual],
                 "description": str(g.value(s, self.AK.description) or ""),
-                "props": self.grouped(rel, props), "incoming": self.grouped(rel, incoming),
-                "license": str(lic) if lic else "", "attribution": self.attribution.get(str(lic), "") if lic else "",
-                "ttl_name": posixpath.basename(rel) + ".ttl",
-                "candidate_note": "Some airisp:mitigates links of this entry were proposed by an LLM and accepted by a human reviewer "
-                                  "(staging/mitigations/accepted_mitigation_links.csv)." if cand else ""}
+                "props": self.grouped(root, ((p, o) for p, o in g.predicate_objects(s) if p not in (self.AK.description, RDF.type))),
+                "incoming": self.grouped(root, ((p, x) for x, p in g.subject_predicates(s) if x in self.entries)),
+                "filter": f"risk={local}" if s in self.risks else f"context={local}",
+                "kind": "risk" if s in self.risks else "context" if s in self.contexts else "mitigation",
+                "top": [{**r, "risk_name": self.patterns.data["risks"][r["r"]]["name"]} for r in top],
+                "license": str(licence or ""), "attribution": self.attribution.get(str(licence), ""),
+                "reviewed": any((str(s), str(o)) in self.reviewed_links for o in g.objects(s, self.AK.mitigates))}
 
     def turtle(self, s: URIRef) -> str:
         t = Graph()
         bind_prefixes(t, self.cfg)
-        for x in [s, *self.g.objects(s, self.AK.isWorkflowOf)]:
-            for p, o in self.g.predicate_objects(x):
-                t.add((x, p, o))
+        t += self.g.triples((s, None, None))
+        t += self.g.triples((None, self.AK.mitigates, s))
+        if s in self.risks:
+            for r in self.rows.get(self.rel(s), []):
+                t.add((URIRef(f"{self.patterns.base}pattern/{r['pattern']['id']}/{r['r']}"), self.AK.indicatesRisk, s))
         return t.serialize(format="turtle")
+
+    def lists(self) -> list[dict]:
+        """The overview pages"""
+        row = lambda s: {"href": f"{self.rel(s)}.html", "title": self.title(s), "id": posixpath.basename(self.rel(s)), **self.counts(s),
+                         "source": self.vocabulary_source(s) if s in self.contexts else []}
+        rows = lambda xs: sorted((row(s) for s in xs), key=lambda r: (r["title"].lower(), r["id"]))
+        names = sorted({self.catalogue(s) for s in self.risks})
+        return [
+            {"file": "risks.html", "title": "Risks", "counts": True,
+             "intro": "The risks of the three catalogues. Each has its own page and Turtle file, with the risk patterns that indicate it.",
+             "sections": [{"title": n, "rows": rows(s for s in self.risks if self.catalogue(s) == n)} for n in names]},
+            {"file": "contexts.html", "title": "Context values", "counts": True, "source": True,
+             "intro": "The values a risk pattern can require of the system or its workflow, with the source of each value.",
+             "sections": [{"title": title, "rows": rows(s for s, c in self.contexts.items() if c == cls)} for cls, title in CONTEXTS]},
+            {"file": "mitigations.html", "title": "Mitigations",
+             "intro": "Controls that can mitigate the risks of the catalogues.",
+             "sections": [{"title": "Mitigations", "rows": rows(self.mitigations)}]}]
+
+    def terms(self) -> list[dict]:
+        """Classes and properties of the ontology"""
+        g, sections = self.g, []
+        individuals = {s for s in g.subjects(RDF.type) if str(s).startswith(self.ak) and s not in self.entries
+                       and not any((s, RDF.type, t) in g for t, _ in TERMS)}
+        for title, found in [*((title, g.subjects(RDF.type, t)) for t, title in TERMS), ("Individuals", individuals)]:
+            rows = []
+            for s in sorted({s for s in found if str(s).startswith(self.ak)}, key=lambda x: str(x).lower()):
+                hidden = (RDFS.comment, RDFS.label, self.AK.name, self.AK.description)
+                rows.append({"id": str(s)[len(self.ak):],
+                             "text": " ".join(str(g.value(s, p)) for p in (RDFS.comment, self.AK.description) if g.value(s, p)),
+                             "props": self.grouped("", ((p, o) for p, o in g.predicate_objects(s) if p not in hidden and o != OWL.NamedIndividual
+                                                        and not (p == RDF.type and o in dict(TERMS))))})
+            sections.append({"title": title, "rows": rows})
+        return sections
+
+    def downloads(self) -> list[dict]:
+        o = self.cfg["ontology"]
+        entries = Graph()
+        bind_prefixes(entries, self.cfg)
+        for s in (*self.risks, *self.mitigations):
+            entries += self.g.triples((s, None, None))
+        wanted = [("data/risk-patterns.ttl", self.patterns.patterns_ttl, "Risk patterns: structure, required context, risk and statistics"),
+                  ("data/risk-pattern-shapes.ttl", self.patterns.shapes_ttl, "One SHACL-SPARQL shape per risk pattern"),
+                  ("data/risks-and-mitigations.ttl", entries.serialize(format="turtle"), "Risks and mitigations with their links"),
+                  ("ontology/airkg.ttl", (ROOT / o["core"]).read_text(encoding="utf-8"), "AIRISP ontology: classes and properties"),
+                  ("ontology/contexts.ttl", (ROOT / o["contexts"]).read_text(encoding="utf-8"), "Context values and their links to DPV"),
+                  ("ontology/shapes.ttl", (ROOT / o["shapes"]).read_text(encoding="utf-8"), "SHACL shapes that check the data against the ontology")]
+        for path, text, _ in wanted:
+            write_text(SITE / path, text)
+        return [{"href": path, "what": what, "size": f"{(SITE / path).stat().st_size / 1024:,.0f} kB"} for path, _, what in wanted]
+
+    def write_patterns(self) -> int:
+        data = {**self.patterns.data, "contexts": {str(s)[len(self.ak):]: [cls, self.title(s)] for s, cls in sorted(self.contexts.items())}}
+        write_text(SITE / "data" / "patterns.js", "window.AIRISP = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")
+        n = 0
+        for ident, text in self.patterns.documents():
+            write_text(SITE / "data" / "pattern" / f"{ident}.ttl", text)
+            n += 1
+        for pid, text in self.patterns.templates():
+            write_text(SITE / "data" / "pattern" / f"{pid}.ttl", text)
+        return n
 
 
 def main() -> None:
-    cfg = load_config()
-    kg = BUILD / "airisp-core-kg.ttl"
-    if not kg.exists():
-        log("site: build/airisp-core-kg.ttl missing - run merge first; skipped")
-        return
-    g = Graph().parse(kg)
-    site = Site(cfg, g)
-    env = Environment(loader=FileSystemLoader(ROOT / "scripts" / "templates"),
-                      autoescape=select_autoescape(["html", "j2"]), keep_trailing_newline=True)
-    entry_t, index_t = env.get_template("entry.html.j2"), env.get_template("browse.html.j2")
-    # 
+    missing = [p.name for p in (KG, PATTERNS, SHAPES) if not p.exists()]
+    if missing:
+        raise SystemExit(f"site: missing in build/: {', '.join(missing)}")
+    site = Site(load_config())
+    env = Environment(loader=FileSystemLoader(TEMPLATES), autoescape=select_autoescape(["html", "j2"]), keep_trailing_newline=True)
     for child in SITE.iterdir() if SITE.exists() else []:
-        if child.name == ".gitkeep":
-            continue
-        shutil.rmtree(child) if child.is_dir() else child.unlink()
-    prov = provenance_line()
-    rows_by_section: dict[str, list] = {sid: [] for sid, _, _ in SECTIONS}
+        if child.name != ".gitkeep":
+            shutil.rmtree(child) if child.is_dir() else child.unlink()
+    common = {"provenance": provenance_line().replace("`", ""), "base": site.base, "ak": site.ak, "root": ""}
+    page = lambda template, name, **values: write_text(SITE / name, env.get_template(template).render(**common, **values))
+    for name in ("style.css", "explorer.js"):
+        write_text(SITE / name, (TEMPLATES / name).read_text(encoding="utf-8"))
+    write_text(SITE / "render.js", RENDER_JS.read_text(encoding="utf-8"))
     for s in sorted(site.entries, key=str):
-        rel = site.rel(s)
-        root = "../" * rel.count("/")
-        e = site.entry(s)
-        write_text(SITE / f"{rel}.html", entry_t.render(e=e, root=root, provenance=prov))
+        e, rel = site.entry(s), site.rel(s)
+        write_text(SITE / f"{rel}.html", env.get_template("entry.html.j2").render(**{**common, "root": e["root"]}, e=e))
         write_text(SITE / f"{rel}.ttl", site.turtle(s))
-        ident = g.value(s, site.AK.identifier) or (posixpath.basename(rel) if site.is_workflow(s) else None)  # incident id
-        rows_by_section[site.entries[s]].append(
-            {"href": rel + ".html", "title": e["title"] + (" (deprecated)" if e["deprecated"] else ""),
-             "type": ", ".join(t.replace("airisp:", "") for t in e["types"]),
-             "identifier": str(ident) if ident else "", "catalogue": site.catalogue(s),
-             "source": site.vocab_source(s) if site.entries[s] in SOURCE_SECTIONS else []})
-    sections = [{"id": sid, "title": title, "rows": sorted(rows_by_section[sid], key=lambda r: (r["title"].lower(), r["href"])),
-                 "catalogue": any(r["catalogue"] for r in rows_by_section[sid]), "source": sid in SOURCE_SECTIONS}
-                for sid, title, _ in SECTIONS]
-    write_text(SITE / "browse.html", index_t.render(sections=sections, total=len(site.entries), triples=len(g),
-                                                     base=cfg["base_iri"], root="", provenance=prov))
-    log(f"  site: {len(site.entries)} entries -> {len(site.entries) * 2 + 1} files in site/")
-    write_home(site, env, prov)   # index.html: analysis, example, data
+    for x in site.lists():
+        page("list.html.j2", x["file"], x=x, active=x["file"])
+    page("ontology.html.j2", "ontology.html", sections=site.terms(), active="ontology.html")
+    page("data.html.j2", "data.html", files=site.downloads(), active="data.html")
+    n = site.write_patterns()
+    page("index.html.j2", "index.html", active="index.html")
+    log(f"  site: {n} risk patterns, {len(site.risks)} risks, {len(site.mitigations)} mitigations, {len(site.contexts)} context values")
 
 
 if __name__ == "__main__":

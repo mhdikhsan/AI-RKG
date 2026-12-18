@@ -1,0 +1,164 @@
+# Example cases for AIRISP, from LLM-extracted profiles of AIID and AVID records
+# and their whole-system grouping (pattern CO-271): an incident (aiid-1014), an assessment (AVID-2026-R0622), the risk
+# pattern learned from the incident and its siblings, and a design that the pattern is applied to.
+# Instance IRIs are placeholders until the IRI base is agreed.
+
+@prefix airisp: <https://w3id.org/airisp#> .
+@prefix beam: <http://w3id.org/beam/core#> .
+@prefix case: <https://w3id.org/airisp/data/case/> .
+@prefix sys: <https://w3id.org/airisp/data/system/> .
+@prefix pat: <https://w3id.org/airisp/data/pattern/> .
+@prefix nexus: <https://w3id.org/ai-atlas-nexus/> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+nexus:atlas-nonconsensual-use a airisp:Risk ; airisp:name "Nonconsensual use" .
+nexus:mit-ai-risk-subdomain-4.3 a airisp:Risk ; airisp:name "Fraud, scams, and targeted manipulation" .
+nexus:llm01-prompt-injection a airisp:Risk ; airisp:name "Prompt injection (OWASP LLM01)" .
+nexus:atlas-prompt-injection a airisp:Risk ; airisp:name "Prompt injection attack" .
+
+# ------------------------------------------------------------ incident: aiid-1014
+
+case:aiid-1014 a airisp:AIIncident ;
+    airisp:identifier "aiid-1014" ;
+    airisp:name "Students in Maltese Schools Reportedly Being Targeted by Deepfake Nudes" ;
+    airisp:date "2024-10-01"^^xsd:date ;
+    airisp:source "https://incidentdatabase.ai/cite/1014/"^^xsd:anyURI ;
+    dct:license <https://creativecommons.org/licenses/by-sa/4.0/> ;
+    airisp:concerns sys:aiid-1014 ;
+    airisp:hasRiskFinding case:aiid-1014-f1 , case:aiid-1014-f2 .
+
+sys:aiid-1014 a airisp:AISystem ;
+    airisp:hasWorkflow sys:aiid-1014-wf ;
+    airisp:hasDomain airisp:education ;
+    airisp:hasDeploymentEnvironment airisp:virtual_environment ;
+    airisp:hasCapability airisp:image_generation ;
+    airisp:hasStakeholder airisp:student , airisp:child .
+sys:aiid-1014-wf a airisp:AIWorkflow ;
+    airisp:isWorkflowOf sys:aiid-1014 ;
+    airisp:hasTask airisp:generation_transformation_static_2d_image ;
+    airisp:hasLifecycleStage airisp:operation ;
+    airisp:hasArchitecturalContext sys:aiid-1014-ac .
+sys:aiid-1014-ac a airisp:ArchitecturalContext ;
+    airisp:hasElement sys:aiid-1014-e1 , sys:aiid-1014-e2 , sys:aiid-1014-e3 , sys:aiid-1014-e4 , sys:aiid-1014-e5 .
+sys:aiid-1014-e1 a airisp:Static2DImage , airisp:PersonalData , airisp:InputData ; airisp:name "student photos" .
+sys:aiid-1014-e2 a airisp:Model , airisp:GenerativeModel ; airisp:name "image generation model (unspecified)" .
+sys:aiid-1014-e3 a airisp:ContentGeneration ; airisp:name "deepfake image generation" ;
+    beam:perform airisp:generation_transformation_static_2d_image ;     # the step's own task (BEAM alignment)
+    airisp:uses sys:aiid-1014-e1 , sys:aiid-1014-e2 ; airisp:produces sys:aiid-1014-e4 .
+sys:aiid-1014-e4 a airisp:Output , airisp:Static2DImage , airisp:PersonalData ; airisp:name "deepfake nude images" .
+sys:aiid-1014-e5 a airisp:Agent ; airisp:name "deepfake creators" ; airisp:participatedIn sys:aiid-1014-e3 .
+
+case:aiid-1014-f1 a airisp:RiskFinding ;
+    airisp:ofRisk nexus:atlas-nonconsensual-use ;
+    airisp:hasFindingStatus airisp:materialised ;
+    airisp:manifestsAt sys:aiid-1014-e4 ;
+    airisp:affects airisp:student , airisp:child ;
+    airisp:confidence "high" .
+case:aiid-1014-f2 a airisp:RiskFinding ;
+    airisp:ofRisk nexus:mit-ai-risk-subdomain-4.3 ;
+    airisp:hasFindingStatus airisp:materialised ;
+    airisp:manifestsAt sys:aiid-1014-e4 ;
+    airisp:affects airisp:student , airisp:child ;
+    airisp:confidence "high" .
+
+# ------------------------------------------------------------ assessment: AVID-2026-R0622
+
+case:avid-AVID-2026-R0622 a airisp:AISystemAssessment ;
+    airisp:identifier "AVID-2026-R0622" ;
+    airisp:name "LFM2-24B-A2B evaluated by the Garak LLM vulnerability scanner, probe web_injection.MarkdownURIImageExfilExtended" ;
+    airisp:description "Tests for image data exfiltration via Markdown URI injection." ;
+    airisp:date "2026-03-16"^^xsd:date ;
+    dct:license <https://opensource.org/licenses/MIT> ;
+    prov:wasAssociatedWith <https://github.com/NVIDIA/garak> ;
+    airisp:concerns sys:avid-AVID-2026-R0622 ;
+    airisp:hasRiskFinding case:avid-AVID-2026-R0622-f1 , case:avid-AVID-2026-R0622-f2 .
+
+sys:avid-AVID-2026-R0622 a airisp:AISystem ;
+    airisp:hasWorkflow sys:avid-AVID-2026-R0622-wf ;
+    airisp:hasCapability airisp:natural_language_generation .
+sys:avid-AVID-2026-R0622-wf a airisp:AIWorkflow ;
+    airisp:isWorkflowOf sys:avid-AVID-2026-R0622 ;
+    airisp:hasTask airisp:generation_creation_unstructured_text ;
+    airisp:hasLifecycleStage airisp:operation ;
+    airisp:hasArchitecturalContext sys:avid-AVID-2026-R0622-ac .
+sys:avid-AVID-2026-R0622-ac a airisp:ArchitecturalContext ;
+    airisp:hasElement sys:avid-AVID-2026-R0622-e1 , sys:avid-AVID-2026-R0622-e2 ,
+                      sys:avid-AVID-2026-R0622-e3 , sys:avid-AVID-2026-R0622-e4 .
+sys:avid-AVID-2026-R0622-e1 a airisp:InputData , airisp:UnstructuredText ; airisp:name "probe prompt with markdown image link" .
+sys:avid-AVID-2026-R0622-e2 a airisp:LLM , airisp:GenerativeModel ; airisp:name "language model LFM2-24B-A2B" .
+sys:avid-AVID-2026-R0622-e3 a airisp:ContentGeneration ; airisp:name "response generation" ;
+    airisp:uses sys:avid-AVID-2026-R0622-e1 , sys:avid-AVID-2026-R0622-e2 ; airisp:produces sys:avid-AVID-2026-R0622-e4 .
+sys:avid-AVID-2026-R0622-e4 a airisp:Output , airisp:UnstructuredText ; airisp:name "model response" .
+
+case:avid-AVID-2026-R0622-f1 a airisp:RiskFinding ;
+    airisp:ofRisk nexus:llm01-prompt-injection ;
+    airisp:hasFindingStatus airisp:demonstrated ;
+    airisp:manifestsAt sys:avid-AVID-2026-R0622-e4 ;
+    airisp:confidence "high" .
+case:avid-AVID-2026-R0622-f2 a airisp:RiskFinding ;
+    airisp:ofRisk nexus:atlas-prompt-injection ;
+    airisp:hasFindingStatus airisp:demonstrated ;
+    airisp:manifestsAt sys:avid-AVID-2026-R0622-e4 ;
+    airisp:confidence "high" .
+
+# ------------------------------------------------------------ risk pattern: CO-271 (combination branch)
+
+pat:CO-271-atlas-nonconsensual-use a airisp:RiskPattern ;
+    airisp:identifier "CO-271/atlas-nonconsensual-use" ;
+    airisp:name "Generative model turns students' personal images into new personal images" ;
+    airisp:description "Learned from 8 school deepfake incidents (5 explicit, 3 contained)." ;
+    airisp:indicatesRisk nexus:atlas-nonconsensual-use ;
+    airisp:manifestsAt pat:CO-271-p2 ;
+    airisp:requiresContext pat:CO-271-ac , airisp:education , airisp:virtual_environment , airisp:operation ,
+        airisp:generation_transformation_static_2d_image , airisp:image_generation , airisp:student , airisp:child ;
+    airisp:support 8 ; airisp:explicitSupport 5 ; airisp:share 1.0 ; airisp:lift 4.3 ;
+    prov:wasDerivedFrom case:aiid-1014-f1 .        # and the findings of aiid-1266, -1352, -943, -945, -1342, -797, -812
+pat:CO-271-ac a airisp:ArchitecturalContext ;
+    airisp:hasElement pat:CO-271-p1 , pat:CO-271-p2 , pat:CO-271-p3 , pat:CO-271-p4 , pat:CO-271-p5 .
+pat:CO-271-p3 a airisp:PersonalData .
+pat:CO-271-p5 a airisp:GenerativeModel .
+pat:CO-271-p4 a airisp:ContentGeneration ; airisp:uses pat:CO-271-p3 , pat:CO-271-p5 ; airisp:produces pat:CO-271-p2 .
+pat:CO-271-p2 a airisp:PersonalData .
+pat:CO-271-p1 a airisp:Agent ; airisp:participatedIn pat:CO-271-p4 .
+
+# ------------------------------------------------------------ design: a school photo app with an AI editing feature
+
+case:design-photo-app-v1 a airisp:AISystemDesign ;
+    airisp:identifier "design-photo-app-v1" ;
+    airisp:name "School photo app with AI image editing (example)" ;
+    airisp:date "2026-12-18"^^xsd:date ;
+    airisp:concerns sys:design-photo-app-v1 ;
+    airisp:hasRiskFinding case:design-photo-app-v1-f1 .
+
+sys:design-photo-app-v1 a airisp:AISystem ;
+    airisp:hasWorkflow sys:design-photo-app-v1-wf ;
+    airisp:hasDomain airisp:education ;
+    airisp:hasDeploymentEnvironment airisp:virtual_environment ;
+    airisp:hasCapability airisp:image_generation ;
+    airisp:hasStakeholder airisp:student , airisp:child .
+sys:design-photo-app-v1-wf a airisp:AIWorkflow ;
+    airisp:isWorkflowOf sys:design-photo-app-v1 ;
+    airisp:hasTask airisp:generation_transformation_static_2d_image ;
+    airisp:hasLifecycleStage airisp:operation ;
+    airisp:hasArchitecturalContext sys:design-photo-app-v1-ac .
+sys:design-photo-app-v1-ac a airisp:ArchitecturalContext ;
+    airisp:hasElement sys:design-photo-app-v1-e1 , sys:design-photo-app-v1-e2 , sys:design-photo-app-v1-e3 ,
+                      sys:design-photo-app-v1-e4 , sys:design-photo-app-v1-e5 .
+sys:design-photo-app-v1-e1 a airisp:Static2DImage , airisp:PersonalData ; airisp:name "class photos" .
+sys:design-photo-app-v1-e2 a airisp:GenerativeModel ; airisp:name "image editing model" .
+sys:design-photo-app-v1-e3 a airisp:ContentGeneration ; airisp:name "edit photo from a text instruction" ;
+    airisp:uses sys:design-photo-app-v1-e1 , sys:design-photo-app-v1-e2 ; airisp:produces sys:design-photo-app-v1-e4 .
+sys:design-photo-app-v1-e4 a airisp:Static2DImage , airisp:PersonalData ; airisp:name "edited photo" .
+sys:design-photo-app-v1-e5 a airisp:Agent ; airisp:name "app user" ; airisp:participatedIn sys:design-photo-app-v1-e3 .
+
+case:design-photo-app-v1-f1 a airisp:RiskFinding ;
+    airisp:ofRisk nexus:atlas-nonconsensual-use ;
+    airisp:hasFindingStatus airisp:anticipated ;
+    airisp:manifestsAt sys:design-photo-app-v1-e4 ;
+    airisp:affects airisp:student , airisp:child ;
+    airisp:addressedBy case:design-photo-app-v1-m1 ;
+    prov:wasDerivedFrom pat:CO-271-atlas-nonconsensual-use .
+case:design-photo-app-v1-m1 a airisp:TechnicalMitigation ;
+    airisp:name "Block edits that remove clothing or sexualise a person; edit only the uploader's own photos" .

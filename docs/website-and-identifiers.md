@@ -24,7 +24,7 @@ HTML page  or  Turtle description
 python -m scripts.run site
 ```
 
-This writes `site/`: a home page with the analysis, one HTML page and one Turtle file per risk, pattern, system and mitigation, the ontology files under `site/ontology/` and the graph under `site/data/`.
+This writes `site/`: a home page to filter and open the risk patterns, one HTML page and one Turtle file per risk, mitigation and context value, one Turtle file per risk pattern, the ontology files under `site/ontology/` and the graph under `site/data/`. The risk patterns are read from `build/risk-patterns.ttl` and `build/risk-pattern-shapes.ttl`.
 
 To look at it locally: `python -m http.server 8000 --directory site`, then open <http://localhost:8000>.
 
@@ -40,8 +40,10 @@ The container holds the site as it was when the image was built. After the graph
 | Request | Answer |
 | --- | --- |
 | `/` | the home page; the ontology if the client asks for Turtle |
-| `/risk/<id>`, `/pattern/<id>`, `/system/<id>`, `/mitigation/<id>` | the page of the entry; its Turtle description if the client asks for Turtle |
-| `/pattern/<id>/<part>`, `/system/<id>/<part>` | forwards to the entry the part belongs to |
+| `/risk/<id>`, `/mitigation/<id>` | the page of the entry; its Turtle description if the client asks for Turtle |
+| `/data/pattern/<pattern>/<risk>` | forwards to the pattern on the home page; its Turtle description if the client asks for Turtle |
+| `/data/pattern/<pattern>/<part>`, `/data/pattern-shape/<pattern>-<risk>` | forwards to the pattern it belongs to |
+| `/#<term>` | the context value or ontology term, e.g. `https://w3id.org/airisp#RiskPattern` |
 | `/ontology/*.ttl`, `/data/*` | the files |
 
 A client asks for Turtle by sending the header `Accept: text/turtle`:

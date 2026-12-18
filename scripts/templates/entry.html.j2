@@ -1,129 +1,45 @@
 {% extends "_base.html.j2" %}
+{% macro show(v) %}{% if v.href %}<a href="{{ v.href }}">{{ v.text }}</a>{% else %}{{ v.text }}{% endif %}{% endmacro %}
+{% macro properties(rows) %}
+<table class="props">
+{% for p in rows %}
+  <tr><td>{{ p.label }}</td><td>{% for v in p['values'] %}{{ show(v) }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td></tr>
+{% endfor %}
+</table>
+{% endmacro %}
 {% block title %}{{ e.title }}{% endblock %}
+{% block head %}<link rel="alternate" type="text/turtle" href="{{ e.ttl }}">{% endblock %}
 {% block body %}
-<div>{% for t in e.types %}<span class="chip">{{ t }}</span>{% endfor %}</div>
+<main class="band"><div class="wrap">
+<div class="types">{% for t in e.types %}{{ show(t) }}{% endfor %}</div>
 <h1>{{ e.title }}</h1>
-<div class="iri">{{ e.iri }}</div>
-<p class="note"><a href="{{ e.ttl_name }}">Turtle</a></p>
+<p class="iri">{{ e.iri }} · <a href="{{ e.ttl }}">Turtle</a></p>
+{% if e.description %}<p class="lead">{{ e.description }}</p>{% endif %}
 
-<h2>Properties</h2>
-<table>
-{% for p in e.props %}
-  <tr><td class="p">{{ p.label }}</td><td>
-  {% for v in p['values'] %}{% if v.href %}<a href="{{ v.href }}">{{ v.text }}</a>{% else %}{{ v.text }}{% endif %}{% if not loop.last %}<br>{% endif %}{% endfor %}
-  </td></tr>
-{% endfor %}
+{% if e.kind != "mitigation" %}
+<section class="part">
+<h2>Risk patterns <small>{{ "{:,}".format(e.patterns) }}{% if e.patterns %}, {{ "{:,}".format(e.specific) }} of them specific to their risk{% endif %}</small></h2>
+{% if e.patterns %}
+<p><a class="button" href="{{ root }}index.html?{{ e.filter }}">Explore {% if e.patterns == 1 %}this pattern{% else %}these {{ "{:,}".format(e.patterns) }} patterns{% endif %}</a></p>
+{% if e.patterns > e.top|length %}<p class="note">The {{ e.top|length }} strongest: specific patterns first, then by lift.</p>{% endif %}
+<table class="stack">
+  <thead><tr><th>Pattern</th>{% if e.kind == "context" %}<th>Risk</th>{% endif %}<th>Structure and context</th><th class="n">Naming / with pattern</th><th class="n">Lift</th><th>Severity</th></tr></thead>
+  <tbody>
+  {% for r in e.top %}
+  <tr><td class="id" data-l="Pattern"><a href="{{ root }}index.html#{{ r.pattern.id }}/{{ r.r }}">{{ r.pattern.id }}</a></td>
+      {% if e.kind == "context" %}<td data-l="Risk"><a href="{{ root }}risk/{{ r.r }}.html">{{ r.risk_name }}</a></td>{% endif %}
+      <td>{{ r.pattern.d }}</td><td class="n" data-l="Naming / with pattern">{{ r.k }} / {{ r.pattern.s }}</td><td class="n" data-l="Lift">{{ r.lift1 }}</td>
+      <td data-l="Severity"><span class="sev {{ 'w' if r.spec else 'i' }}">{{ "Warning" if r.spec else "Info" }}</span></td></tr>
+  {% endfor %}
+  </tbody>
 </table>
-
-{% if e.description %}<h2>Description</h2>
-<p>{{ e.description }}</p>{% endif %}
-{% if e.provenance %}<p class="note">{{ e.provenance }}</p>{% endif %}
-{% if e.workflow_note %}<p class="note">Incident. The title is the title of the incident report; this page shows the AI workflow extracted from it (<code>airisp:AIWorkflow</code>).</p>
-<p class="warn">The workflow below is how the LLM read the incident report; it was checked only as part of reviewing the patterns derived from it.</p>{% endif %}
-{% if e.deprecated %}<p class="warn"><b>Deprecated</b>{% if e.deprecated.date %} on {{ e.deprecated.date }}{% endif %}{% if e.deprecated.replaced_by %}; replaced by {% if e.deprecated.replaced_by.href %}<a href="{{ e.deprecated.replaced_by.href }}">{{ e.deprecated.replaced_by.text }}</a>{% else %}{{ e.deprecated.replaced_by.text }}{% endif %}{% endif %}. Kept for reference; it is no longer used to detect risks.</p>{% endif %}
-
-{% if e.structure %}
-{% set sys = e.structure.workflow %}
-<h2>{% if sys %}Workflow{% else %}Structure{% endif %}</h2>
-{% if sys %}<p class="note">The elements of the AI workflow and how they are related.</p>
-{% else %}<p class="note">A workflow matches this pattern when it has these elements and relations{% if e.structure.contexts %} and the required context{% endif %}.</p>{% endif %}
-<pre class="mermaid">
-{{ e.structure.mermaid }}
-</pre>
-<p class="note">Legend: rounded box = data, double-edged box = model, green box = process, hexagon = agent; arrows read left to right (data and models are <i>used by</i> a process, a process <i>produces</i> data or models). {% if sys %}Red border = an element where a risk pattern detected on this workflow locates its risk (see Risk patterns below).{% else %}Red border = where the risk is located; several red borders are one risk that shows up at several elements.{% endif %}</p>
-
-<h3>Processes</h3>
-<table class="list">
-  <tr><th>Process</th><th>Uses</th><th>Produces</th><th>Participants</th></tr>
-{% for f in e.structure.flows %}
-  <tr><td>{{ f.process.text }}</td>
-      <td>{% for x in f.inputs %}{{ x.text }}{% if not loop.last %}<br>{% endif %}{% else %}–{% endfor %}</td>
-      <td>{% for x in f.outputs %}{{ x.text }}{% if not loop.last %}<br>{% endif %}{% else %}–{% endfor %}</td>
-      <td>{% for x in f.agents %}{{ x.text }}{% if not loop.last %}<br>{% endif %}{% else %}–{% endfor %}</td></tr>
-{% endfor %}
-{% for x in e.structure.loose %}
-  <tr><td colspan="4">{{ x.text }} (not linked to a process)</td></tr>
-{% endfor %}
-</table>
-{% if sys %}
-<h3>Context</h3>
-{% if e.structure.contexts %}
-<ul>{% for v in e.structure.contexts %}<li>{% if v.href %}<a href="{{ v.href }}">{{ v.text }}</a>{% else %}{{ v.text }}{% endif %}</li>{% endfor %}</ul>
-{% else %}<p class="note">No context values recorded.</p>{% endif %}
-
-<h2>Risk patterns</h2>
-{% if e.workflow_patterns %}
-<p class="note"><i>Derived</i>: the pattern was abstracted from this workflow (with others) and accepted in review. <i>Detected</i>: the SHACL pattern shape matches this workflow (validate step), so the workflow shows the pattern's risk at the listed elements. A derived pattern can be undetected when the LLM-extracted workflow lacks one of its elements or contexts.</p>
-<table class="list">
-  <tr><th>Pattern</th><th>Indicated risk</th><th>Derived from this workflow</th><th>Detected: risk located at</th></tr>
-{% for r in e.workflow_patterns %}
-  <tr><td>{% if r.pattern.href %}<a href="{{ r.pattern.href }}">{{ r.pattern.text }}</a>{% else %}{{ r.pattern.text }}{% endif %}{% if r.identifier %}<br><span class="note">{{ r.identifier }}</span>{% endif %}</td>
-      <td>{% if r.risk.href %}<a href="{{ r.risk.href }}">{{ r.risk.text }}</a>{% else %}{{ r.risk.text }}{% endif %}</td>
-      <td>{% if r.derived %}yes{% else %}–{% endif %}</td>
-      <td>{% if r.detected %}{% for x in r.at %}{{ x }}{% if not loop.last %}<br>{% endif %}{% else %}yes{% endfor %}{% else %}not detected{% endif %}</td></tr>
-{% endfor %}
-</table>
-{% else %}<p class="note">No accepted risk pattern was derived from or detected on this workflow.</p>{% endif %}
-{% else %}
-{% if e.why %}
-<h3>Why</h3>
-<style>.why td { vertical-align: top; } .why td:first-child { width: 24%; } .why ul { margin: 0; } .why li + li { margin-top: 4px; }</style>
-<table class="list why">
-  <tr><th>About</th><th>Reason</th></tr>
-{% for r in e.why %}
-  <tr><td>{% if r.kind %}<b>{{ r.kind }}</b>{% endif %}{% if r.name %}<br>{{ r.name }}{% endif %}</td>
-      <td>{% if r.points|length > 1 %}<ul>{% for p in r.points %}<li>{{ p }}</li>{% endfor %}</ul>{% else %}{{ r.points|first }}{% endif %}</td></tr>
-{% endfor %}
-</table>
-<p class="note">Reasons given by the LLM when it proposed the pattern. Who accepted the pattern is stated above.</p>
+{% else %}<p class="note">No risk pattern {{ "indicates this risk" if e.kind == "risk" else "requires this value" }}.</p>{% endif %}
+</section>
 {% endif %}
 
-<h3>Risk located at</h3>
-<ul>{% for x in e.structure.located %}<li>{{ x }}</li>{% endfor %}</ul>
-
-<h3>Required context</h3>
-{% if e.structure.contexts %}
-<ul>{% for v in e.structure.contexts %}<li>{% if v.href %}<a href="{{ v.href }}">{{ v.text }}</a>{% else %}{{ v.text }}{% endif %}</li>{% endfor %}</ul>
-{% else %}<p class="note">None: the pattern applies in any context.</p>{% endif %}
-{% endif %}
-
-{% if e.examples %}
-<h2>Derived from</h2>
-<p class="note">The incidents this pattern was abstracted from; the incident page shows the AI workflow extracted from its report. Incident fields as described by the incident database.</p>
-<table class="list">
-  <tr><th>Incident</th><th>Deployer</th><th>Developer</th><th>Purpose</th><th>Technology</th><th>Data inputs</th></tr>
-{% for x in e.examples %}
-  <tr><td>{% if x.workflow.href %}<a href="{{ x.workflow.href }}">{{ x.workflow.text }}</a>{% else %}{{ x.workflow.text }}{% endif %}
-      {% if x.url %}<br><span class="note"><a href="{{ x.url }}">incident</a>{% if x.date %}, {{ x.date }}{% endif %}</span>{% endif %}</td>
-      <td>{{ x.deployer }}</td><td>{{ x.developer }}</td><td>{{ x.purpose }}</td><td>{{ x.technology }}</td><td>{{ x.data }}</td></tr>
-{% endfor %}
-</table>
-<p class="note">Incident data: AI Incident Database (CC BY-SA 4.0) and AVID, linked per row.</p>
-{% endif %}
-{% if e.detected_in %}
-<h2>Also detected in</h2>
-<p class="note">Other incidents in the KG whose extracted AI workflow matches this pattern (validate step), although the pattern was not derived from them.</p>
-<ul>{% for v in e.detected_in %}<li>{% if v.href %}<a href="{{ v.href }}">{{ v.text }}</a>{% else %}{{ v.text }}{% endif %}</li>{% endfor %}</ul>
-{% endif %}
-<script type="module">
-  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs";
-  mermaid.initialize({ startOnLoad: true, securityLevel: "strict", theme: "neutral" });
-</script>
-{% endif %}
-
-{% if e.incoming %}
-<h2>Referenced by</h2>
-<table>
-{% for p in e.incoming %}
-  <tr><td class="p">{{ p.label }}</td><td>
-  {% for v in p['values'] %}{% if v.href %}<a href="{{ v.href }}">{{ v.text }}</a>{% else %}{{ v.text }}{% endif %}{% if not loop.last %}<br>{% endif %}{% endfor %}
-  </td></tr>
-{% endfor %}
-</table>
-{% endif %}
-
-<footer>
-{% if e.attribution %}{{ e.attribution }} Licence: <a href="{{ e.license }}">{{ e.license }}</a>.{% elif e.provenance %}{{ e.provenance }}{% endif %}
-{% if e.candidate_note %}<br><span class="warn">{{ e.candidate_note }}</span>{% endif %}
-</footer>
+<section class="part"><h2>Properties</h2>{{ properties(e.props) }}</section>
+{% if e.incoming %}<section class="part"><h2>Referenced by</h2>{{ properties(e.incoming) }}</section>{% endif %}
+{% if e.reviewed %}<p class="note">Some airisp:mitigates links of this entry were proposed by an LLM and accepted by a human reviewer.</p>{% endif %}
+</div></main>
 {% endblock %}
+{% block foot %}{% if e.attribution %}{{ e.attribution }} Licence: <a href="{{ e.license }}">{{ e.license }}</a>.{% endif %}{% if e.kind != "context" %} {{ provenance }}{% endif %}{% endblock %}

@@ -103,4 +103,4 @@ Each line names the pattern, the risk it indicates and the element of your syste
 
 ## Browse
 
-The website has one page per risk, pattern, system and mitigation, an overview of the analysis, and the files for download. Build it with `python -m scripts.run site` and open `site/index.html`, or see [Website and identifiers](website-and-identifiers.md).
+The website opens on the risk patterns, with filters, diagrams and their SHACL shapes. It also has one page per risk, mitigation and context value, and the files for download. Build it with `python -m scripts.run site` and open `site/index.html`, or see [Website and identifiers](website-and-identifiers.md).

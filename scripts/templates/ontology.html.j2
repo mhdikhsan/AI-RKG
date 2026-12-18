@@ -1,0 +1,24 @@
+{% extends "_base.html.j2" %}
+{% block title %}Ontology{% endblock %}
+{% block head %}<link rel="alternate" type="text/turtle" href="ontology/airkg.ttl">{% endblock %}
+{% block body %}
+<main class="band"><div class="wrap">
+<h1>AIRISP ontology</h1>
+<p class="lead">The classes and properties used by the risk patterns. The values of the context classes are listed under <a href="contexts.html">Context values</a>.</p>
+<p class="iri">{{ ak }} · <a href="ontology/airkg.ttl">Turtle</a></p>
+{% for s in sections if s.rows %}
+<section class="part">
+<h2>{{ s.title }} <small>{{ s.rows|length }}</small></h2>
+<table class="stack">
+  <thead><tr><th>Term</th><th>Description</th><th>Relations</th></tr></thead>
+  <tbody>
+  {% for r in s.rows %}
+  <tr id="{{ r.id }}"><td><a href="#{{ r.id }}"><code>{{ r.id }}</code></a></td><td>{{ r.text or "–" }}</td>
+    <td>{% for p in r.props %}<small>{{ p.label }}</small>{% for v in p['values'] %}{% if v.href %}<a href="{{ v.href }}">{{ v.text }}</a>{% else %}{{ v.text }}{% endif %}{% if not loop.last %}<br>{% endif %}{% endfor %}{% else %}–{% endfor %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</section>
+{% endfor %}
+</div></main>
+{% endblock %}
