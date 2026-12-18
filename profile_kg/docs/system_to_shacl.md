@@ -78,7 +78,7 @@ e4 Output, PersonalData, Static2DImage     "deepfake nude images"  e3 produces e
 system:   hasCapability image_generation; hasDomain education; hasDeploymentEnvironment virtual_environment;
           hasStakeholder child, student
 workflow: hasTask generation_transformation_static_2d_image; hasLifecycleStage operation
-findings: atlas-nonconsensual-use, mit-ai-risk-subdomain-4.3 (materialised)
+findings: atlas-nonconsensual-use, mit-ai-risk-subdomain-4.3 (incident)
 ```
 
 **Lifted pattern CO-265** (combination): `p4 Infer[ContentGeneration]: uses p3 Data[PersonalData],

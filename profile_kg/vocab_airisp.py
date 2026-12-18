@@ -1,7 +1,6 @@
 """The AIRISP vocabulary for profile_kg prompts and checks (step 2 of the re-typing plan).
 
-Loads the read-only snapshot in profile_kg/ontology/airisp/ (checksums verified against its MANIFEST.json) with the
-llm_motif vocabulary code, and adds what that code does not cover: Capability values (AIRISP defines Capability
+Loads the repository's AIRISP (ontology/new_design/, see airisp_files.py) with the llm_motif vocabulary code, and adds what that code does not cover: Capability values (AIRISP defines Capability
 outside the application contexts, linked by hasCapability) and the kind (Data, Model, Process, Agent) of each
 element class.
 
@@ -19,35 +18,24 @@ from functools import lru_cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(ROOT / "extractor/llm_motif"), str(ROOT / "extractor/llm_mitigation")]
+sys.path[:0] = [str(ROOT / "profile_kg"), str(ROOT / "extractor/llm_motif"), str(ROOT / "extractor/llm_mitigation")]
 
 import llm_mitigation.ontology as OM  # noqa: E402
 from rdflib import RDF, RDFS, URIRef  # noqa: E402
 from llm_motif.core import Vocab  # noqa: E402
 
-ONTO = ROOT / "profile_kg/ontology/airisp"
+from airisp_files import AIRISP as ONTO, ONTOLOGY  # noqa: E402
 NS = "https://w3id.org/airisp#"
 KINDS = ("Data", "Model", "Process", "Agent")
 
 
 def _verify() -> dict:
-    m = json.loads((ONTO / "MANIFEST.json").read_text(encoding="utf-8"))
-    for name, rec in m["files"].items():
-        got = hashlib.sha256((ONTO / name).read_bytes()).hexdigest()
-        if got != rec["sha256"]:
-            raise SystemExit(f"{ONTO / name} changed since the snapshot (sha256 {got[:12]} != {rec['sha256'][:12]})")
-    return m
-
-
-PATCHES = ROOT / "profile_kg/ontology/airisp_patches.ttl"
-DROPPED_COMMENTS = {"Capability"}   # comments replaced by a patch
-
-
-def _patch(g) -> None:
-    """Apply the local corrections in airisp_patches.ttl (see that file)."""
-    for c in DROPPED_COMMENTS:
-        g.remove((URIRef(NS + c), RDFS.comment, None))
-    g.parse(PATCHES)
+    """The git commit and checksum of the ontology file, recorded in the vocabulary (no snapshot to verify)."""
+    import subprocess
+    f = ONTOLOGY[0]
+    commit = subprocess.run(["git", "-C", str(ROOT), "log", "-1", "--format=%H", "--", str(f.relative_to(ROOT))],
+                            capture_output=True, text=True).stdout.strip() or "unknown"
+    return {"commit": commit, "files": {p.name: {"sha256": hashlib.sha256(p.read_bytes()).hexdigest()} for p in ONTOLOGY}}
 
 
 @lru_cache(maxsize=1)
@@ -57,7 +45,6 @@ def load() -> "AirispVocab":
     pc["ak_namespace"] = NS
     onto = OM.Ontology(path=ONTO / "airisp.ttl", pcfg=pc)
     onto.g.parse(ONTO / "contexts.ttl")  # Ontology loads contexts only for its default path
-    _patch(onto.g)
     return AirispVocab(Vocab(onto), manifest)
 
 
@@ -108,7 +95,6 @@ class AirispVocab:
         return {"namespace": NS, "ontology_commit": self.manifest["commit"],
                 "element_classes": {c: {"parent": self.v.class_parent.get(c, ""), "kind": self.kind[c],
                                         "definition": self.v.class_comment.get(c, "")} for c in self.element_classes},
-                "patches": str(PATCHES.relative_to(ROOT)),
                 "context_classes": {c: [{"id": i, "name": n, "under": self.v.parents.get(i, []),
                                          "grouping_node": i in self.v.grouping} for i, n in self.v.existing[c]]
                                     for c in self.context_classes},

@@ -96,7 +96,6 @@
   rr:subjectMap [ rml:reference "finding" ; rr:termType rr:IRI ; rr:class airisp:RiskFinding ] ;
   rr:predicateObjectMap
     [ rr:predicate airisp:ofRisk ;           rr:objectMap [ rml:reference "risk" ; rr:termType rr:IRI ] ] ,
-    [ rr:predicate airisp:hasFindingStatus ; rr:objectMap [ rml:reference "status" ; rr:termType rr:IRI ] ] ,
     [ rr:predicate airisp:confidence ;       rr:objectMap [ rml:reference "confidence" ; rr:datatype xsd:string ] ] ,
     [ rr:predicate airisp:manifestsAt ;      rr:objectMap [ rml:reference "manifests_at" ; rr:termType rr:IRI ] ] .
 

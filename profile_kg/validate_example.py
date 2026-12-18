@@ -1,6 +1,6 @@
-"""Validate example instances against AIRISP (snapshot + local patches + draft extension) and its shapes.
+"""Validate example instances against AIRISP (ontology/new_design/, with its BEAM alignment) and its shapes.
 
-  .venv/bin/python -I profile_kg/validate_example.py [data.ttl ...]   (default: ontology/examples/cases_example.ttl)
+  .venv/bin/python -I profile_kg/validate_example.py [data.ttl ...]   (default: ontology/new_design/example-cases.ttl)
 Prints violations, and the risk patterns AIRISP's PatternDetectionShape finds per workflow (sh:Info).
 """
 import sys
@@ -10,20 +10,20 @@ import pyshacl
 from rdflib import Graph
 
 HERE = Path(__file__).resolve().parent
-O = HERE / "ontology"
+sys.path.insert(0, str(HERE))
+from airisp_files import BEAM_ALIGNMENT, BEAM_CORE, EXAMPLE_CASES, ONTOLOGY, SHAPES  # noqa: E402
 
 
 def graphs(data_files):
     g = Graph()
-    for f in (O / "airisp/airisp.ttl", O / "airisp/contexts.ttl", O / "airisp_patches.ttl", O / "airisp_extension.ttl", O / "beam/core.ttl", O / "airisp_beam_alignment.ttl",
-              *data_files):
+    for f in (*ONTOLOGY, BEAM_CORE, BEAM_ALIGNMENT, *data_files):
         g.parse(f)
-    sh = Graph().parse(O / "airisp/shapes.ttl").parse(O / "airisp_extension_shapes.ttl")
+    sh = Graph().parse(SHAPES)
     return g, sh
 
 
 def main(argv):
-    files = [Path(a) for a in argv] or [O / "examples/cases_example.ttl"]
+    files = [Path(a) for a in argv] or [EXAMPLE_CASES]
     g, sh = graphs(files)
     conforms, rg, _ = pyshacl.validate(g, shacl_graph=sh, advanced=True, allow_infos=True)
     q = """PREFIX sh: <http://www.w3.org/ns/shacl#>

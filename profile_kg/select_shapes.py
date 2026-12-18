@@ -28,6 +28,7 @@ from pathlib import Path
 from rdflib import Graph, Namespace, URIRef
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "profile_kg"))
 D = ROOT / "profile_kg/data/pattern_shapes"
 O = ROOT / "profile_kg/ontology"
 SH = Namespace("http://www.w3.org/ns/shacl#")
@@ -106,8 +107,9 @@ def select(args: dict) -> tuple[Graph, int]:
 def validate(shapes: Graph, data_files: list[str]) -> None:
     import pyshacl
     onto = Graph()
-    for f in ("airisp/airisp.ttl", "airisp/contexts.ttl", "airisp_patches.ttl", "airisp_extension.ttl"):
-        onto.parse(O / f)
+    from airisp_files import ONTOLOGY
+    for f in ONTOLOGY:
+        onto.parse(f)
     data = Graph()
     for f in data_files:
         data.parse(f)

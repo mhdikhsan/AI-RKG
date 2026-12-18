@@ -4,7 +4,7 @@
   .venv/bin/python -I profile_kg/map.py [--subset] [--no-validate]
 
 Reads profile_kg/data/rdf_{subset,all}/tables/, writes cases.nt (sorted, deterministic) and cases.ttl next to
-it, and a validation report: SHACL with AIRISP (snapshot + local patches + draft extension) and its shapes.
+it, and a validation report: SHACL with AIRISP (ontology/new_design/) and its shapes.
 """
 from __future__ import annotations
 
@@ -19,10 +19,11 @@ from rdflib import Graph
 ROOT = Path(__file__).resolve().parents[1]
 O = ROOT / "profile_kg/ontology"
 MAPPING = ROOT / "profile_kg/mappings/profiles.rml.ttl"
-ONTOLOGY = [O / "airisp/airisp.ttl", O / "airisp/contexts.ttl", O / "airisp_patches.ttl", O / "airisp_extension.ttl"]
+sys.path.insert(0, str(ROOT / "profile_kg"))
+from airisp_files import ONTOLOGY, SHAPES  # noqa: E402
 PREFIXES = {"airisp": "https://w3id.org/airisp#", "beam": "http://w3id.org/beam/core#", "prov": "http://www.w3.org/ns/prov#",
             "dct": "http://purl.org/dc/terms/", "case": "https://w3id.org/airisp/data/case/",
-            "sys": "https://w3id.org/airisp/data/system/", "risk": "http://example.org/airkg/risk/"}
+            "sys": "https://w3id.org/airisp/data/system/", "risk": "https://w3id.org/airisp/risk/"}
 
 
 def materialize(tables: Path) -> Graph:
@@ -39,7 +40,7 @@ def validate(data: Graph, out: Path) -> bool:
     for f in ONTOLOGY:
         g.parse(f)
     g += data
-    shapes = Graph().parse(O / "airisp/shapes.ttl").parse(O / "airisp_extension_shapes.ttl")
+    shapes = Graph().parse(SHAPES)
     conforms, rg, _ = pyshacl.validate(g, shacl_graph=shapes, advanced=True, allow_infos=True)
     q = """PREFIX sh: <http://www.w3.org/ns/shacl#>
            SELECT ?sev ?focus ?msg WHERE { ?r a sh:ValidationResult ; sh:resultSeverity ?sev ;

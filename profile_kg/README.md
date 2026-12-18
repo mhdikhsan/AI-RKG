@@ -20,7 +20,7 @@ Files: `profiles.jsonl`, `agent_kinds.csv`, `selection.csv` (why each incident i
 ## Open design decisions
 
 1. Incident node: decided (draft) — `AIIncident` ⊑ `AISystemCase`, see the AIRISP section below.
-2. Incident-risk link: decided (draft) — a `RiskFinding` per case and risk, with status and confidence.
+2. Incident-risk link: decided (draft) — a `RiskFinding` per case and risk, with confidence (no status: the case type says how it is known).
 3. Failure point and stakeholders: decided (draft) — `manifestsAt` and `affects` on the finding.
 4. AIAgent: decided (draft) — `AIAgent` ⊑ `Agent` in the extension.
 5. New context values: none in the re-typed profiles (existing values only); gaps listed for upstream.
@@ -36,32 +36,25 @@ profiles), `proposed_new_id`, `mapping` (SKOS-style: exactMatch, closeMatch, bro
 noMatch, unknown), `confidence`, `note`, `old_definition`, and the empty `decision` and `decided_by` to fill in.
 The proposals are guesses from the definitions; upstream has no explicit mapping.
 
-## AIRISP: patches, extension, examples (draft, 2026-12-18)
+## AIRISP
 
-- `ontology/airisp/`: read-only snapshot of upstream AIRISP (see its MANIFEST.json).
-- `ontology/airisp_patches.ttl`: corrections to existing AIRISP terms, applied on load by `vocab_airisp.py`:
-  Capability and Stakeholder are ApplicationContexts, `hasCapability` and a new `hasStakeholder` are
-  `hasContext` properties (otherwise AIRISP's PatternDetectionShape ignores required capabilities and
-  stakeholders), and the inference kinds ContentGeneration, Prediction, Planning, Ranking, Guardrail ⊑ Infer.
-- `ontology/airisp_extension.ttl` (+ `airisp_extension_shapes.ttl`): new terms, proposed upstream.
-  Cases: `AISystemCase` with `AIIncident` (AIID), `AISystemAssessment` (AVID) and `AISystemDesign`, each
-  `concerns` one `AISystem` (the system as that case describes it). `RiskFinding` per case and risk, with a
-  `FindingStatus` (materialised for incidents, demonstrated or estimated for assessments, anticipated for
-  designs), `manifestsAt`, `affects`, `confidence`, `addressedBy` (a Mitigation). RiskPattern statistics
-  (`support`, `explicitSupport`, `share`, `lift`). The classes behind the grouping markers (GenerativeModel,
-  PretrainedModel, ConfidentialData, ToolInvocation, Retrieval, AIAgent). Patterns are learned only from
-  materialised and demonstrated findings; provenance with PROV-O.
-- `ontology/examples/cases_example.ttl`: aiid-1014 (incident), AVID-2026-R0622 (assessment), the pattern
-  CO-271 and a design it is applied to. `validate_example.py` validates it with both shape sets and prints the
-  patterns AIRISP's PatternDetectionShape finds (CO-271 matches the incident and the design).
-- `ontology/beam/`: read-only snapshot of the published BEAM core 0.1.0 (https://w3id.org/beam/core#).
-  `ontology/airisp_beam_alignment.ttl` states that AIRISP's element model is BEAM's: Element, Data, Model,
-  SemanticModel, StatisticalModel, Process, Generate, Train, Engineer, Transform, Infer, Agent are equivalent
-  classes; uses, usedBy, produces, producedBy, participatedIn are equivalent properties; AISystem ⊑ beam:System.
-  Also NeuralNetwork ⊑ beam:StatisticalModel (Boxology) and Task ⊑ beam:Task, so a single process can
-  state its own task with `beam:perform` (the example's aiid-1014 generation step does).
-  Checked with OWL RL: the example's elements are typed as BEAM Data, Model, Infer and Agent, with no
-  unsatisfiable classes.
+profile_kg uses the repository's AIRISP in `ontology/new_design/` (paths in `airisp_files.py`). Since PR #13
+(2026-12-18) it has everything profile_kg needs, so there is no local copy, patch or extension any more:
+
+- Capability and Stakeholder are ApplicationContexts, `hasCapability` and `hasStakeholder` are `hasContext`
+  properties, and the inference kinds ContentGeneration, Prediction, Planning, Ranking, Guardrail ⊑ Infer.
+- Cases: `AISystemCase` with `AIIncident` (AIID), `AISystemAssessment` (AVID) and `AISystemDesign`, each
+  `concerns` one `AISystem`. `RiskFinding` per case and risk, with `manifestsAt`, `affects`, `confidence`,
+  `addressedBy`. RiskPattern statistics (`support`, `explicitSupport`, `share`, `lift`). The classes behind the
+  grouping markers (GenerativeModel, PretrainedModel, ConfidentialData, ToolInvocation, Retrieval, AIAgent).
+- `example-cases.ttl`: aiid-1014 (incident), AVID-2026-R0622 (assessment), the pattern CO-271 and a design it is
+  applied to. `validate_example.py` validates it and prints the patterns AIRISP's PatternDetectionShape finds.
+- `airisp-beam-alignment.ttl`: AIRISP's element model is BEAM core 0.1.0's (snapshot in `ontology/beam/`,
+  used by `validate_example.py`).
+
+The re-typing run of 17 Dec (step 1d) used the earlier snapshot (commit 2448d9e) with local patches and
+extension, which said the same in substance; `vocab/` keeps the vocabulary of that run. Switching to the merged
+ontology left cases, patterns and shapes byte-identical.
 
 ## Profiles to RDF (deterministic: flatten + RML)
 
