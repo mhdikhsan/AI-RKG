@@ -4,342 +4,372 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AIRISP and AIRISP-KG: supplemental material</title>
-<meta name="description" content="Appendix of the paper on AIRISP (AI Risk Pattern) and AIRISP-KG: detection shape, queries, prompts, an example of a pattern detection, and additional tables.">
+<meta name="description" content="Supplemental material of the paper on AIRISP (AI Risk Pattern) and AIRISP-KG: detection shape, example of a pattern detection, queries with their output, prompts, content of the graph.">
 <style>
+@font-face { font-family: "D-DIN"; src: url("fonts/D-DIN.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "D-DIN"; src: url("fonts/D-DIN-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("fonts/IBMPlexMono-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("fonts/IBMPlexMono-SemiBold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
 :root {
-  color-scheme: light dark;
-  --bg: #fdfdfb;
-  --text: #1c2430;
-  --muted: #56606e;
-  --rule: #d9dde3;
-  --panel: #f4f5f2;
-  --link: #1a4f8b;
-  --mark: #8a4b00;
-  --mark-bg: #fff6e5;
-  --t-k: #7a2e8e;
-  --t-s: #0b6b3a;
-  --t-i: #1a4f8b;
-  --t-v: #9a3d00;
-  --t-c: #636b76;
-  --t-p: #1c2430;
-  --t-n: #9a3d00;
-  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  color-scheme: light;
+  --signal-yellow: #f9a800;
+  --signal-blue: #005387;
+  --signal-red: #9b2423;
+  --signal-black: #2b2b2c;
+  --signal-white: #ecece7;
+  --signal-grey: #9b9b9b;
+  --page: var(--signal-white);
+  --ink: var(--signal-black);
+  --soft: #5a5a59;
+  --blue: var(--signal-blue);
+  --red: var(--signal-red);
+  --hair: var(--signal-grey);
+  --side: 30fr;
+  --wide: 70fr;
+  --gap: clamp(1.5rem, 4vw, 4rem);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #14181d;
-    --text: #e4e7eb;
-    --muted: #a3acb8;
-    --rule: #323a45;
-    --panel: #1c2229;
-    --link: #8fbcf0;
-    --mark: #f0c27a;
-    --mark-bg: #2b2416;
-    --t-k: #d6a3e6;
-    --t-s: #8fd4a8;
-    --t-i: #8fbcf0;
-    --t-v: #f0b27a;
-    --t-c: #98a2ae;
-    --t-p: #e4e7eb;
-    --t-n: #f0b27a;
-  }
-  img.figure-image { background: #fff; padding: 0.5rem; }
-}
-* { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: 1rem; }
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font-family: var(--sans);
-  font-size: 1.0625rem;
-  line-height: 1.6;
-}
-a { color: var(--link); text-underline-offset: 0.15em; }
-a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
-.layout { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1.1rem 3rem; }
-header h1 { font-size: 1.75rem; line-height: 1.25; margin: 0 0 0.6rem; text-wrap: balance; }
-header p { margin: 0.4rem 0; }
-.facts { margin: 1rem 0 0; padding: 0; list-style: none; }
-.facts li { margin: 0.2rem 0; overflow-wrap: anywhere; }
-.facts .label { color: var(--muted); }
-nav.toc { margin: 1.5rem 0; padding: 0.9rem 1.1rem; border: 1px solid var(--rule); border-radius: 6px; }
-nav.toc h2 { font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 0 0 0.4rem; border: 0; padding: 0; }
-nav.toc ol { margin: 0; padding: 0; list-style: none; }
-nav.toc li { margin: 0.15rem 0; }
-nav.toc .part { margin-top: 0.6rem; font-size: 0.8rem; color: var(--muted); }
-nav.toc a { text-decoration: none; }
-nav.toc a:hover { text-decoration: underline; }
-section { margin-top: 3rem; }
-h2 { font-size: 1.35rem; line-height: 1.3; margin: 0 0 0.75rem; padding-top: 1.1rem; border-top: 1px solid var(--rule); text-wrap: balance; }
-h3 { font-size: 1.05rem; margin: 1.75rem 0 0.5rem; }
-p { margin: 0.75rem 0; }
-.secno { color: var(--muted); font-weight: 400; margin-right: 0.35em; }
-code { font-family: var(--mono); font-size: 0.88em; }
-.hash { overflow-wrap: anywhere; }
-.note { color: var(--muted); }
-.placeholder {
-  margin: 1rem 0;
-  padding: 0.75rem 1rem;
-  border: 2px dashed var(--mark);
-  border-radius: 6px;
-  background: var(--mark-bg);
-  color: var(--mark);
-  font-weight: 600;
-}
-span.placeholder { display: inline-block; margin: 0; padding: 0 0.4rem; border-width: 1px; }
-figure { margin: 1.25rem 0; }
-figure.listing { border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); }
-figure.listing summary { cursor: pointer; padding: 0.55rem 0.9rem; font-weight: 600; }
-.listing-extent { color: var(--muted); font-weight: 400; font-size: 0.85rem; margin-left: 0.4rem; }
-.code { display: flex; flex-direction: column; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); background: var(--bg); }
-pre { margin: 0; padding: 0.5rem 0.9rem 0.9rem; overflow-x: auto; white-space: pre; tab-size: 4; font-family: var(--mono); font-size: 0.82rem; line-height: 1.55; }
-pre code { font-size: inherit; }
-button.copy {
-  align-self: flex-end; margin: 0.4rem 0.4rem 0;
-  font: inherit; font-size: 0.8rem; line-height: 1.2;
-  padding: 0.3rem 0.65rem; min-height: 1.9rem;
-  color: var(--text); background: var(--panel);
-  border: 1px solid var(--rule); border-radius: 4px; cursor: pointer;
-}
-button.copy:hover { border-color: var(--muted); }
-figure.listing figcaption { padding: 0.5rem 0.9rem; font-size: 0.82rem; color: var(--muted); overflow-wrap: anywhere; }
-.t-k { color: var(--t-k); font-weight: 600; }
-.t-s { color: var(--t-s); }
-.t-i { color: var(--t-i); }
-.t-v { color: var(--t-v); }
-.t-c { color: var(--t-c); font-style: italic; }
-.t-p { color: var(--t-p); }
-.t-n { color: var(--t-n); }
-.t-h { color: var(--t-k); font-weight: 700; }
-.t-b { font-weight: 700; }
-.table-wrap { overflow-x: auto; margin: 1rem 0; }
-table { border-collapse: collapse; width: 100%; font-size: 0.93rem; font-variant-numeric: tabular-nums; }
-caption { caption-side: top; text-align: left; font-weight: 600; padding: 0 0 0.4rem; }
-th, td { padding: 0.4rem 0.7rem; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
-thead th { border-bottom: 2px solid var(--muted); font-weight: 600; }
-tbody th { font-weight: 600; }
-.num { text-align: right; }
-td.num { white-space: nowrap; }
-img.figure-image { display: block; max-width: 100%; height: auto; }
-figure.image figcaption { margin-top: 0.6rem; font-size: 0.9rem; }
-footer { margin-top: 3.5rem; padding-top: 1rem; border-top: 1px solid var(--rule); font-size: 0.88rem; color: var(--muted); }
-footer p { margin: 0.35rem 0; overflow-wrap: anywhere; }
-@media (min-width: 72rem) {
-  .layout { max-width: 64rem; display: grid; grid-template-columns: 15rem minmax(0, 46rem); column-gap: 3rem; }
-  header, main, footer { grid-column: 2; }
-  nav.toc { grid-column: 1; grid-row: 1 / span 3; align-self: start; position: sticky; top: 1rem; margin: 0; max-height: calc(100vh - 2rem); overflow-y: auto; font-size: 0.93rem; }
+* { box-sizing: border-box; min-width: 0; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 4.5rem; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 400 1.125rem/1.5 "D-DIN", "DIN Alternate", Bahnschrift, sans-serif; }
+a { color: inherit; text-decoration-color: var(--hair); text-underline-offset: 0.2em; }
+a:hover { color: var(--blue); text-decoration-color: currentColor; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.frame { width: min(80rem, 100% - 2 * clamp(1rem, 4vw, 3.5rem)); margin-inline: auto; }
+.split { display: grid; grid-template-columns: minmax(0, var(--side)) minmax(0, var(--wide)); column-gap: var(--gap); }
+p { margin: 0 0 0.9rem; max-width: 34em; }
+
+header { padding-block: clamp(1.5rem, 3vw, 2.5rem) clamp(2.5rem, 5vw, 4.5rem); }
+h1 { margin: 0; font-size: clamp(1.9rem, 3.6vw, 3.1rem); line-height: 1.08; font-weight: 700; text-wrap: balance; }
+header ul { list-style: none; margin: 0; padding: 0; line-height: 1.3; }
+header li + li { margin-top: 0.55rem; }
+header li { overflow-wrap: anywhere; }
+
+nav { position: sticky; top: 0; z-index: 2; background: var(--signal-black); color: var(--signal-white); }
+nav ul { display: flex; gap: clamp(1rem, 2.6vw, 2.4rem); list-style: none; margin-block: 0; padding: 0; overflow-x: auto; scrollbar-width: none; }
+nav li { flex: none; }
+nav a { display: block; padding: 0.75rem 0 0.6rem; border-bottom: 0.25rem solid transparent; white-space: nowrap; text-decoration: none; }
+nav a:hover { color: inherit; border-color: var(--signal-grey); }
+nav a[aria-current] { border-color: var(--signal-yellow); }
+nav :focus-visible { outline-color: var(--signal-yellow); outline-offset: -3px; }
+
+main > section { padding-top: clamp(2.5rem, 5vw, 4.5rem); padding-bottom: clamp(2.5rem, 5vw, 4.5rem); }
+main > section + section { border-top: 1px solid var(--hair); }
+.side { align-self: start; position: sticky; top: 5rem; }
+h2 { margin: 0 0 1rem; font-size: clamp(1.6rem, 2.4vw, 2.1rem); line-height: 1.1; font-weight: 700; text-wrap: balance; }
+h2 span { font-weight: 400; margin-right: 0.3em; }
+h3 { margin: 0 0 0.5rem; font-size: 1.125rem; line-height: 1.3; }
+.full { grid-column: 1 / -1; }
+#content .lead { max-width: none; margin: 0; font-size: clamp(1.35rem, 2.6vw, 2.2rem); line-height: 1.22; }
+.pair { padding-top: 1.25rem; margin-top: 2.5rem; border-top: 1px solid var(--hair); }
+
+code, pre { font-family: "IBM Plex Mono", Consolas, monospace; }
+code { font-size: 0.86em; overflow-wrap: anywhere; }
+.listing { margin: 0 0 2.5rem; }
+.listing-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1.5rem; padding-bottom: 0.5rem; border-bottom: 2px solid var(--ink); }
+.listing-head a { overflow-wrap: anywhere; }
+button.copy { flex: none; margin: -0.6rem 0; padding: 0.6rem 0; border: 0; background: none; color: inherit; font: 700 1rem/1.4 "D-DIN", Bahnschrift, sans-serif; cursor: pointer; }
+button.copy:hover { color: var(--blue); }
+pre { margin: 0; padding: 1rem 0 0; overflow-x: auto; white-space: pre; tab-size: 4; font-size: 0.82rem; line-height: 1.6; }
+pre code { font-size: inherit; overflow-wrap: normal; }
+details { border-top: 2px solid var(--ink); }
+details:last-of-type { border-bottom: 2px solid var(--ink); }
+summary { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem 0; cursor: pointer; font-size: 1.35rem; font-weight: 700; line-height: 1.2; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; font-weight: 400; }
+details[open] > summary::after { content: "\2013"; }
+summary:hover { color: var(--blue); }
+details .listing-head { border-bottom-width: 1px; }
+.t-k, .t-h { color: var(--blue); font-weight: 600; }
+.t-s { color: var(--red); }
+.t-i { color: var(--blue); }
+.t-v, .t-b { font-weight: 600; }
+.t-c { color: var(--soft); }
+
+.scroll { overflow-x: auto; margin: 0 0 1.5rem; }
+.listing + .scroll { margin-bottom: 3.5rem; }
+table { border-collapse: collapse; width: 100%; font-size: 1rem; line-height: 1.35; font-variant-numeric: tabular-nums; }
+th, td { padding: 0.5rem 1.25rem 0.5rem 0; border-bottom: 1px solid var(--hair); text-align: left; vertical-align: top; font-weight: 400; }
+thead th { font-weight: 700; vertical-align: bottom; border-bottom: 2px solid var(--ink); }
+th:last-child, td:last-child { padding-right: 0; }
+.num { text-align: right; white-space: nowrap; }
+td.num { font: 400 0.9rem/1.5 "IBM Plex Mono", Consolas, monospace; }
+.sum td.num { font-weight: 600; }
+.sum > * { border-bottom: 0; font-weight: 700; }
+table.fit { width: auto; }
+table.output { min-width: 46rem; }
+.bar { position: relative; width: 45%; min-width: 7rem; padding: 0; }
+.bar i { position: absolute; left: 0; top: 0.55rem; height: 1.15rem; }
+table.catalogs .bar { width: 26%; }
+.all { box-shadow: inset 0 0 0 1px var(--ink); }
+.pattern { background: var(--blue); }
+.specific { background: var(--signal-yellow); }
+th i { display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.4em; vertical-align: -0.05em; }
+
+.match { margin: 2.5rem 0 3rem; overflow-x: auto; }
+.match svg { display: block; width: 100%; min-width: 56rem; height: auto; }
+.match text { font: 400 16px "D-DIN", Bahnschrift, sans-serif; fill: var(--ink); }
+.match .b { font-weight: 700; }
+.match .c { font-size: 14px; }
+.match .f { font-size: 15px; paint-order: stroke; stroke: var(--page); stroke-width: 6px; }
+.match .p { fill: var(--blue); }
+.match .k { font-size: 22px; font-weight: 700; }
+.match .on-risk { fill: var(--signal-black); }
+.node { fill: var(--page); stroke: var(--ink); stroke-width: 1.5; }
+.node.agent, .node-p.agent { stroke-dasharray: 5 4; }
+.node.risk { fill: var(--signal-yellow); }
+.node-p { fill: var(--page); stroke: var(--blue); stroke-width: 3; }
+.flow { stroke: var(--ink); stroke-width: 1.5; }
+.flow-p { stroke: var(--blue); stroke-width: 3; }
+.head { fill: var(--ink); }
+.head-p { fill: var(--blue); }
+
+footer { padding-top: 2rem; padding-bottom: 4rem; border-top: 2px solid var(--ink); }
+footer p { max-width: 46em; }
+
+@media (max-width: 56rem) {
+  .split { grid-template-columns: minmax(0, 1fr); }
+  .side { position: static; margin-bottom: 1.5rem; }
+  header h1 { grid-row: 1; margin-bottom: 2rem; }
+  .bar { min-width: 5rem; }
+  #content table { min-width: 34rem; }
+  #content table:has(caption) { min-width: 0; }
 }
 @media print {
-  :root {
-    --bg: #fff; --text: #000; --muted: #444; --rule: #bbb; --panel: #fff; --link: #000;
-    --mark: #000; --mark-bg: #fff;
-    --t-k: #000; --t-s: #000; --t-i: #000; --t-v: #000; --t-c: #444; --t-p: #000; --t-n: #000;
-  }
-  body { font-size: 10.5pt; }
-  .layout { display: block; max-width: none; padding: 0; }
-  nav.toc { position: static; max-height: none; break-inside: avoid; }
-  button.copy { display: none; }
-  pre { overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 8pt; padding-top: 0.9rem; }
+  :root { --page: #fff; --ink: #000; --soft: #444; --blue: #005387; --red: #000; }
+  body { font-size: 10pt; }
+  nav, button.copy { display: none; }
+  .split { display: block; }
+  .side { position: static; }
+  header { padding: 0 0 1.5rem; }
+  h1 { font-size: 22pt; margin-bottom: 1rem; }
+  main > section { padding: 1.2rem 0; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 7.5pt; }
+  .scroll, .match { overflow: visible; }
+  .match svg, table.output { min-width: 0; }
   details::details-content { content-visibility: visible; display: block; }
-  figure.listing { break-inside: auto; }
-  .table-wrap { overflow: visible; }
-  table, figure.image, .placeholder { break-inside: avoid; }
-  h2, h3, summary { break-after: avoid; }
-  section { margin-top: 1.5rem; }
-  a { text-decoration: none; }
+  tr, .match { break-inside: avoid; }
+  h2, h3, summary, .listing-head { break-after: avoid; }
+  .node.risk, .bar i, th i { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
 </style>
 </head>
 <body>
-<div class="layout">
-
-<header>
-<h1>AIRISP and AIRISP-KG: supplemental material</h1>
-<p>This page holds the supplemental material of the paper on AIRISP (AI Risk Pattern Ontology) and the knowledge graph AIRISP-KG: the detection shape, an example of pattern detection, the queries of the use case with their output, and the content of the release.</p>
-<ul class="facts">
-<li><span class="label">Paper:</span> AIRISP: A Knowledge Graph Aligning AI Incidents with Risks through Risk patterns</li>
-<li><span class="label">Archive:</span> <a href="https://doi.org/10.5281/zenodo.25371223">https://doi.org/10.5281/zenodo.25371223</a></li>
-<li><span class="label">Resource:</span> <a href="https://w3id.org/airisp/">https://w3id.org/airisp/</a> (prefix <code>airisp:</code>)</li>
-<li><span class="label">SPARQL endpoint:</span> <a href="https://semsys-staging.ai.wu.ac.at/repository/sparql">https://semsys-staging.ai.wu.ac.at/repository/sparql</a></li>
-<li><span class="label">Repository:</span> <a href="https://github.com/mhdikhsan/AI-RKG">https://github.com/mhdikhsan/AI-RKG</a></li>
-<li><span class="label">License:</span> ontology and knowledge graph <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; code MIT; imported risk entries keep the license of their catalog</li>
+<header class="frame split">
+<ul>
+<li>Supplemental material</li>
+<li><a href="https://doi.org/10.5281/zenodo.25371223">doi.org/10.5281/zenodo.25371223</a></li>
+<li><a href="https://w3id.org/airisp/">w3id.org/airisp</a></li>
+<li><a href="https://semsys-staging.ai.wu.ac.at/repository/sparql">SPARQL endpoint</a></li>
+<li><a href="https://github.com/mhdikhsan/AI-RKG">Repository</a></li>
 </ul>
+<h1>AIRISP: A Knowledge Graph Aligning AI Incidents with Risks through Risk patterns</h1>
 </header>
 
-<nav class="toc" aria-label="Contents">
-<h2>Contents</h2>
-<ol>
-<li class="part">AIRISP</li>
-<li><a href="#shape">A1. SHACL shape for pattern detection</a></li>
-<li><a href="#detection-example">A2. Example of pattern detection</a></li>
-<li class="part">Use case</li>
-<li><a href="#uc1-query">A3. CQ1: candidate risks</a></li>
-<li><a href="#uc2-query">A4. CQ2: evidence of a candidate risk</a></li>
-<li><a href="#uc-3">A5. CQ3: risks across application contexts</a></li>
-<li class="part">AIRISP-KG</li>
-<li><a href="#prompts">A6. Prompts of the language models</a></li>
-<li><a href="#content">A7. Content of AIRISP-KG</a></li>
-</ol>
-</nav>
+<nav aria-label="Sections"><ul class="frame">
+<li><a href="#shape">A1 Shape</a></li>
+<li><a href="#detection-example">A2 Example</a></li>
+<li><a href="#uc1-query">A3 CQ1</a></li>
+<li><a href="#uc2-query">A4 CQ2</a></li>
+<li><a href="#uc-3">A5 CQ3</a></li>
+<li><a href="#prompts">A6 Prompts</a></li>
+<li><a href="#content">A7 Content</a></li>
+</ul></nav>
 
 <main>
 
-<section id="shape">
-<h2><span class="secno">A1</span>SHACL shape for pattern detection</h2>
-<p>The node <code>airisp:PatternDetectionShape</code> of the shapes file of AIRISP. It reads the risk patterns as data and reports every pattern that a workflow contains: its required application context, its elements by class or subclass, and its flows. A result has severity <code>sh:Info</code> and names the pattern, its risk and the elements where the risk manifests.</p>
+<section id="shape" class="frame split">
+<div class="side">
+<h2><span>A1</span>SHACL shape for pattern detection</h2>
+<p>One shape reads all risk patterns as data and reports each one that a workflow contains. The archive also has a compiled shape for each of the 12,064 patterns, in <code>risk-pattern-shapes.ttl</code> (Listing 1.2 of the paper).</p>
+</div>
+<div>
 <!--listing:shape-->
-<p>AIRISP-KG also compiles each risk pattern into its own shape (Listing 1.2 of the paper); the 12,064 shapes are in <code>risk-pattern-shapes.ttl</code> of the archive.</p>
+</div>
 </section>
 
-<section id="detection-example">
-<h2><span class="secno">A2</span>Example of pattern detection</h2>
-<p>Risk pattern CO-265, which indicates the risk entry &ldquo;Nonconsensual use&rdquo; (IBM AI Risk Atlas), in the AI workflow of AIID incident 1014, &ldquo;Students in Maltese Schools Reportedly Being Targeted by Deepfake Nudes&rdquo;. The workflow is the one extracted from the incident record; AIID 1014 is one of the 8 incidents behind the pattern.</p>
-
-<h3>Application context</h3>
-<p>The pattern requires seven values; the workflow and its system have each of them.</p>
-<div class="table-wrap"><table>
-<thead><tr><th scope="col">Context class</th><th scope="col">Required value</th><th scope="col">Stated on</th></tr></thead>
+<section id="detection-example" class="frame split">
+<div class="side">
+<h2><span>A2</span>Example of pattern detection</h2>
+<p>CO-265 indicates &ldquo;Nonconsensual use&rdquo; (IBM AI Risk Atlas). <a href="https://incidentdatabase.ai/cite/1014/">AIID incident 1014</a>, &ldquo;Students in Maltese Schools Reportedly Being Targeted by Deepfake Nudes&rdquo;, has the seven context values it requires and every element and flow.</p>
+</div>
+<div class="scroll"><table>
+<caption class="vh">Context values that CO-265 requires and incident 1014 has</caption>
 <tbody>
-<tr><td>Task</td><td>Generation-Transformation-Static 2D Image</td><td>workflow</td></tr>
-<tr><td>Lifecycle stage</td><td>Operation</td><td>workflow</td></tr>
-<tr><td>Capability</td><td>Image Generation</td><td>system</td></tr>
-<tr><td>Domain</td><td>Education</td><td>system</td></tr>
-<tr><td>Deployment environment</td><td>Within Virtual Environment</td><td>system</td></tr>
-<tr><td>Stakeholder</td><td>Student</td><td>system</td></tr>
-<tr><td>Stakeholder</td><td>Child</td><td>system</td></tr>
+<tr><th scope="rowgroup" rowspan="2">Workflow</th><td>Task</td><td>Generation-Transformation-Static 2D Image</td></tr>
+<tr><td>Lifecycle stage</td><td>Operation</td></tr>
+<tr><th scope="rowgroup" rowspan="5">System</th><td>Capability</td><td>Image Generation</td></tr>
+<tr><td>Domain</td><td>Education</td></tr>
+<tr><td>Deployment environment</td><td>Within Virtual Environment</td></tr>
+<tr><td rowspan="2">Stakeholder</td><td>Student</td></tr>
+<tr><td>Child</td></tr>
 </tbody></table></div>
-
-<h3>Pattern elements</h3>
-<div class="table-wrap"><table>
-<thead><tr><th scope="col">Element</th><th scope="col">Class</th></tr></thead>
+<figure class="match full" tabindex="0" aria-label="Elements and flows of CO-265 on the workflow of incident 1014">
+<svg viewBox="24 20 1106 434" aria-hidden="true" focusable="false">
+<defs><marker id="arrow" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path class="head" d="M0 0 8 4 0 8z"/></marker><marker id="arrow-p" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto"><path class="head-p" d="M0 0 8 4 0 8z"/></marker></defs>
+<line class="flow-p" x1="439" y1="200" x2="296" y2="44" marker-end="url(#arrow-p)"/>
+<line class="flow-p" x1="431" y1="219" x2="296" y2="219" marker-end="url(#arrow-p)"/>
+<line class="flow-p" x1="291" y1="360" x2="436" y2="236" marker-end="url(#arrow-p)"/>
+<line class="flow-p" x1="701" y1="219" x2="836" y2="219" marker-end="url(#arrow-p)"/>
+<rect class="node-p" x="26" y="26" width="270" height="66" rx="0"/>
+<text class="p" x="40" y="48"><tspan class="b">p3</tspan> PersonalData</text>
+<polygon class="node-p" points="42,186 280,186 296,219 280,252 42,252 26,219"/>
+<text class="p" x="54" y="208"><tspan class="b">p5</tspan> GenerativeModel</text>
+<rect class="node-p agent" x="26" y="346" width="270" height="66" rx="33"/>
+<text class="p" x="54" y="368"><tspan class="b">p1</tspan> Agent</text>
+<rect class="node-p" x="431" y="186" width="270" height="66" rx="33"/>
+<text class="p" x="459" y="208"><tspan class="b">p4</tspan> ContentGeneration</text>
+<rect class="node-p" x="836" y="186" width="270" height="66" rx="0"/>
+<text class="p" x="850" y="208"><tspan class="b">p2</tspan> PersonalData</text>
+<line class="flow" x1="453" y1="234" x2="310" y2="93" marker-end="url(#arrow)"/>
+<line class="flow" x1="445" y1="253" x2="310" y2="253" marker-end="url(#arrow)"/>
+<line class="flow" x1="310" y1="413" x2="453" y2="272" marker-end="url(#arrow)"/>
+<line class="flow" x1="715" y1="253" x2="850" y2="253" marker-end="url(#arrow)"/>
+<rect class="node" x="40" y="60" width="270" height="66" rx="0"/>
+<text class="e" x="54" y="88"><tspan class="b">e1</tspan> student photos</text>
+<text class="c" x="54" y="110">InputData, PersonalData, Static2DImage</text>
+<polygon class="node" points="56,220 294,220 310,253 294,286 56,286 40,253"/>
+<text class="e" x="68" y="241"><tspan class="b">e2</tspan> image generation model</text><text class="e" x="68" y="259">(unspecified)</text>
+<text class="c" x="68" y="277">Model, GenerativeModel</text>
+<rect class="node agent" x="40" y="380" width="270" height="66" rx="33"/>
+<text class="e" x="68" y="408"><tspan class="b">e5</tspan> deepfake creators</text>
+<text class="c" x="68" y="430">Agent</text>
+<rect class="node" x="445" y="220" width="270" height="66" rx="33"/>
+<text class="e" x="473" y="248"><tspan class="b">e3</tspan> deepfake image generation</text>
+<text class="c" x="473" y="270">ContentGeneration</text>
+<rect class="node risk" x="850" y="220" width="270" height="66" rx="0"/>
+<text class="e on-risk" x="864" y="248"><tspan class="b">e4</tspan> deepfake nude images</text>
+<text class="c on-risk" x="864" y="270">Output, PersonalData, Static2DImage</text>
+<text class="f" x="402" y="138" text-anchor="start">uses</text>
+<text class="f" x="378" y="246" text-anchor="middle">uses</text>
+<text class="f" x="392" y="372" text-anchor="start">participatedIn</text>
+<text class="f" x="782" y="246" text-anchor="middle">produces</text>
+<text class="k p" x="850" y="60">Risk pattern CO-265</text>
+<text class="k e" x="850" y="86">AIID incident 1014</text>
+<text class="k e" x="850" y="318">Nonconsensual use</text><text class="k e" x="850" y="344">manifests here</text>
+</svg>
+<div class="vh"><table><thead><tr><th>Pattern element</th><th>Workflow element</th><th>Classes</th></tr></thead><tbody><tr><td>p1 Agent</td><td>e5 deepfake creators</td><td>Agent</td></tr><tr><td>p2 PersonalData</td><td>e4 deepfake nude images</td><td>Output, PersonalData, Static2DImage</td></tr><tr><td>p3 PersonalData</td><td>e1 student photos</td><td>InputData, PersonalData, Static2DImage</td></tr><tr><td>p4 ContentGeneration</td><td>e3 deepfake image generation</td><td>ContentGeneration</td></tr><tr><td>p5 GenerativeModel</td><td>e2 image generation model (unspecified)</td><td>Model, GenerativeModel</td></tr></tbody></table>
+<table><thead><tr><th>Pattern flow</th><th>Workflow flow</th></tr></thead><tbody><tr><td>p1 participatedIn p4</td><td>e5 participatedIn e3</td></tr><tr><td>p4 uses p3</td><td>e3 uses e1</td></tr><tr><td>p4 uses p5</td><td>e3 uses e2</td></tr><tr><td>p4 produces p2</td><td>e3 produces e4</td></tr></tbody></table>
+<p>The risk manifests at p2, which is e4 in the workflow.</p></div>
+</figure>
+<div>
+<p>The finding of incident 1014 names the same element, e4.</p>
+</div>
+<div>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Risk pattern</th><th scope="col">Requires</th><th scope="col" class="num">s</th><th scope="col" class="num">k</th><th scope="col" class="num">lift</th></tr></thead>
 <tbody>
-<tr><td>p1</td><td>Agent</td></tr>
-<tr><td>p2</td><td>PersonalData</td></tr>
-<tr><td>p3</td><td>PersonalData</td></tr>
-<tr><td>p4</td><td>ContentGeneration</td></tr>
-<tr><td>p5</td><td>GenerativeModel</td></tr>
+<tr><td>CO-265</td><td>architecture and seven context values</td><td class="num">8</td><td class="num">8</td><td class="num">4.34</td></tr>
+<tr><td>AR-028</td><td>the same architecture alone</td><td class="num">187</td><td class="num">174</td><td class="num">4.04</td></tr>
 </tbody></table></div>
-
-<h3>Workflow elements</h3>
-<div class="table-wrap"><table>
-<thead><tr><th scope="col">Element</th><th scope="col">Classes</th><th scope="col">Label</th></tr></thead>
-<tbody>
-<tr><td>e1</td><td>InputData, PersonalData, Static2DImage</td><td>student photos</td></tr>
-<tr><td>e2</td><td>Model, GenerativeModel</td><td>image generation model (unspecified)</td></tr>
-<tr><td>e3</td><td>ContentGeneration</td><td>deepfake image generation</td></tr>
-<tr><td>e4</td><td>Output, PersonalData, Static2DImage</td><td>deepfake nude images</td></tr>
-<tr><td>e5</td><td>Agent</td><td>deepfake creators</td></tr>
-</tbody></table></div>
-
-<h3>Assignment found by the shape</h3>
-<div class="table-wrap"><table>
-<thead><tr><th scope="col">Pattern element</th><th scope="col">Workflow element</th></tr></thead>
-<tbody>
-<tr><td>p1 (Agent)</td><td>e5 deepfake creators</td></tr>
-<tr><td>p2 (PersonalData)</td><td>e4 deepfake nude images</td></tr>
-<tr><td>p3 (PersonalData)</td><td>e1 student photos</td></tr>
-<tr><td>p4 (ContentGeneration)</td><td>e3 deepfake image generation</td></tr>
-<tr><td>p5 (GenerativeModel)</td><td>e2 image generation model (unspecified)</td></tr>
-</tbody></table></div>
-
-<h3>Flows</h3>
-<div class="table-wrap"><table>
-<thead><tr><th scope="col">Pattern flow</th><th scope="col">Workflow flow</th></tr></thead>
-<tbody>
-<tr><td>p1 participatedIn p4</td><td>e5 participatedIn e3</td></tr>
-<tr><td>p4 uses p3</td><td>e3 uses e1</td></tr>
-<tr><td>p4 uses p5</td><td>e3 uses e2</td></tr>
-<tr><td>p4 produces p2</td><td>e3 produces e4</td></tr>
-</tbody></table></div>
-
-<h3>Risk location and statistics</h3>
-<p>The pattern states that the risk manifests at p2, so in the workflow at e4, &ldquo;deepfake nude images&rdquo;. The finding of incident 1014 names the same element.</p>
-<div class="table-wrap"><table>
-<thead><tr><th scope="col">Risk pattern</th><th scope="col">Application context</th><th scope="col" class="num">s</th><th scope="col" class="num">k</th><th scope="col" class="num">lift</th></tr></thead>
-<tbody>
-<tr><td>CO-265</td><td>the seven values above</td><td class="num">8</td><td class="num">8</td><td class="num">4.34</td></tr>
-<tr><td>AR-028</td><td>none (the same architecture alone)</td><td class="num">187</td><td class="num">174</td><td class="num">4.04</td></tr>
-</tbody></table></div>
-<p><code>s</code> is the number of records whose system contains the pattern, <code>k</code> the number of these that report nonconsensual use, and the lift is (<code>k</code>/<code>s</code>) divided by 576/2,501, the share of all records that report the risk. The 8 records of CO-265 are AIID incidents 797, 812, 943, 945, 1014, 1266, 1342 and 1352.</p>
+<p><code>s</code> records contain the pattern and <code>k</code> of them report nonconsensual use. Lift is <code>k</code>/<code>s</code> divided by 576/2,501, the share of all records that report the risk. The 8 records of CO-265 are AIID incidents 797, 812, 943, 945, 1014, 1266, 1342 and 1352.</p>
+</div>
 </section>
 
-<section id="uc1-query">
-<h2><span class="secno">A3</span>CQ1: candidate risks</h2>
-<p>The queries read the validation report of the chatbot description together with AIRISP-KG and the pattern shapes. The description of the chatbot belongs to the use case partner and is not published, so the output below cannot be reproduced from the archive alone; any other system description and its report can be used instead.</p>
+<section id="uc1-query" class="frame split">
+<div class="side">
+<h2><span>A3</span>CQ1: candidate risks</h2>
+<p>The queries read the validation report of the chatbot description together with AIRISP-KG and the pattern shapes. That description belongs to the use case partner and is not published, so the archive alone does not reproduce this output. The queries run on any other system description and its report.</p>
+<p>A risk is specific when a matched pattern has a lift of at least 3 and at least 3 records that report the risk. The 23 rows of the second query cover the 12 risks of Figure 3 of the paper.</p>
+</div>
+<div>
 <!--listing:cq1-matched-->
 <!--result:cq1-matched-->
 <!--listing:cq1-candidates-->
 <!--result:cq1-candidates-->
-<p>A risk is specific when at least one matched pattern has a lift of at least 3 and at least 3 records that report the risk. The 23 rows cover the 12 risks of Figure 3 of the paper.</p>
+</div>
 </section>
 
-<section id="uc2-query">
-<h2><span class="secno">A4</span>CQ2: evidence of a candidate risk</h2>
-<p>For each specific candidate risk, the matched pattern with the highest lift and the records behind it: AIID incidents and AVID assessments, and the years of the records.</p>
+<section id="uc2-query" class="frame split">
+<div class="side">
+<h2><span>A4</span>CQ2: evidence of a candidate risk</h2>
+<p>One row per specific risk, for its matched pattern with the highest lift. Table 3 of the paper.</p>
+</div>
+<div>
 <!--listing:cq2-->
 <!--result:cq2-->
+</div>
 </section>
 
-<section id="uc-3">
-<h2><span class="secno">A5</span>CQ3: risks across application contexts</h2>
-<p>The query adds one domain at a time to the application context of the chatbot and returns the specific risks of the patterns that then match. A combined pattern also needs an architecture that the workflow matches.</p>
+<section id="uc-3" class="frame split">
+<div class="side">
+<h2><span>A5</span>CQ3: risks across application contexts</h2>
+<p>The query adds one of the 21 domains at a time to the context of the chatbot. Table 4 of the paper keeps only the risks that the chatbot does not have yet, with the highest lift per risk.</p>
+</div>
+<div>
 <!--listing:cq3-->
 <!--result:cq3-->
+</div>
 </section>
 
-<section id="prompts">
-<h2><span class="secno">A6</span>Prompts of the language models</h2>
-<p>The prompts of the run of 17 December 2026, as used. The description prompt is a template: the element classes, context values, stakeholders and the risk shortlist of each record are filled in from the AIRKG vocabulary of that run (<code>profile_kg/llm_profile/airkg_snapshot/</code>), and the answer must follow <code>profile_kg/llm_profile/schema/profile.schema.json</code>. Its prompt hash, which the cache records with every answer, is <code>33d83d9445b3…</code> (computed over <code>extract_profile.md</code> and <code>abstract_motif.md</code>). The other two prompts are shown with their user template and answer schema, from the integration script (<code>integrate_runs.py</code>) and the agent classification (<code>classify_agents.py</code>). All three files are identical to the commit of the run (tag <code>paper-extraction-2026-12-17</code>).</p>
+<section id="prompts" class="frame split">
+<div class="side">
+<h2><span>A6</span>Prompts of the language models</h2>
+<p>Names in braces are filled in per record. The description prompt takes its classes and values from the <a href="https://github.com/mhdikhsan/AI-RKG/tree/main/profile_kg/llm_profile/airkg_snapshot">AIRKG vocabulary</a>, the predecessor of AIRISP, and its answers follow a <a href="https://github.com/mhdikhsan/AI-RKG/blob/main/profile_kg/llm_profile/schema/profile.schema.json">JSON schema</a>.</p>
+</div>
+<div>
 <!--listing:prompt-profile-->
 <!--listing:prompt-judge-->
 <!--listing:prompt-agents-->
+</div>
 </section>
 
-<section id="content">
-<h2><span class="secno">A7</span>Content of AIRISP-KG</h2>
-<p>AIRISP-KG has 471,027 triples: 2,497 cases (1,831 AIID incidents and 666 AVID assessments) with their systems, workflows and 6,443 risk findings, the risk patterns, and AIRISP. The patterns cite 2,490 records as evidence.</p>
+<section id="content" class="frame">
+<div class="split">
+<h2><span>A7</span>Content of AIRISP-KG</h2>
+<p class="lead">471,027 triples: AIRISP, the risk patterns, and 2,497 cases (1,831 AIID incidents, 666 AVID assessments) with their systems, workflows and 6,443 risk findings. The patterns cite 2,490 records as evidence.</p>
+</div>
 
-<h3>Risk entries with a risk pattern</h3>
-<div class="table-wrap"><table>
-<thead><tr><th scope="col">Catalog</th><th scope="col" class="num">Risk entries</th><th scope="col" class="num">With a risk pattern</th><th scope="col" class="num">With a specific risk pattern</th></tr></thead>
+<div class="split pair">
+<h3>Risk entries per catalog</h3>
+<div class="scroll"><table class="catalogs">
+<thead><tr><th scope="col">Catalog</th><th scope="col" class="num"><i class="all"></i>All</th><th scope="col" class="num"><i class="pattern"></i>With a pattern</th><th scope="col" class="num"><i class="specific"></i>With a specific pattern</th><th scope="col" class="bar"><span class="vh">Share</span></th></tr></thead>
 <tbody>
-<tr><td>IBM AI Risk Atlas</td><td class="num">99</td><td class="num">92</td><td class="num">57</td></tr>
-<tr><td>MIT AI Risk Repository</td><td class="num">24</td><td class="num">23</td><td class="num">17</td></tr>
-<tr><td>OWASP Top 10 for LLM Applications 2025</td><td class="num">10</td><td class="num">8</td><td class="num">4</td></tr>
-<tr><th scope="row">Total</th><td class="num">133</td><td class="num">123</td><td class="num">78</td></tr>
+<tr><th scope="row">IBM AI Risk Atlas</th><td class="num">99</td><td class="num">92</td><td class="num">57</td><td class="bar"><i class="all" style="width:100.0%"></i><i class="pattern" style="width:92.9%"></i><i class="specific" style="width:57.6%"></i></td></tr>
+<tr><th scope="row">MIT AI Risk Repository</th><td class="num">24</td><td class="num">23</td><td class="num">17</td><td class="bar"><i class="all" style="width:24.2%"></i><i class="pattern" style="width:23.2%"></i><i class="specific" style="width:17.2%"></i></td></tr>
+<tr><th scope="row">OWASP Top 10 for LLM Applications 2025</th><td class="num">10</td><td class="num">8</td><td class="num">4</td><td class="bar"><i class="all" style="width:10.1%"></i><i class="pattern" style="width:8.1%"></i><i class="specific" style="width:4.0%"></i></td></tr>
+<tr class="sum"><th scope="row">Total</th><td class="num">133</td><td class="num">123</td><td class="num">78</td><td></td></tr>
 </tbody></table></div>
+</div>
 
+<div class="split pair">
+<div>
 <h3>Risk patterns by kind</h3>
-<div class="table-wrap"><table>
-<thead><tr><th scope="col">Kind</th><th scope="col" class="num">Patterns</th><th scope="col" class="num">Pattern–risk pairs</th><th scope="col" class="num">Specific patterns</th><th scope="col" class="num">Specific pairs</th></tr></thead>
+<p>A pair of pattern and risk is specific when its lift is at least 3 and at least 3 records report the risk. A pattern is specific when one of its pairs is.</p>
+</div>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Kind</th><th scope="col" class="num">Patterns</th><th scope="col" class="num">Specific</th><th scope="col" class="num">Pairs with a risk</th><th scope="col" class="num">Specific</th></tr></thead>
 <tbody>
-<tr><td>Architectural (AR)</td><td class="num">540</td><td class="num">2,513</td><td class="num">215</td><td class="num">535</td></tr>
-<tr><td>Application context (AP)</td><td class="num">1,421</td><td class="num">4,421</td><td class="num">437</td><td class="num">922</td></tr>
-<tr><td>Combined (CO)</td><td class="num">1,837</td><td class="num">5,130</td><td class="num">442</td><td class="num">870</td></tr>
-<tr><th scope="row">Total</th><td class="num">3,798</td><td class="num">12,064</td><td class="num">1,094</td><td class="num">2,327</td></tr>
+<tr><td>Architectural (AR)</td><td class="num">540</td><td class="num">215</td><td class="num">2,513</td><td class="num">535</td></tr>
+<tr><td>Application context (AP)</td><td class="num">1,421</td><td class="num">437</td><td class="num">4,421</td><td class="num">922</td></tr>
+<tr><td>Combined (CO)</td><td class="num">1,837</td><td class="num">442</td><td class="num">5,130</td><td class="num">870</td></tr>
+<tr class="sum"><th scope="row">Total</th><td class="num">3,798</td><td class="num">1,094</td><td class="num">12,064</td><td class="num">2,327</td></tr>
 </tbody></table></div>
-<p>A pattern–risk pair is specific when its lift is at least 3 and at least 3 records report the risk; a pattern is specific when at least one of its pairs is.</p>
+</div>
 
-<h3>Required application context</h3>
-<div class="table-wrap"><table>
-<thead><tr><th scope="col">Context class</th><th scope="col" class="num">Patterns that require a value</th></tr></thead>
+<div class="split pair">
+<div>
+<h3>Patterns that require a context value</h3>
+<p>3,258 of the 3,798 patterns require at least one. A pattern counts once for every class it requires.</p>
+</div>
+<div class="scroll"><table>
+<caption class="vh">Patterns per context class; the full bar width is all 3,798 patterns</caption>
 <tbody>
-<tr><td>Lifecycle stage</td><td class="num">2,834</td></tr>
-<tr><td>Stakeholder</td><td class="num">2,667</td></tr>
-<tr><td>Capability</td><td class="num">2,659</td></tr>
-<tr><td>Task</td><td class="num">2,552</td></tr>
-<tr><td>Domain</td><td class="num">2,445</td></tr>
-<tr><td>Deployment environment</td><td class="num">2,202</td></tr>
-<tr><td>Autonomy level</td><td class="num">777</td></tr>
-<tr><td>Regulatory context</td><td class="num">24</td></tr>
+<tr><th scope="row">Lifecycle stage</th><td class="num">2,834</td><td class="bar"><i class="pattern" style="width:74.6%"></i></td></tr>
+<tr><th scope="row">Stakeholder</th><td class="num">2,667</td><td class="bar"><i class="pattern" style="width:70.2%"></i></td></tr>
+<tr><th scope="row">Capability</th><td class="num">2,659</td><td class="bar"><i class="pattern" style="width:70.0%"></i></td></tr>
+<tr><th scope="row">Task</th><td class="num">2,552</td><td class="bar"><i class="pattern" style="width:67.2%"></i></td></tr>
+<tr><th scope="row">Domain</th><td class="num">2,445</td><td class="bar"><i class="pattern" style="width:64.4%"></i></td></tr>
+<tr><th scope="row">Deployment environment</th><td class="num">2,202</td><td class="bar"><i class="pattern" style="width:58.0%"></i></td></tr>
+<tr><th scope="row">Autonomy level</th><td class="num">777</td><td class="bar"><i class="pattern" style="width:20.5%"></i></td></tr>
+<tr><th scope="row">Regulatory context</th><td class="num">24</td><td class="bar"><i class="pattern" style="width:0.6%"></i></td></tr>
 </tbody></table></div>
-<p>3,258 patterns (AP and CO) require at least one application context value; a pattern that requires values of several classes is counted for each.</p>
+</div>
 
-<h3>Risk entries with the most evidence records</h3>
-<div class="table-wrap"><table>
-<thead><tr><th scope="col">Risk entry</th><th scope="col">Catalog</th><th scope="col" class="num">Evidence records</th><th scope="col" class="num">Pattern–risk pairs</th><th scope="col" class="num">Specific pairs</th></tr></thead>
+<div class="split pair">
+<h3>Risk entries with the most evidence</h3>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Risk entry</th><th scope="col">Catalog</th><th scope="col" class="num">Records</th><th scope="col" class="num">Patterns</th><th scope="col" class="num">Specific</th></tr></thead>
 <tbody>
 <tr><td>Nonconsensual use</td><td>IBM</td><td class="num">576</td><td class="num">964</td><td class="num">411</td></tr>
 <tr><td>Fraud, scams, and targeted manipulation</td><td>MIT</td><td class="num">501</td><td class="num">943</td><td class="num">279</td></tr>
@@ -347,17 +377,15 @@ footer p { margin: 0.35rem 0; overflow-wrap: anywhere; }
 <tr><td>Lack of capability or robustness</td><td>MIT</td><td class="num">330</td><td class="num">722</td><td class="num">110</td></tr>
 <tr><td>False or misleading information</td><td>MIT</td><td class="num">294</td><td class="num">598</td><td class="num">106</td></tr>
 </tbody></table></div>
+</div>
 </section>
 
 </main>
 
-<footer>
-<p>Release of AIRISP-KG: 18 December 2026.</p>
-<p>The listings and the query output are copied by script from their source files at commit <code>{{commit}}</code> of the repository. Page built on {{built}}.</p>
-<p>This page sets no cookies, uses no tracking, and loads no external fonts or scripts.</p>
+<footer class="frame split">
+<p>Listings and query output are copied by script from commit <a href="https://github.com/mhdikhsan/AI-RKG/tree/{{commit}}"><code>{{commit_short}}</code></a>.</p>
+<p>Ontology and knowledge graph: <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Code: MIT. Imported risk entries keep the license of their catalog. Type: D-DIN and IBM Plex Mono, SIL Open Font License. This page sets no cookies and loads nothing from other servers.</p>
 </footer>
-
-</div>
 
 <script>
 document.querySelectorAll("button.copy").forEach(function (button) {
@@ -383,6 +411,17 @@ document.querySelectorAll("button.copy").forEach(function (button) {
     }
   });
 });
+var links = document.querySelectorAll("nav a");
+var spy = new IntersectionObserver(function (entries) {
+  entries.forEach(function (entry) {
+    if (!entry.isIntersecting) return;
+    links.forEach(function (a) {
+      if (a.hash === "#" + entry.target.id) a.setAttribute("aria-current", "true");
+      else a.removeAttribute("aria-current");
+    });
+  });
+}, { rootMargin: "-30% 0px -69% 0px" });
+document.querySelectorAll("main > section").forEach(function (s) { spy.observe(s); });
 var closed = [];
 window.addEventListener("beforeprint", function () {
   closed = Array.from(document.querySelectorAll("details:not([open])"));

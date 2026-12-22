@@ -1,6 +1,5 @@
 {
   "commit": "ec7bfffc753211ee9cac6acae973c18d380ffe06",
-  "built": "2026-12-22",
   "listings": [
     {
       "id": "shape",
@@ -13,6 +12,7 @@
       "text_sha256": "6d68341533eea7749d3646822801655116e48a2e5022df4af14b9b2ffcddc56c",
       "crlf_in_file": true,
       "rev": null,
+      "commit": null,
       "tracked": true
     },
     {
@@ -26,6 +26,7 @@
       "text_sha256": "5feda1c235ee02238fd96848f9c8dd88333604de57a5b0b47c6b9ab243e36b10",
       "crlf_in_file": false,
       "rev": null,
+      "commit": null,
       "tracked": true
     },
     {
@@ -39,6 +40,7 @@
       "text_sha256": "9a7007f03d2df8212edeeaf1c16cba0594888c9035e9e3e23ae5adb4167dc14c",
       "crlf_in_file": false,
       "rev": null,
+      "commit": null,
       "tracked": true
     },
     {
@@ -52,6 +54,7 @@
       "text_sha256": "99aeb7baf47cc9792fc13c405e1ee4984da605c28c1c9cac96848ee143e3455c",
       "crlf_in_file": false,
       "rev": null,
+      "commit": null,
       "tracked": true
     },
     {
@@ -65,6 +68,7 @@
       "text_sha256": "2390d71bb9e6ce234f588f248fb47d1dea457f1438353ad365f378f893f6ce94",
       "crlf_in_file": false,
       "rev": null,
+      "commit": null,
       "tracked": true
     },
     {
@@ -78,6 +82,7 @@
       "text_sha256": "19d51519e6288d50c2aad4a70337f7d789f53d2913f21ab64a331ee4dd639c7b",
       "crlf_in_file": false,
       "rev": "paper-extraction-2026-12-17",
+      "commit": "d1dbf58052ae83e7c05ff96df09d36c0e8985c35",
       "tracked": true
     },
     {
@@ -91,6 +96,7 @@
       "text_sha256": "5496c2c0e48d98028de926d297c611744dcdeac7f0895cdccf67dd131e5e7523",
       "crlf_in_file": false,
       "rev": "paper-extraction-2026-12-17",
+      "commit": "d1dbf58052ae83e7c05ff96df09d36c0e8985c35",
       "tracked": true
     },
     {
@@ -104,6 +110,7 @@
       "text_sha256": "b522ac260e4324e5dad30e5a5b4283397ab8794b86618d35dec3637763f9122f",
       "crlf_in_file": false,
       "rev": "paper-extraction-2026-12-17",
+      "commit": "d1dbf58052ae83e7c05ff96df09d36c0e8985c35",
       "tracked": true
     }
   ],

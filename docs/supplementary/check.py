@@ -1,6 +1,7 @@
 import hashlib
 import json
 import re
+import subprocess
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
@@ -42,8 +43,14 @@ class Page(HTMLParser):
             self.texts[self.code] += data
 
 
+def read_source(item):
+    if item["rev"]:
+        return subprocess.run(["git", "-C", str(ROOT), "show", f'{item["rev"]}:{item["source"]}'], capture_output=True, check=True).stdout
+    return (ROOT / item["source"]).read_bytes()
+
+
 def source_text(item):
-    lines = (ROOT / item["source"]).read_bytes().decode("utf-8").replace("\r\n", "\n").split("\n")
+    lines = read_source(item).decode("utf-8").replace("\r\n", "\n").split("\n")
     return "\n".join(lines[item["first_line"] - 1:item["last_line"]]) + "\n"
 
 
@@ -58,7 +65,7 @@ def main():
     for item in manifest["listings"]:
         on_page = page.texts.get("code-" + item["id"])
         source = source_text(item)
-        file_hash = hashlib.sha256((ROOT / item["source"]).read_bytes()).hexdigest()
+        file_hash = hashlib.sha256(read_source(item)).hexdigest()
         equal = on_page == source and file_hash == item["file_sha256"]
         ok &= equal
         old = sorted(set(OLD_NAMES.findall(source)))
@@ -83,9 +90,10 @@ def main():
         print(f'  {item["id"]}: on the page {present}; source unchanged {equal}; in git {item["tracked"]}')
         ok &= equal and present
 
-    print("EXTERNAL RESOURCES", page.external or "none",
-          "| @import or url():", bool(re.search(r"@import|url\(", html_text)))
-    ok &= not page.external
+    files = re.findall(r'url\("?([^")#][^")]*)"?\)', html_text)
+    missing = [f for f in files if not (HERE / f).is_file()]
+    print("EXTERNAL RESOURCES", page.external or "none", "| local files", len(files), "missing", missing or "none")
+    ok &= not page.external and not missing
     print("PLACEHOLDERS")
     for name in page.placeholders:
         print("  " + name)
