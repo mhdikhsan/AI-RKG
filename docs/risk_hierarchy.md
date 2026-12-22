@@ -1,6 +1,6 @@
 # Risk hierarchy from the catalogue crosswalks
 
-The 133 catalogue risks of AIRiMO-KG arranged by the crosswalks between the catalogues.
+The 133 catalogue risks of AIRISP-KG arranged by the crosswalks between the catalogues.
 
 ## Source
 

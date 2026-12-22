@@ -10,7 +10,7 @@ Would giving the LLM the full text of the incident's reports (the news articles 
 
 ## How the summary-only setup infers architecture today
 
-- **Input:** `incident_block()` (`profile_kg/llm_profile/stages.py:89`): title, description, date, deployer, developer, harmed parties, GMF goal/technology/failure, CSET sector/autonomy/task/data inputs, AVID fields. Empty fields are left out.
+- **Input:** `incident_block()` (`profile_kg/llm_profile/stages.py`): title, description, date, deployer, developer, harmed parties, GMF goal/technology/failure, CSET sector/autonomy/task/data inputs, AVID fields. Empty fields are left out.
 - **Constraints:** fixed ontology (only allowed classes), boxology rule (every Process uses and produces, every Data/Model touches a Process, every Agent participates), exactly one Task, evidence quote of at most 200 characters per item, "the most specific class the text supports", "a smaller description that is right is better than a complete one that guesses".
 - **Coverage of the extra labels** (staged AIID incidents): 1834 incidents; 1497 with MIT labels, 326 with GMF, 214 with CSET.
 
