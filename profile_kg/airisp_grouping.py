@@ -1,7 +1,7 @@
 """Prepare AIRISP-typed profiles for whole-system grouping (docs/grouping_redesign.md, section 9a).
 
 The grouping code (extractor/llm_motif/llm_motif/whole_system.py) is unchanged; this module gives it
-- the AIRISP vocabulary (snapshot plus local patches, profile_kg/vocab_airisp.py);
+- the AIRISP vocabulary (ontology/new_design/, profile_kg/vocab_airisp.py);
 - the AIRISP marker settings: the personal-data chain PersonalData > SensitivePersonalData >
   SpecialCategoryPersonalData (most specific marker only, with subsumption in containment);
 - the derived markers, added to each element's extra classes:

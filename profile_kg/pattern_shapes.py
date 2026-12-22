@@ -80,10 +80,10 @@ def check(shape_file: Path, stats: dict, case: str) -> None:
     import time
     import pyshacl
     from rdflib import Graph, Namespace
-    O = ROOT / "profile_kg/ontology"
+    from airisp_files import ONTOLOGY
     onto = Graph()
-    for f in ("airisp/airisp.ttl", "airisp/contexts.ttl", "airisp_patches.ttl", "airisp_extension.ttl"):
-        onto.parse(O / f)
+    for f in ONTOLOGY:
+        onto.parse(f)
     shapes = Graph().parse(shape_file)
     SH = Namespace("http://www.w3.org/ns/shacl#")
     query = str(next(shapes.objects(None, SH.select)))

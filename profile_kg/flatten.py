@@ -1,7 +1,7 @@
 """Flatten AIRISP-typed profiles into CSV tables for the RML mapping (mappings/profiles.rml.ttl).
 
-Deterministic, no model calls. Each profile becomes a case (AIID: AIIncident, findings materialised;
-AVID: AISystemAssessment, findings demonstrated) that concerns one AISystem, with one AIWorkflow and one
+Deterministic, no model calls. Each profile becomes a case (AIID: AIIncident;
+AVID: AISystemAssessment) that concerns one AISystem, with one AIWorkflow and one
 ArchitecturalContext. Element types are the AIRISP class plus the derived classes the grouping uses
 (airisp_grouping.prepare: inference kind, GenerativeModel, PretrainedModel, ConfidentialData,
 ToolInvocation, Retrieval) and AIAgent from agent_kinds.csv. Contexts go to the system or the workflow by
@@ -35,7 +35,7 @@ BEAM = "http://w3id.org/beam/core#"
 ACTIVITY = {"profile": BASE + "activity/profile-integration-20261217",
             "retype": BASE + "activity/retype-airisp-20261217"}
 INFER_KINDS = {"Infer", *ag.INFER_KINDS}
-CASE = {"aiid": ("AIIncident", "materialised"), "avid": ("AISystemAssessment", "demonstrated")}
+CASE = {"aiid": "AIIncident", "avid": "AISystemAssessment"}
 TABLES = {
     "cases": ["case", "class", "identifier", "name", "date", "source", "license", "system", "tier"],
     "systems": ["system", "workflow", "architecture"],
@@ -45,7 +45,7 @@ TABLES = {
     "element_types": ["element", "class"],
     "flows": ["source_element", "property", "target_element"],
     "performs": ["element", "task"],
-    "findings": ["finding", "case", "risk", "status", "confidence", "manifests_at"],
+    "findings": ["finding", "case", "risk", "confidence", "manifests_at"],
     "finding_stakeholders": ["finding", "stakeholder"],
     "activities": ["activity", "label"],
     "case_activities": ["case", "activity"],
@@ -87,7 +87,7 @@ def main() -> None:
         a, rec = p["answer"], incidents[iid]
         case, sys_, wf = f"{BASE}case/{iid}", f"{BASE}system/{iid}", f"{BASE}system/{iid}/workflow"
         arch = f"{BASE}system/{iid}/architecture"
-        cls, status = CASE[raw["source"]]
+        cls = CASE[raw["source"]]
         url = raw.get("url") or rec.get("url") or ""
         rows["cases"].append({"case": case, "class": A + cls, "identifier": iid, "name": raw.get("title") or rec["title"],
                               "date": rec.get("date", ""), "license": rec.get("license", ""), "system": sys_,
@@ -140,7 +140,7 @@ def main() -> None:
         fp = a.get("failure_point") if a.get("failure_point") in ids else ""
         for r in a.get("risks") or []:
             fid = f"{case}/finding/{r['risk_id']}"
-            rows["findings"].append({"finding": fid, "case": case, "risk": risk_iri[r["risk_id"]], "status": A + status,
+            rows["findings"].append({"finding": fid, "case": case, "risk": risk_iri[r["risk_id"]],
                                      "confidence": r.get("confidence", ""), "manifests_at": el + fp if fp else ""})
             rows["finding_stakeholders"] += [{"finding": fid, "stakeholder": A + s} for s in stakeholders]
 

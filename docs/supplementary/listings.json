@@ -1,12 +1,12 @@
 {
-  "commit": "173ffd78683d61bec469d4d88ba7bd73a057b84a",
-  "built": "2026-12-17",
+  "commit": "ec7bfffc753211ee9cac6acae973c18d380ffe06",
+  "built": "2026-12-22",
   "listings": [
     {
       "id": "shape",
       "source": "ontology/new_design/shapes.ttl",
-      "file_sha256": "1923af52193c2cff9c098c3cf7cf8ebfcb6443ebca0bc208dc1d9abe841375a8",
-      "file_lines": 206,
+      "file_sha256": "cb6f6ac428eff83cbf6d2721b149b450cd07f45c2d33118b1c2e1bd11a24d144",
+      "file_lines": 230,
       "first_line": 102,
       "last_line": 198,
       "lines": 97,
@@ -15,104 +15,78 @@
       "tracked": true
     },
     {
-      "id": "uc3",
-      "source": "doc_local/paper_analysis/queries/usecases/uc3_patterns_missing_context.rq",
-      "file_sha256": "6cf558507610beac2eb2fd5370d0fd7afbc1b4b6d0e6f2bb1b46e61bd231e770",
-      "file_lines": 36,
+      "id": "cq1-matched",
+      "source": "queries/paper/cq1_matched_patterns.rq",
+      "file_sha256": "5feda1c235ee02238fd96848f9c8dd88333604de57a5b0b47c6b9ab243e36b10",
+      "file_lines": 15,
       "first_line": 1,
-      "last_line": 36,
-      "lines": 36,
-      "text_sha256": "1f80390d2b47ca180390788caa9c7c49aefb615f5dba744bf22d508cc499a209",
-      "crlf_in_file": true,
-      "tracked": false
-    },
-    {
-      "id": "prompt-extraction",
-      "source": "extractor/llm_motif/prompts/extract_workflow.md",
-      "file_sha256": "ee048d026f7d6cd45e65c4d8d288825b9abaeaa7ae4fe3941a7ff895aebbaebc",
-      "file_lines": 88,
-      "first_line": 1,
-      "last_line": 88,
-      "lines": 88,
-      "text_sha256": "db7143e10156f57d6a243da2a7af664e6a38acc754c59cbf77ea191c9b213445",
-      "crlf_in_file": true,
-      "tracked": true
-    },
-    {
-      "id": "prompt-judge",
-      "source": "extractor/llm_motif/prompts/judge_workflow.md",
-      "file_sha256": "f6efdd02933ee05ac2a777ec8f649a060108f80f05d7ec4ff9f4729e06b8b731",
-      "file_lines": 48,
-      "first_line": 1,
-      "last_line": 48,
-      "lines": 48,
-      "text_sha256": "f6efdd02933ee05ac2a777ec8f649a060108f80f05d7ec4ff9f4729e06b8b731",
+      "last_line": 15,
+      "lines": 15,
+      "text_sha256": "5feda1c235ee02238fd96848f9c8dd88333604de57a5b0b47c6b9ab243e36b10",
       "crlf_in_file": false,
       "tracked": true
     },
     {
-      "id": "prompt-abstraction",
-      "source": "extractor/llm_motif/prompts/abstract_pattern.md",
-      "file_sha256": "6f72726ea11d5a0f86157a28ac3a1f8c502747c2ae0973c9b56c6d5bc0eed91e",
-      "file_lines": 73,
+      "id": "cq1-candidates",
+      "source": "queries/paper/cq1_candidate_risks.rq",
+      "file_sha256": "9a7007f03d2df8212edeeaf1c16cba0594888c9035e9e3e23ae5adb4167dc14c",
+      "file_lines": 25,
       "first_line": 1,
-      "last_line": 73,
-      "lines": 73,
-      "text_sha256": "6f72726ea11d5a0f86157a28ac3a1f8c502747c2ae0973c9b56c6d5bc0eed91e",
+      "last_line": 25,
+      "lines": 25,
+      "text_sha256": "9a7007f03d2df8212edeeaf1c16cba0594888c9035e9e3e23ae5adb4167dc14c",
       "crlf_in_file": false,
       "tracked": true
     },
     {
-      "id": "uc1",
-      "source": "doc_local/paper_analysis/queries/usecases/uc1_detected_patterns.rq",
-      "file_sha256": "d4ba7ecdbc2e8879fad04736837415e160809b43a456b8e1a58ff3d437f6fb2a",
-      "file_lines": 20,
+      "id": "cq2",
+      "source": "queries/paper/cq2_evidence.rq",
+      "file_sha256": "99aeb7baf47cc9792fc13c405e1ee4984da605c28c1c9cac96848ee143e3455c",
+      "file_lines": 37,
       "first_line": 1,
-      "last_line": 20,
-      "lines": 20,
-      "text_sha256": "48761bd8d6777960c1a5547f3da071148b483af9be5cc0c1f23e3060b8569829",
-      "crlf_in_file": true,
-      "tracked": false
+      "last_line": 37,
+      "lines": 37,
+      "text_sha256": "99aeb7baf47cc9792fc13c405e1ee4984da605c28c1c9cac96848ee143e3455c",
+      "crlf_in_file": false,
+      "tracked": true
     },
     {
-      "id": "uc2-knowledge",
-      "source": "doc_local/paper_analysis/queries/usecases/uc2_risk_knowledge.rq",
-      "file_sha256": "2f5e3014a6721e535d47f7d20b944c4b9b76a607faeffc71d7e28353bb462ccf",
-      "file_lines": 18,
+      "id": "cq3",
+      "source": "queries/paper/cq3_add_domain.rq",
+      "file_sha256": "2390d71bb9e6ce234f588f248fb47d1dea457f1438353ad365f378f893f6ce94",
+      "file_lines": 40,
       "first_line": 1,
-      "last_line": 18,
-      "lines": 18,
-      "text_sha256": "2f5e3014a6721e535d47f7d20b944c4b9b76a607faeffc71d7e28353bb462ccf",
+      "last_line": 40,
+      "lines": 40,
+      "text_sha256": "2390d71bb9e6ce234f588f248fb47d1dea457f1438353ad365f378f893f6ce94",
       "crlf_in_file": false,
-      "tracked": false
-    },
-    {
-      "id": "uc2-evidence",
-      "source": "doc_local/paper_analysis/queries/usecases/uc2_closest_evidence.rq",
-      "file_sha256": "a3d9abb9e3b8ba30e0117c1c5b60ce62b530b7e8687a8370c3f32fed5583e26e",
-      "file_lines": 16,
-      "first_line": 1,
-      "last_line": 16,
-      "lines": 16,
-      "text_sha256": "a3d9abb9e3b8ba30e0117c1c5b60ce62b530b7e8687a8370c3f32fed5583e26e",
-      "crlf_in_file": false,
-      "tracked": false
+      "tracked": true
     }
   ],
-  "figures": [
+  "results": [
     {
-      "id": "kg-summary",
-      "source": "doc_local/paper_analysis/output/kg_summary_layout_B.png",
-      "target": "kg_summary.png",
-      "sha256": "ae4c90c5168c55a661a50a73baf36d1966d6039244215b3239a4dcc18b8c036e",
-      "tracked": false
+      "id": "cq1-matched",
+      "source": "queries/paper/results/cq1_matched_patterns.csv",
+      "sha256": "03bb00ba16ad724a48ce4268447b636feeaa7b0dd2d98a3aec4f1b1a63512161",
+      "tracked": true
     },
     {
-      "id": "detection-example",
-      "source": "doc_local/Appendix/detection_example.png",
-      "target": "detection_example.png",
-      "sha256": "f127a3b18bf0940d3b3836619da237439be5ad2596525d92dc78b57a9cbf86ad",
-      "tracked": false
+      "id": "cq1-candidates",
+      "source": "queries/paper/results/cq1_candidate_risks.csv",
+      "sha256": "e6da99179bf07ea7ca6c4a3b122f37c9ea05dbb713b9b4fe166be121cce0ffc5",
+      "tracked": true
+    },
+    {
+      "id": "cq2",
+      "source": "queries/paper/results/cq2_evidence.csv",
+      "sha256": "292053470723578efb14ef09a959b882fd1742091104bc7ceae1829d617f51c7",
+      "tracked": true
+    },
+    {
+      "id": "cq3",
+      "source": "queries/paper/results/cq3_add_domain.csv",
+      "sha256": "9e20a5653bf287798c2f0bf489d4bdd5f111345012762bfe18e23ac28dc98e77",
+      "tracked": true
     }
   ]
 }

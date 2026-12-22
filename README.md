@@ -19,7 +19,7 @@ Open <http://localhost:8000>. The graph itself is `build/airisp-core-kg.ttl`.
 
 | Path | Content |
 | --- | --- |
-| `ontology/new_design/` | ontology (`airisp.ttl`), context values (`contexts.ttl`), SHACL shapes (`shapes.ttl`), examples |
+| `ontology/new_design/` | ontology (`airisp.ttl`), context values (`contexts.ttl`), SHACL shapes (`shapes.ttl`), alignment to BEAM (`airisp-beam-alignment.ttl`), examples (`example.ttl`; cases, findings and a pattern: `example-cases.ttl`) |
 | `build/` | the knowledge graph and the reports |
 | `queries/` | example questions as SPARQL |
 | `scripts/` | the pipeline: fetch, stage, map, merge, validate, coverage, report, site |

@@ -7,13 +7,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-ANCHORS = ["shape", "uc2-query", "uc3-query", "prompts", "detection-example", "uc1-query", "content", "parameters",
-           "test-split", "judge-audit"]
-PROMPTS = ROOT / "extractor/llm_motif/prompts"
-JOINT = {
-    "hash-extraction": ["extract_workflow.md", "abstract_pattern.md"],
-    "hash-judge": ["judge_workflow.md", "judge_pattern.md"],
-}
+ANCHORS = ["shape", "detection-example", "uc1-query", "uc2-query", "uc-3", "prompts", "content"]
 OLD_NAMES = re.compile(r"\bak:|airism|airkg", re.I)
 
 
@@ -70,8 +64,7 @@ def main():
         old = sorted(set(OLD_NAMES.findall(source)))
         print(f'  {item["id"]}: equal to source {equal}; {item["lines"]} lines; copy button {"code-" + item["id"] in page.copy}; '
               f'old names {old or "none"}; in git {item["tracked"]}')
-        if not item["id"].startswith("prompt-"):
-            ok &= not old
+        ok &= not old
     ok &= len(page.texts) == len(manifest["listings"])
 
     print("ANCHORS")
@@ -83,14 +76,12 @@ def main():
     print(f"  links in the page {len(page.links)}, broken {broken}, duplicate ids {duplicates}")
     ok &= not broken and not duplicates
 
-    print("PROMPT HASHES")
-    for element, names in JOINT.items():
-        h = hashlib.sha256()
-        for name in names:
-            h.update(name.encode() + b"\0" + (PROMPTS / name).read_bytes() + b"\0")
-        on_page = re.search(f'id="{element}">([0-9a-f]+)<', html_text).group(1)
-        print(f"  {element}: recomputed equals page {h.hexdigest() == on_page}")
-        ok &= h.hexdigest() == on_page
+    print("RESULT TABLES")
+    for item in manifest["results"]:
+        equal = hashlib.sha256((ROOT / item["source"]).read_bytes()).hexdigest() == item["sha256"]
+        present = f'id="result-{item["id"]}"' in html_text
+        print(f'  {item["id"]}: on the page {present}; source unchanged {equal}; in git {item["tracked"]}')
+        ok &= equal and present
 
     print("EXTERNAL RESOURCES", page.external or "none",
           "| @import or url():", bool(re.search(r"@import|url\(", html_text)))
