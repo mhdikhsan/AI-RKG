@@ -1,4 +1,4 @@
-"""Grouping by whole systems (proposal, docs/grouping_redesign.md).
+"""Grouping by whole systems (profile_kg/docs/kg_construction.md, step 2).
 
 Every profile is lifted as a whole:
 - architecture: the full workflow graph with each element reduced to its BEAM anchor plus markers

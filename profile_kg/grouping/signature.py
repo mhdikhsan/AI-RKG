@@ -1,4 +1,4 @@
-"""Architectural grouping by flow signature (proposal, docs/grouping_redesign.md sections 5 and 6.6).
+"""Architectural grouping by flow signature.
 
 Each profile becomes a *flow signature*: one triple (from, relation, to) per flow, where every element
 is reduced to a BEAM anchor plus the markers it carries, e.g. ``Data[PersonalData]``.

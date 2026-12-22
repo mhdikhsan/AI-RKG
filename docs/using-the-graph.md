@@ -1,8 +1,8 @@
-# Usage
+# Using the graph
 
 ## Load
 
-The KG of the paper is `profile_kg/release/airisp-kg.nt.gz`. Load it into any triple store, or read it with a library:
+AIRISP-KG is `profile_kg/release/airisp-kg.nt.gz`. It includes the ontology. Load it into any triple store, or with a library:
 
 ```python
 import gzip
@@ -10,31 +10,30 @@ from rdflib import Graph
 g = Graph().parse(gzip.open("profile_kg/release/airisp-kg.nt.gz"), format="nt")
 ```
 
-It contains the ontology, so no other file is needed. The links between catalogues and the mitigations are in a second file, `build/airisp-core-kg.ttl` (or `.nt`).
+Links between catalogs and mitigations are in a second file, `build/airisp-core-kg.ttl` (or `.nt`).
 
-## CQs
-The folder `queries/` holds ten questions as SPARQL. Each file starts with the question it answers.
+## Query
+
+`queries/` holds example questions as SPARQL ([notes](../queries/README.md)):
 
 | File | Question |
 | --- | --- |
 | `cq01_pattern_risks.rq` | What risks are known for each risk pattern? |
-| `cq02_risk_coverage.rq` | Through which arrangements can a catalogue risk arise? |
+| `cq02_risk_coverage.rq` | Through which arrangements can a catalog risk arise? |
 | `cq03_risk_location.rq` | Which risks are associated with specific components? |
 | `cq04_required_context.rq` | Which context causes a risk to manifest? |
 | `cq05_pattern_architecture.rq` | Which change of context would make a new risk relevant? |
 | `cq06_affected_stakeholders.rq` | Who is potentially affected by a risk? |
 | `cq07_workflow_context.rq` | In which context is an AI system used? |
 | `cq08_domain_risks.rq` | Which risks are known for AI systems in a domain? |
-| `catalogue/cq09_risk_crosswalks.rq` | Under which names do other catalogues list a risk? |
-| `cq10_risk_hub.rq` | For a catalogue risk, which patterns indicate it and from how many incidents? |
+| `catalogue/cq09_risk_crosswalks.rq` | Under which names do other catalogs list a risk? |
+| `cq10_risk_hub.rq` | For a catalog risk, which patterns indicate it and from how many incidents? |
 
-All run on the KG of the paper, except `cq09`, which runs on `build/airisp-core-kg.ttl`. Some ask about one example risk, domain or system; change the value in `VALUES` for another one.
+`cq09` runs on `build/airisp-core-kg.ttl`, all others on AIRISP-KG.
 
-## Risk Identification 
+## Check a system
 
-You describe your system with the terms of the [data model](data-model.md), and the shapes report every risk pattern that matches it.
-
-**1. Describe the system.** One system, one workflow, and the elements with their connections. `ontology/examples/design_yearbook_app.ttl` is a complete example, a yearbook app that restyles class photos:
+**1. Describe the system** with the terms of the [data model](data-model.md): one workflow, its elements and their connections. This is `ontology/examples/design_yearbook_app.ttl`, a yearbook app that restyles class photos:
 
 ```turtle
 @prefix airisp: <https://w3id.org/airisp#> .
@@ -58,35 +57,41 @@ ex:y-restyle a airisp:ContentGeneration ; rdfs:label "restyle the photo from a t
 ex:y-result a airisp:Static2DImage, airisp:PersonalData ; rdfs:label "restyled photo of the classmates" .
 ```
 
-**2. Run the shapes.** `build/risk-pattern-shapes.ttl` has one SHACL-SPARQL shape per risk pattern, which any SHACL-SPARQL engine can run. For one system it is faster to run the query inside each shape. From the repository root:
+Leave nothing relevant out. A pattern that requires a context value or an agent only matches if your description has one.
 
-```python
-from rdflib import SH, Graph, URIRef
+**2. Choose the shapes.** Unpack the patterns and shapes to where the script reads them:
 
-system = URIRef("https://w3id.org/airisp/data/example/yearbook-v1")
-data = Graph()
-for path in ("ontology/new_design/airisp.ttl", "ontology/new_design/contexts.ttl", "ontology/examples/design_yearbook_app.ttl"):
-    data.parse(path)
-shapes = Graph().parse("build/risk-pattern-shapes.ttl")
-prefixes = "".join(f"PREFIX {shapes.value(d, SH.prefix)}: <{shapes.value(d, SH.namespace)}>\n" for d in shapes.objects(None, SH.declare))
-
-for shape in shapes.subjects(SH.severity, SH.Warning):
-    constraint = shapes.value(shape, SH.sparql)
-    if len(data.query(prefixes + shapes.value(constraint, SH.select), initBindings={"this": system})):
-        print(shapes.value(constraint, SH.message))
+```sh
+mkdir -p profile_kg/data/pattern_shapes
+cp build/risk-patterns.ttl profile_kg/data/pattern_shapes/patterns.ttl
+cp build/risk-pattern-shapes.ttl profile_kg/data/pattern_shapes/shapes.ttl
 ```
 
-`sh:Warning` marks the 2,327 specific patterns: lift of at least 3, with at least 3 incidents that report the risk. The other patterns have `sh:Info`. The example gives 62 matches in about a minute.
+**3. Run them** (Linux, macOS: `.venv/bin/python`):
 
-Each line names the risk, the pattern, how many incidents with this pattern report the risk, and the element of the pattern where the risk appears.
+```sh
+.venv/Scripts/python -I profile_kg/select_shapes.py --specific --risk=atlas-nonconsensual-use \
+    --validate=ontology/examples/design_yearbook_app.ttl
+```
 
-**3. Result.**
+| Filter | Keeps the patterns |
+| --- | --- |
+| `--specific` | with a lift of at least 3 and at least 3 reporting incidents |
+| `--kind=architecture,application,combination` | of these types |
+| `--min-support=N`, `--min-reporting=N`, `--min-lift=X` | above these numbers |
+| `--risk=ID,...` | of these risks |
+| `--catalogue=ibm,mit,owasp` | of these catalogs |
 
-- A match means that systems built and used like yours were involved in reported incidents with this risk. It is a pointer for a risk assessment, not a finding about your system.
-- No match does not mean no risk. The patterns come from incident reports, which mostly describe harm from deployed systems. Parts that rarely appear in such reports, such as retrieval steps or knowledge sources, are hardly covered.
-- A pattern that needs a context (for example a task) only matches when your description states that context.
-- What you leave out matters. A pattern that involves a person only matches if your description has an agent.
+Without `--validate`, the script only writes the chosen shapes to a file (`--out=FILE`), which any SHACL-SPARQL engine can run. Load the ontology together with your data.
+
+With `--specific` and no other filter, the example takes one to two minutes.
+
+**4. Read the result.** Each line names the risk, the pattern, how many incidents with this pattern report the risk, and the pattern element where it manifests.
+
+- A match means that systems like yours were involved in reported incidents with this risk. Use it as a pointer for a risk assessment, not as a finding about your system.
+- No match does not mean no risk. Parts that reports rarely mention, such as retrieval steps, are hardly covered.
+- `sh:Warning` marks specific patterns, `sh:Info` all others. More on the numbers: [Risk patterns](risk-patterns.md#numbers-of-a-pattern).
 
 ## Browse
 
-The website opens on the risk patterns, with filters, diagrams and their SHACL shapes. It also has one page per risk, mitigation and context value, and the files for download. Build it with `python -m scripts.run site` and open `site/index.html`, or see [Website and identifiers](website-and-identifiers.md).
+The website shows the patterns with filters, diagrams and shapes: <https://w3id.org/airisp/>. To run it yourself, see [Website and identifiers](website-and-identifiers.md).

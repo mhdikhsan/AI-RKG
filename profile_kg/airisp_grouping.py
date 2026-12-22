@@ -1,4 +1,4 @@
-"""Prepare AIRISP-typed profiles for whole-system grouping (docs/grouping_redesign.md, section 9a).
+"""Prepare AIRISP-typed profiles for whole-system grouping (profile_kg/docs/kg_construction.md, step 2).
 
 The grouping code (profile_kg/grouping/whole_system.py) is unchanged; this module gives it
 - the AIRISP vocabulary (ontology/new_design/, profile_kg/vocab_airisp.py);
