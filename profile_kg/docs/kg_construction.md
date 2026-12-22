@@ -77,7 +77,7 @@ llm-motif --config config_prompt_v2_r3.yaml run --stage profile    # run 3
     staging/profiles/integrated_20261217/profiles.jsonl staging/profiles/integrated_20261217/agent_kinds.csv
 ```
 
-- Lifting (`llm_motif/signature.py`, `Signer`): each element becomes its BEAM anchor class plus the risk-relevant
+- Lifting (`grouping/signature.py`, `Signer`): each element becomes its BEAM anchor class plus the risk-relevant
   markers, e.g. `Data[PersonalData]`; two answers agree when their lifted workflows are identical.
 - Tier A (at least two answers agree, 1,897 records): a rule keeps the agreeing answer closest to all answers.
   Tier B (agree only without markers and agents, 387) and tier C (no agreement, 216): a Sonnet 5.5 judge (Claude
@@ -111,7 +111,7 @@ llm-motif --config config_prompt_v2_r3.yaml run --stage profile    # run 3
 
 Inside `pattern_shapes.py` (step 3): `grouping()` and `pattern_render.export_data()`.
 
-- `grouping()` runs `llm_motif.whole_system.whole_system_groups` on the 2,501 aligned profiles with the AIRISP
+- `grouping()` runs `grouping.whole_system.whole_system_groups` on the 2,501 aligned profiles with the AIRISP
   settings of `airisp_grouping.py` (`SETTINGS`, `DIMENSIONS`; types from `airisp_grouping.prepare`, AI agents
   from `agent_kinds.csv`), minimum support 1 and `risk_support=1`.
 - Candidates: every lifted system in three branches: architecture (AR-), application context values (AP-),

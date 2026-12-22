@@ -86,6 +86,6 @@ In those tags the two language-model tools are still in `extractor/` and the int
 | `llm_motif` | Incident descriptions (profile stage) | Used for AIRISP-KG, see above |
 | `llm_mitigation` | Links between mitigation controls and risks | On hold; no proposed link is in the graph |
 
-The earlier extract, abstract and judge stages of `llm_motif`, which made the 99 patterns of the core graph, are kept in the tag `legacy-llm-motif-refactor`.
+The earlier extract, abstract and judge stages of `llm_motif`, which made the 99 patterns of the core graph, are kept in the tag `legacy-llm-motif-refactor`. Its later motif stages (group, abstract, check, evaluate, review, apply) are kept in the tag `paper-extraction-2026-12-17`; `llm_motif` now has the profile stage only, and the grouping of the paper is in `profile_kg/grouping/`.
 
 Both tools cache every model answer, so repeating a run costs nothing, and both can run without an API key on cached answers (`--replay`).

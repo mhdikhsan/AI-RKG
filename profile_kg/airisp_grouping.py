@@ -1,6 +1,6 @@
 """Prepare AIRISP-typed profiles for whole-system grouping (docs/grouping_redesign.md, section 9a).
 
-The grouping code (profile_kg/llm_motif/llm_motif/whole_system.py) is unchanged; this module gives it
+The grouping code (profile_kg/grouping/whole_system.py) is unchanged; this module gives it
 - the AIRISP vocabulary (ontology/new_design/, profile_kg/vocab_airisp.py);
 - the AIRISP marker settings: the personal-data chain PersonalData > SensitivePersonalData >
   SpecialCategoryPersonalData (most specific marker only, with subsumption in containment);
@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import copy
 
-from llm_motif.application import DIMENSIONS as AIRKG_DIMENSIONS
+from grouping.application import DIMENSIONS as AIRKG_DIMENSIONS
 
 SETTINGS = {
     "anchors": ["Train", "Engineer", "Generate", "Infer", "Transform", "Process", "Model", "Agent", "Data"],

@@ -668,7 +668,7 @@ Results:
 
 ### 8.2 Whole-system grouping
 
-Code: `profile_kg/llm_motif/llm_motif/whole_system.py` (with `graph_pattern.py` and
+Code: `profile_kg/grouping/whole_system.py` (with `graph_pattern.py` and
 `application.py`). It is not wired into `llm-motif run`; it runs from
 `docs/experiments/group_whole_system_example.py`. No LLM calls.
 
@@ -863,8 +863,8 @@ profiles hold a sensitive or special-category element and form more specific pat
 | What | Where |
 |---|---|
 | Grouping code | `profile_kg/llm_motif/llm_motif/stages.py:310–400`, sampling at `:515` |
-| Flow matching (check) | `profile_kg/llm_motif/llm_motif/check.py:82–185` |
-| TTL export of incident workflows | `profile_kg/llm_motif/llm_motif/check.py:188` (`systems_graph`), CLI `export-systems` |
+| Flow matching (check) | `extractor/llm_motif/llm_motif/check.py:82–185` in the tag `paper-extraction-2026-12-17` (removed since) |
+| TTL export of incident workflows | `extractor/llm_motif/llm_motif/check.py:188` (`systems_graph`) in the tag `paper-extraction-2026-12-17` (removed since; now `profile_kg/flatten.py` and `map.py`) |
 | Process and data classes | `ontology/new_design/contexts.ttl`, `ontology/new_design/airkg.ttl` |
 | 7 Dec run results | `profile_kg/llm_motif/output/` (`groups/groups.csv`, `check/check.csv`, `review/`) |
 | Accepted motifs | `staging/motifs/accepted_motifs.ttl` |
@@ -873,5 +873,5 @@ profiles hold a sensitive or special-category element and form more specific pat
 | Prototype scripts (usage in each file's header) | `docs/experiments/sig_proto.py` (flow signature), `docs/experiments/export_1014.py` (TTL export), `docs/experiments/riskterms.py` (catalogue keyword count) |
 | Pilot inputs and output for aiid-1014 | `docs/experiments/aiid_1014/` (`A_summary.json`, `B_summary_plus_report.json`, `aiid-1014.ttl`) |
 | Re-run config and output (17 Dec) | `profile_kg/llm_motif/config_rerun.yaml`, `profile_kg/llm_motif/output_rerun_20261217/` (`profiles/profiles.jsonl`, `profile_log.csv`) |
-| Whole-system grouping | `profile_kg/llm_motif/llm_motif/whole_system.py`, `graph_pattern.py` (graphs, embedding, `merge_twins`), `application.py` (context lifting) |
+| Whole-system grouping | `profile_kg/grouping/whole_system.py`, `graph_pattern.py` (graphs, embedding, `merge_twins`), `application.py` (context lifting) |
 | Grouping outputs and pages | `docs/experiments/group_whole_system_rerun_min2/` and the other `group_whole_system_rerun*/` folders; `docs/experiments/rerun_20261217_examples/` |

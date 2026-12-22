@@ -13,8 +13,8 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from llm_motif.graph_pattern import anchor, from_canon
-from llm_motif.whole_system import describe
+from grouping.graph_pattern import anchor, from_canon
+from grouping.whole_system import describe
 
 ROOT = Path(__file__).resolve().parents[1]
 A = "https://w3id.org/airisp#"

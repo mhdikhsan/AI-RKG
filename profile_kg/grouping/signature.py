@@ -18,7 +18,7 @@ from typing import Iterable
 
 from rdflib import RDFS, URIRef
 
-from .core import element_types
+from llm_motif.core import element_types
 
 CONF_RANK = {"high": 0, "medium": 1, "low": 2}   # as in stages.py
 
