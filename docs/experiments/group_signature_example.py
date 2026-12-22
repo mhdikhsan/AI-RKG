@@ -1,11 +1,11 @@
-"""Apply flow-signature grouping (extractor/llm_motif/llm_motif/signature.py) to real profiles.
+"""Apply flow-signature grouping (profile_kg/llm_motif/llm_motif/signature.py) to real profiles.
 
 Profiles: the incident profiles stored with the 50 motifs of the 2026-12-06 run
 (staging/motifs/motif_versions.jsonl, field "systems"), plus the two aiid-1014 pilot profiles.
 No API calls. See docs/grouping_redesign.md.
 
 Run from the repo root:
-  PYTHONPATH=extractor/llm_motif:extractor/llm_mitigation .venv/bin/python -I docs/experiments/group_signature_example.py
+  PYTHONPATH=profile_kg/llm_motif:profile_kg/llm_mitigation .venv/bin/python -I docs/experiments/group_signature_example.py
 """
 import csv
 import json
@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path.cwd()
-sys.path[:0] = [str(ROOT / "extractor/llm_motif"), str(ROOT / "extractor/llm_mitigation")]
+sys.path[:0] = [str(ROOT / "profile_kg/llm_motif"), str(ROOT / "profile_kg/llm_mitigation")]
 
 import yaml  # noqa: E402
 from llm_motif.core import Vocab  # noqa: E402
@@ -22,7 +22,7 @@ from llm_motif.signature import fmt, signature_groups  # noqa: E402
 OUT = ROOT / "docs/experiments/group_signature"
 MIN_SUPPORT = 5
 
-cfg = yaml.safe_load((ROOT / "extractor/llm_motif/config.yaml").read_text())
+cfg = yaml.safe_load((ROOT / "profile_kg/llm_motif/config.yaml").read_text())
 settings = cfg["group"].get("signature") or {}
 
 profiles = {}
@@ -39,7 +39,7 @@ if signer.missing:
     print(f"markers not in the ontology (only matched through aliases): {', '.join(signer.missing)}")
 
 # old shape groups from the 7 Dec run, for comparison
-old = {r["motif_id"]: r for r in csv.DictReader(open(ROOT / "extractor/llm_motif/output/groups/groups.csv", encoding="utf-8-sig"))
+old = {r["motif_id"]: r for r in csv.DictReader(open(ROOT / "profile_kg/llm_motif/output/groups/groups.csv", encoding="utf-8-sig"))
        if r["motif_id"]}
 m6 = set(old["M-0006"]["incidents"].split())
 

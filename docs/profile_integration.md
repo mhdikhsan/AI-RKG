@@ -1,6 +1,6 @@
 # Integrating three profile runs into one dataset
 
-Status: built 17 Dec 2026 (`profile_kg/integrate_runs.py`), output in `extractor/llm_motif/output_prompt_v2_integrated/profiles/`.
+Status: built 17 Dec 2026 (`profile_kg/integrate_runs.py`), output in `profile_kg/llm_motif/output_prompt_v2_integrated/profiles/`.
 Decision 17 Dec: the Sonnet judge decides tier B as well as tier C (section 10).
 
 ## 1. Why
@@ -24,7 +24,7 @@ Its purpose is one dataset whose content is reproducible, not one more sample.
 
 | Run | Config | Profiles | Cache |
 |---|---|---|---|
-| 1 | `extractor/llm_motif/config_prompt_v2.yaml` | `output_prompt_v2/profiles/profiles.jsonl` | `cache_prompt_v2/` |
+| 1 | `profile_kg/llm_motif/config_prompt_v2.yaml` | `output_prompt_v2/profiles/profiles.jsonl` | `cache_prompt_v2/` |
 | 2 | `config_prompt_v2_r2.yaml` | `output_prompt_v2_r2/profiles/profiles.jsonl` | `cache_prompt_v2_r2/` |
 | 3 | `config_prompt_v2_r3.yaml` | `output_prompt_v2_r3/profiles/profiles.jsonl` | `cache_prompt_v2_r3/` |
 
@@ -107,7 +107,7 @@ the lowest-numbered run that does. Each kept value records its vote count.
 
 ## 7. Output
 
-Folder `extractor/llm_motif/output_prompt_v2_integrated/profiles/`:
+Folder `profile_kg/llm_motif/output_prompt_v2_integrated/profiles/`:
 
 - `profiles.jsonl`: the same format as a run's profiles, so grouping, provenance, the agent classification and the
   page work unchanged. Each profile carries an extra `integration` record:

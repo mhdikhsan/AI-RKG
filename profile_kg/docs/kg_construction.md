@@ -8,7 +8,7 @@ Numbers were checked against the data on 2026-12-18. Commands run from the repo 
 |---|---|---|---|
 | 0 | Risk entries, mitigations and mappings from the catalogues | `make all` (`scripts/`, `mappings/*.rml.ttl`) | none |
 | 1 | System description | | |
-| 1a | Risk shortlist per record | `extractor/llm_motif` (`stages.build_risk_shortlist`) | none |
+| 1a | Risk shortlist per record | `profile_kg/llm_motif` (`stages.build_risk_shortlist`) | none |
 | 1b | Description, three runs | `llm-motif run --stage profile` | Haiku 5.5 |
 | 1c | Integration of the three runs (+ agent kinds) | `profile_kg/integrate_runs.py`, `classify_agents.py` | Sonnet 5.5 judge, Haiku 5.5 |
 | 1d | Alignment to the AIRISP release | `profile_kg/retype.py` | Haiku 5.5 |
@@ -41,8 +41,8 @@ make all          # = .venv/bin/python -m scripts.run all: fetch stage map merge
 
 ### 1a. Risk shortlist
 
-Part of the profile stage (`extractor/llm_motif/llm_motif/stages.py`, `build_risk_shortlist`), settings in
-`extractor/llm_motif/config_prompt_v2.yaml`, `shortlist:`
+Part of the profile stage (`profile_kg/llm_motif/llm_motif/stages.py`, `build_risk_shortlist`), settings in
+`profile_kg/llm_motif/config_prompt_v2.yaml`, `shortlist:`
 
 - TF-IDF (`llm_mitigation.shortlist.TfIdf`) ranks the IBM and OWASP risks against the record text; the prompt shows
   the best `k_risks: 20` with their descriptions.
@@ -55,7 +55,7 @@ Part of the profile stage (`extractor/llm_motif/llm_motif/stages.py`, `build_ris
 ### 1b. Description (three runs)
 
 ```
-cd extractor/llm_motif
+cd profile_kg/llm_motif
 llm-motif --config config_prompt_v2.yaml    run --stage profile    # run 1
 llm-motif --config config_prompt_v2_r2.yaml run --stage profile    # run 2
 llm-motif --config config_prompt_v2_r3.yaml run --stage profile    # run 3
@@ -73,7 +73,7 @@ llm-motif --config config_prompt_v2_r3.yaml run --stage profile    # run 3
 
 ```
 .venv/bin/python -I profile_kg/integrate_runs.py            # design: docs/profile_integration.md
-.venv/bin/python -I profile_kg/classify_agents.py --config=extractor/llm_motif/config_prompt_v2_cc.yaml \
+.venv/bin/python -I profile_kg/classify_agents.py --config=profile_kg/llm_motif/config_prompt_v2_cc.yaml \
     staging/profiles/integrated_20261217/profiles.jsonl staging/profiles/integrated_20261217/agent_kinds.csv
 ```
 
@@ -180,7 +180,7 @@ bytes in the browser. See [system_to_shacl.md](system_to_shacl.md), section 6.
 
 ## Reproducibility
 
-- Model answers are cached with model, version and the hashes of prompt and schema: `extractor/llm_motif/cache_*`
+- Model answers are cached with model, version and the hashes of prompt and schema: `profile_kg/llm_motif/cache_*`
   (1b, 1c) and `profile_kg/cache_retype/` (1d). Back them up; never delete them.
 - `llm-motif --replay ...` answers from the cache only and stops at the first miss (no API key, no cost);
   `retype.py` and `integrate_runs.py` reuse their caches the same way.

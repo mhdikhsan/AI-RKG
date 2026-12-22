@@ -7,7 +7,7 @@ The pipeline builds the knowledge graph from pinned public sources. Running it a
 ```sh
 python -m venv .venv
 .venv/Scripts/python -m pip install -r requirements.txt     # .venv/bin/python on Linux and macOS
-.venv/Scripts/python -m pip install -e extractor/llm_mitigation -e extractor/llm_motif
+.venv/Scripts/python -m pip install -e profile_kg/llm_mitigation -e profile_kg/llm_motif
 ```
 
 `make venv` does the same.
@@ -63,7 +63,7 @@ The AIRISP-KG release (ESWC 2027 paper) is the main KG of the repository. It is 
 incidents ── llm-motif profile (3 runs) ── integrate ── retype to AIRISP ── profile_kg ── release
 ```
 
-1. **Incident descriptions** (`extractor/llm_motif/`, profile stage), three runs:
+1. **Incident descriptions** (`profile_kg/llm_motif/`, profile stage), three runs:
 
    ```sh
    llm-motif --config config_prompt_v2.yaml    run --stage profile
@@ -71,13 +71,15 @@ incidents ── llm-motif profile (3 runs) ── integrate ── retype to AI
    llm-motif --config config_prompt_v2_r3.yaml run --stage profile
    ```
 
-   The prompt is `prompts/extract_profile.md` with `prompts/abstract_motif.md` (prompt hash `33d83d9445b3…`), the schema `schema/profile.schema.json`. The descriptions use the AIRKG vocabulary of the runs of 17 December 2026, kept in `extractor/llm_motif/airkg_snapshot/` (ontology files and `pipeline.yaml` of commit `881333e`). The `llm-motif` command and its tests select it through `AIRKG_PIPELINE_CONFIG`; everything else reads `config/pipeline.yaml`. `--dry-run` writes the prompts without API calls. The answer caches of the paper runs are not in the repository.
+   The prompt is `prompts/extract_profile.md` with `prompts/abstract_motif.md` (prompt hash `33d83d9445b3…`), the schema `schema/profile.schema.json`. The descriptions use the AIRKG vocabulary of the runs of 17 December 2026, kept in `profile_kg/llm_motif/airkg_snapshot/` (ontology files and `pipeline.yaml` of commit `881333e`). The `llm-motif` command and its tests select it through `AIRKG_PIPELINE_CONFIG`; everything else reads `config/pipeline.yaml`. `--dry-run` writes the prompts without API calls. The answer caches of the paper runs are not in the repository.
 
 2. **Integration, alignment to AIRISP, RDF, shapes and the KG** (`profile_kg/`): steps, commands and settings in [profile_kg/docs/kg_construction.md](../profile_kg/docs/kg_construction.md). Release files: `profile_kg/release/`.
 
 Tags: `paper-extraction-2026-12-17` (code, prompt and inputs of the three runs), `kg-release-2026-12-18` (the release).
 
-## Extractor
+In those tags the two language-model tools are still in `extractor/` and the integration scripts in `docs/experiments/`; since 22 December 2026 the whole flow is in `profile_kg/`.
+
+## Language-model tools (`profile_kg/llm_motif/`, `profile_kg/llm_mitigation/`)
 
 | Tool | Proposes | State |
 | --- | --- | --- |

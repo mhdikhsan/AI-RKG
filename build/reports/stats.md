@@ -85,7 +85,7 @@ Authored = in `airisp:` (ontology file); pipeline = minted from `base_iri` (impo
 Mitigation→risk links (`airisp:mitigates`):
 
 - curated and reviewed by the authors: 156 (ibm: 90, owasp: 66), covering 37 risks and 52 controls
-- proposed by the LLM (`extractor/llm_mitigation/`): 0 (LLM run not done yet)
+- proposed by the LLM (`profile_kg/llm_mitigation/`): 0 (LLM run not done yet)
 - LLM proposals accepted by review: 0
 - `airisp:mitigates` triples in the graph: 156 (0 authored in the ontology file, 156 on imported controls)
 

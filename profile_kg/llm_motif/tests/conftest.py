@@ -8,7 +8,7 @@ import yaml
 
 from llm_motif.core import PKG_ROOT, load_cfg
 
-os.environ.setdefault("AIRKG_PIPELINE_CONFIG", "extractor/llm_motif/airkg_snapshot/pipeline.yaml")
+os.environ.setdefault("AIRKG_PIPELINE_CONFIG", "profile_kg/llm_motif/airkg_snapshot/pipeline.yaml")
 
 INCIDENT_COLS = ["incident_id", "source", "record_class", "title", "description", "url", "date", "deployer", "developer",
                  "harmed_parties", "mit_risk_ids", "mit_entity", "mit_timing", "mit_intent", "gmf_goal", "gmf_technology",

@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path.cwd()
-sys.path[:0] = [str(ROOT / "extractor/llm_motif"), str(ROOT / "extractor/llm_mitigation")]
+sys.path[:0] = [str(ROOT / "profile_kg/llm_motif"), str(ROOT / "profile_kg/llm_mitigation")]
 
 import yaml  # noqa: E402
 from llm_motif.core import Vocab  # noqa: E402
@@ -46,7 +46,7 @@ ai_agents = {(r["incident_id"], r["element_id"]) for r in kinds if r["kind"] == 
 systems = list(csv.DictReader((PAGE / "systems.csv").open(encoding="utf-8")))
 groups = list(csv.DictReader((PAGE / "groups.csv").open(encoding="utf-8")))
 patterns = json.load((PAGE / "patterns.json").open(encoding="utf-8"))
-sig_cfg = yaml.safe_load((ROOT / "extractor/llm_motif/config_prompt_v2.yaml").read_text())["group"].get("signature")
+sig_cfg = yaml.safe_load((ROOT / "profile_kg/llm_motif/config_prompt_v2.yaml").read_text())["group"].get("signature")
 signer = Signer(Vocab(), sig_cfg)
 
 # ---------------------------------------------------------------- features per incident

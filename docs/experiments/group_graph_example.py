@@ -1,4 +1,4 @@
-"""Apply graph-pattern grouping (extractor/llm_motif/llm_motif/graph_pattern.py) to real profiles,
+"""Apply graph-pattern grouping (profile_kg/llm_motif/llm_motif/graph_pattern.py) to real profiles,
 and compare it with flow-signature (triple set) grouping.
 
 Profiles: the incident profiles stored with the 50 motifs of the 2026-12-06 run
@@ -14,7 +14,7 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path.cwd()
-sys.path[:0] = [str(ROOT / "extractor/llm_motif"), str(ROOT / "extractor/llm_mitigation")]
+sys.path[:0] = [str(ROOT / "profile_kg/llm_motif"), str(ROOT / "profile_kg/llm_mitigation")]
 
 import yaml  # noqa: E402
 from llm_motif.core import Vocab  # noqa: E402
@@ -25,7 +25,7 @@ OUT = ROOT / "docs/experiments/group_graph"
 MIN_SUPPORT = 5
 FOCUS = "aiid-1014"
 
-cfg = yaml.safe_load((ROOT / "extractor/llm_motif/config.yaml").read_text())
+cfg = yaml.safe_load((ROOT / "profile_kg/llm_motif/config.yaml").read_text())
 settings = cfg["group"].get("signature") or {}
 
 profiles, titles = {}, {}

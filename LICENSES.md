@@ -13,7 +13,7 @@ Imported entries carry `dct:license` and `dct:source`; output files are describe
 | `build/parts/accepted_mitigation_links.nt` | accepted LLM link candidates | CC BY 4.0 | `staging/mitigations/accepted_mitigation_links.csv` |
 | `build/parts/accepted_patterns.nt` | accepted risk patterns from AIID and AVID | CC BY-SA 4.0 | "AI Incident Database (CC BY-SA 4.0); AI Vulnerability Database (MIT)" |
 | `ontology/new_design/*.ttl` | authored ontology, vocabulary and shapes | CC BY-SA 4.0 | "AIRISP Ontology, AIRISP-KG authors (CC BY-SA 4.0)"; text in `LICENSE-CC-BY-SA-4.0.txt` |
-| code (`scripts/`, `extractor/`, `deploy/`, `queries/`) | authored | MIT | text in `LICENSE` |
+| code (`scripts/`, `profile_kg/`, `deploy/`, `queries/`) | authored | MIT | text in `LICENSE` |
 | `build/airisp-core-kg.ttl` | merge of the above | mixed, strictest CC BY-SA 4.0 | all of the above |
 
 AIID and AVID data are LLM input only and not in the graph.

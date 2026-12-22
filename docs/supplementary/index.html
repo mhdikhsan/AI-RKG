@@ -601,7 +601,7 @@ footer p { margin: 0.35rem 0; overflow-wrap: anywhere; }
 
 <section id="prompts">
 <h2><span class="secno">A6</span>Prompts of the language models</h2>
-<p>The prompts of the run of 17 December 2026, as used. The description prompt is a template: the element classes, context values, stakeholders and the risk shortlist of each record are filled in from the AIRKG vocabulary of that run (<code>extractor/llm_motif/airkg_snapshot/</code>), and the answer must follow <code>extractor/llm_motif/schema/profile.schema.json</code>. Its prompt hash, which the cache records with every answer, is <code>33d83d9445b3…</code> (computed over <code>extract_profile.md</code> and <code>abstract_motif.md</code>). The other two prompts are shown with their user template and answer schema, from the integration script (<code>integrate_runs.py</code>) and the agent classification (<code>classify_agents.py</code>). All three files are identical to the commit of the run (tag <code>paper-extraction-2026-12-17</code>).</p>
+<p>The prompts of the run of 17 December 2026, as used. The description prompt is a template: the element classes, context values, stakeholders and the risk shortlist of each record are filled in from the AIRKG vocabulary of that run (<code>profile_kg/llm_motif/airkg_snapshot/</code>), and the answer must follow <code>profile_kg/llm_motif/schema/profile.schema.json</code>. Its prompt hash, which the cache records with every answer, is <code>33d83d9445b3…</code> (computed over <code>extract_profile.md</code> and <code>abstract_motif.md</code>). The other two prompts are shown with their user template and answer schema, from the integration script (<code>integrate_runs.py</code>) and the agent classification (<code>classify_agents.py</code>). All three files are identical to the commit of the run (tag <code>paper-extraction-2026-12-17</code>).</p>
 <figure class="listing" id="listing-prompt-profile">
 <details>
 <summary><span class="listing-title">Description of a record (three runs, Claude Haiku 5.5)</span> <span class="listing-extent">97 lines</span></summary>
@@ -703,7 +703,7 @@ Return a JSON object with:
 
 Return the JSON object only.
 </code></pre></div>
-<figcaption>Source: <code>extractor/llm_motif/prompts/extract_profile.md</code>, 97 lines.<br>sha256 of the file: <code class="hash">19d51519e6288d50c2aad4a70337f7d789f53d2913f21ab64a331ee4dd639c7b</code></figcaption>
+<figcaption>Source: <code>extractor/llm_motif/prompts/extract_profile.md</code> at tag <code>paper-extraction-2026-12-17</code>, 97 lines.<br>sha256 of the file: <code class="hash">19d51519e6288d50c2aad4a70337f7d789f53d2913f21ab64a331ee4dd639c7b</code></figcaption>
 </details>
 </figure>
 <figure class="listing" id="listing-prompt-judge">
@@ -731,7 +731,7 @@ JUDGE_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["c
                 "properties": {"choice": {"type": "string", "enum": ["A", "B", "C"]},
                                "rationale": {"type": "string", "maxLength": 700}}}
 </code></pre></div>
-<figcaption>Source: <code>profile_kg/integrate_runs.py</code>, lines 124–144 of 305.<br>sha256 of the file: <code class="hash">bbf8d2d893741fb5979f5a7ac422080d0b7099cc08bb7b748d56f940756e0ad7</code></figcaption>
+<figcaption>Source: <code>docs/experiments/integrate_runs.py</code> at tag <code>paper-extraction-2026-12-17</code>, lines 124–144 of 305.<br>sha256 of the file: <code class="hash">bbf8d2d893741fb5979f5a7ac422080d0b7099cc08bb7b748d56f940756e0ad7</code></figcaption>
 </details>
 </figure>
 <figure class="listing" id="listing-prompt-agents">
@@ -764,7 +764,7 @@ SCHEMA = {
                        "rationale": {"type": "string"}}}}},
 }
 </code></pre></div>
-<figcaption>Source: <code>profile_kg/classify_agents.py</code>, lines 37–62 of 122.<br>sha256 of the file: <code class="hash">037511a0e628c742214d1866f15b91e4e56637a5594cc709dfd83b2a5b3314dd</code></figcaption>
+<figcaption>Source: <code>docs/experiments/classify_agents.py</code> at tag <code>paper-extraction-2026-12-17</code>, lines 37–62 of 122.<br>sha256 of the file: <code class="hash">037511a0e628c742214d1866f15b91e4e56637a5594cc709dfd83b2a5b3314dd</code></figcaption>
 </details>
 </figure>
 </section>
@@ -825,7 +825,7 @@ SCHEMA = {
 
 <footer>
 <p>Release of AIRISP-KG: 18 December 2026.</p>
-<p>The listings and the query output are copied by script from their source files at commit <code>74dbf388fa85b8e67a2368c281164ccb00e27906</code> of the repository. Page built on 2026-12-22.</p>
+<p>The listings and the query output are copied by script from their source files at commit <code>ec7bfffc753211ee9cac6acae973c18d380ffe06</code> of the repository. Page built on 2026-12-22.</p>
 <p>This page sets no cookies, uses no tracking, and loads no external fonts or scripts.</p>
 </footer>
 

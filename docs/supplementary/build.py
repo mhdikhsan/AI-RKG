@@ -11,6 +11,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 
 QUERIES = "queries/paper"
+RUN_TAG = "paper-extraction-2026-12-17"
 
 LISTINGS = [
     {"id": "shape", "title": "airisp:PatternDetectionShape", "lang": "turtle", "open": True,
@@ -25,13 +26,13 @@ LISTINGS = [
     {"id": "cq3", "title": "CQ3: specific risks when one domain is added", "lang": "sparql", "open": True,
      "source": f"{QUERIES}/cq3_add_domain.rq"},
     {"id": "prompt-profile", "title": "Description of a record (three runs, Claude Haiku 5.5)", "lang": "markdown", "open": False,
-     "source": "extractor/llm_motif/prompts/extract_profile.md"},
+     "source": "extractor/llm_motif/prompts/extract_profile.md", "rev": RUN_TAG},
     {"id": "prompt-judge", "title": "Choice between disagreeing runs (Claude Sonnet 5.5)", "lang": "text", "open": False,
-     "source": "profile_kg/integrate_runs.py",
+     "source": "docs/experiments/integrate_runs.py", "rev": RUN_TAG,
      "first": 'JUDGE_SYSTEM = """You compare alternative descriptions of the same AI incident\'s workflow and pick the one that best fits the incident text.',
      "last": '                               "rationale": {"type": "string", "maxLength": 700}}}'},
     {"id": "prompt-agents", "title": "Agents as human or AI (Claude Haiku 5.5)", "lang": "text", "open": False,
-     "source": "profile_kg/classify_agents.py",
+     "source": "docs/experiments/classify_agents.py", "rev": RUN_TAG,
      "first": 'SYSTEM = """You classify the agents in a description of an AI incident.', "last": "}"},
 ]
 
@@ -112,8 +113,15 @@ def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def read_source(spec):
+    if "rev" in spec:
+        return subprocess.run(["git", "-C", str(ROOT), "show", f'{spec["rev"]}:{spec["source"]}'],
+                              capture_output=True, check=True).stdout
+    return (ROOT / spec["source"]).read_bytes()
+
+
 def read_listing(spec):
-    raw = (ROOT / spec["source"]).read_bytes()
+    raw = read_source(spec)
     lines = raw.decode("utf-8").replace("\r\n", "\n").split("\n")
     if lines[-1] == "":
         lines.pop()
@@ -132,7 +140,8 @@ def read_listing(spec):
         "lines": last - first + 1,
         "text_sha256": sha256(text.encode("utf-8")),
         "crlf_in_file": b"\r\n" in raw,
-        "tracked": tracked(spec["source"]),
+        "rev": spec.get("rev"),
+        "tracked": "rev" in spec or tracked(spec["source"]),
     }, text
 
 
@@ -140,6 +149,7 @@ def render_listing(spec, info, text):
     whole = info["lines"] == info["file_lines"]
     extent = f'{info["lines"]} lines' if whole else f'lines {info["first_line"]}–{info["last_line"]} of {info["file_lines"]}'
     untracked = "" if info["tracked"] else ' <span class="note">(not in the repository at this commit)</span>'
+    at = f' at tag <code>{html.escape(spec["rev"])}</code>' if "rev" in spec else ""
     return (
         f'<figure class="listing" id="listing-{spec["id"]}">\n'
         f'<details{" open" if spec["open"] else ""}>\n'
@@ -148,7 +158,7 @@ def render_listing(spec, info, text):
         f'<div class="code"><button class="copy" type="button" data-copy="code-{spec["id"]}">Copy</button>'
         f'<pre><code id="code-{spec["id"]}" class="lang-{spec["lang"]}" data-sha256="{info["text_sha256"]}">'
         f'{highlight(text, spec["lang"])}</code></pre></div>\n'
-        f'<figcaption>Source: <code>{html.escape(spec["source"])}</code>, {extent}{untracked}.<br>'
+        f'<figcaption>Source: <code>{html.escape(spec["source"])}</code>{at}, {extent}{untracked}.<br>'
         f'sha256 of the file: <code class="hash">{info["file_sha256"]}</code></figcaption>\n'
         f'</details>\n</figure>'
     )

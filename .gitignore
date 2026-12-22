@@ -10,14 +10,13 @@ sources/dpv/
 sources/aiid/
 sources/avid/
 staging/incidents/incidents.csv
-sources/manual/beam_core.ttl
-extractor/*/cache/
-extractor/*/output/prompts_preview/
-extractor/llm_motif/output/**/workflows.jsonl
-extractor/llm_motif/output/**/invalid_workflows.jsonl
-extractor/llm_motif/output/**/patterns.jsonl
-extractor/llm_motif/output/**/invalid_patterns.jsonl
-extractor/llm_motif/output/**/*.md
+profile_kg/llm_*/cache/
+profile_kg/llm_*/output/prompts_preview/
+profile_kg/llm_motif/output/**/workflows.jsonl
+profile_kg/llm_motif/output/**/invalid_workflows.jsonl
+profile_kg/llm_motif/output/**/patterns.jsonl
+profile_kg/llm_motif/output/**/invalid_patterns.jsonl
+profile_kg/llm_motif/output/**/*.md
 site/*
 !site/.gitkeep
 doc_local/
@@ -25,16 +24,16 @@ doc_local/
 # secrets
 .env
 
-extractor/llm_motif/output/judge/
-extractor/llm_motif/output/audit/
-extractor/llm_motif/output/review/review_sheet_*
+profile_kg/llm_motif/output/judge/
+profile_kg/llm_motif/output/audit/
+profile_kg/llm_motif/output/review/review_sheet_*
 *.log
 *.tar
 
 # llm_motif run caches and working outputs (back up the caches: they hold every model answer)
-extractor/llm_motif/cache_*/
-extractor/llm_motif/output_*/
-extractor/llm_motif/*.log
+profile_kg/llm_motif/cache_*/
+profile_kg/llm_motif/output_*/
+profile_kg/llm_motif/*.log
 # generated grouping pages and data (frozen copies live in staging/profiles/)
 docs/experiments/group_whole_system*/
 docs/experiments/group_graph/

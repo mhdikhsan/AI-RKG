@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased - 2026-12-22
+
+One folder for the pipeline of the KG of the paper.
+
+- `extractor/llm_motif/` and `extractor/llm_mitigation/` moved to `profile_kg/llm_motif/` and `profile_kg/llm_mitigation/`; `extractor/` is gone. Reinstall: `pip install -e profile_kg/llm_mitigation -e profile_kg/llm_motif`.
+- BEAM core and the yearbook design example moved from `profile_kg/ontology/` to `ontology/beam/` and `ontology/examples/`; all ontology files are in `ontology/`.
+- The tags `paper-extraction-2026-12-17` and `kg-release-2026-12-18` keep the old paths. The supplemental page reads the three prompts from the tag `paper-extraction-2026-12-17`.
+
 ## Unreleased - 2026-12-15
 
 Rename from AIRISM to AIRISP (AI Risk Pattern).

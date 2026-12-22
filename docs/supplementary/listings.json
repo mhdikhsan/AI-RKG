@@ -1,5 +1,5 @@
 {
-  "commit": "74dbf388fa85b8e67a2368c281164ccb00e27906",
+  "commit": "ec7bfffc753211ee9cac6acae973c18d380ffe06",
   "built": "2026-12-22",
   "listings": [
     {
@@ -12,6 +12,7 @@
       "lines": 97,
       "text_sha256": "6d68341533eea7749d3646822801655116e48a2e5022df4af14b9b2ffcddc56c",
       "crlf_in_file": true,
+      "rev": null,
       "tracked": true
     },
     {
@@ -24,6 +25,7 @@
       "lines": 15,
       "text_sha256": "5feda1c235ee02238fd96848f9c8dd88333604de57a5b0b47c6b9ab243e36b10",
       "crlf_in_file": false,
+      "rev": null,
       "tracked": true
     },
     {
@@ -36,6 +38,7 @@
       "lines": 25,
       "text_sha256": "9a7007f03d2df8212edeeaf1c16cba0594888c9035e9e3e23ae5adb4167dc14c",
       "crlf_in_file": false,
+      "rev": null,
       "tracked": true
     },
     {
@@ -48,6 +51,7 @@
       "lines": 37,
       "text_sha256": "99aeb7baf47cc9792fc13c405e1ee4984da605c28c1c9cac96848ee143e3455c",
       "crlf_in_file": false,
+      "rev": null,
       "tracked": true
     },
     {
@@ -60,6 +64,7 @@
       "lines": 40,
       "text_sha256": "2390d71bb9e6ce234f588f248fb47d1dea457f1438353ad365f378f893f6ce94",
       "crlf_in_file": false,
+      "rev": null,
       "tracked": true
     },
     {
@@ -72,11 +77,12 @@
       "lines": 97,
       "text_sha256": "19d51519e6288d50c2aad4a70337f7d789f53d2913f21ab64a331ee4dd639c7b",
       "crlf_in_file": false,
+      "rev": "paper-extraction-2026-12-17",
       "tracked": true
     },
     {
       "id": "prompt-judge",
-      "source": "profile_kg/integrate_runs.py",
+      "source": "docs/experiments/integrate_runs.py",
       "file_sha256": "bbf8d2d893741fb5979f5a7ac422080d0b7099cc08bb7b748d56f940756e0ad7",
       "file_lines": 305,
       "first_line": 124,
@@ -84,11 +90,12 @@
       "lines": 21,
       "text_sha256": "5496c2c0e48d98028de926d297c611744dcdeac7f0895cdccf67dd131e5e7523",
       "crlf_in_file": false,
+      "rev": "paper-extraction-2026-12-17",
       "tracked": true
     },
     {
       "id": "prompt-agents",
-      "source": "profile_kg/classify_agents.py",
+      "source": "docs/experiments/classify_agents.py",
       "file_sha256": "037511a0e628c742214d1866f15b91e4e56637a5594cc709dfd83b2a5b3314dd",
       "file_lines": 122,
       "first_line": 37,
@@ -96,6 +103,7 @@
       "lines": 26,
       "text_sha256": "b522ac260e4324e5dad30e5a5b4283397ab8794b86618d35dec3637763f9122f",
       "crlf_in_file": false,
+      "rev": "paper-extraction-2026-12-17",
       "tracked": true
     }
   ],

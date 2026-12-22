@@ -1104,7 +1104,7 @@ def test_agent_participates_in_process(vocab):
 
 def test_motif_with_agent_detected_only_when_agent_takes_part():
     from pyshacl import validate
-    onto = REPO_ROOT / "extractor" / "llm_motif" / "airkg_snapshot"
+    onto = REPO_ROOT / "profile_kg" / "llm_motif" / "airkg_snapshot"
     base = Graph().parse(onto / "airkg.ttl")
     shapes = Graph().parse(onto / "shapes.ttl")
     ttl = """@prefix : <http://example.org/airkg#> .
