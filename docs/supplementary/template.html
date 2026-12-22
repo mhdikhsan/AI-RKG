@@ -259,8 +259,8 @@ footer p { max-width: 46em; }
 <div class="scroll"><table>
 <thead><tr><th scope="col">Risk pattern</th><th scope="col">Requires</th><th scope="col" class="num">s</th><th scope="col" class="num">k</th><th scope="col" class="num">lift</th></tr></thead>
 <tbody>
-<tr><td>CO-265</td><td>architecture and seven context values</td><td class="num">8</td><td class="num">8</td><td class="num">4.34</td></tr>
-<tr><td>AR-028</td><td>the same architecture alone</td><td class="num">187</td><td class="num">174</td><td class="num">4.04</td></tr>
+<tr><td>CO-265</td><td>architecture and seven context values</td><td class="num">8</td><td class="num">8</td><td class="num">4.3</td></tr>
+<tr><td>AR-028</td><td>the same architecture alone</td><td class="num">187</td><td class="num">174</td><td class="num">4.0</td></tr>
 </tbody></table></div>
 <p><code>s</code>: records that match the pattern. <code>k</code>: those that also report nonconsensual use. Lift: <code>k</code>/<code>s</code> divided by 576/2,501, the risk&rsquo;s share in all records. CO-265 matches AIID incidents 797, 812, 943, 945, 1014, 1266, 1342 and 1352.</p>
 </div>
@@ -317,7 +317,7 @@ footer p { max-width: 46em; }
 <section id="content" class="frame">
 <div class="split">
 <h2><span>A7</span>AIRISP-KG content</h2>
-<p class="lead">471,027 triples: AIRISP, the risk patterns, and 2,497 cases (1,831 AIID incidents, 666 AVID assessments) with their systems, workflows and 6,443 risk findings. The patterns cite 2,490 records as evidence.</p>
+<p class="lead">471,027 triples: AIRISP, the risk patterns, and 2,497 cases (1,831 AIID incidents, 666 AVID assessments) with their systems, workflows and 6,443 risk findings.</p>
 </div>
 
 <div class="split pair">
@@ -338,30 +338,30 @@ footer p { max-width: 46em; }
 <p>Specific pair: lift &ge; 3 and <code>k</code> &ge; 3. A specific pattern has at least one specific pair.</p>
 </div>
 <div class="scroll"><table>
-<thead><tr><th scope="col">Type</th><th scope="col" class="num">Patterns</th><th scope="col" class="num">Specific patterns</th><th scope="col" class="num">Pattern&ndash;risk pairs</th><th scope="col" class="num">Specific pairs</th></tr></thead>
+<thead><tr><th scope="col">Type</th><th scope="col" class="num">Mined patterns</th><th scope="col" class="num">Specific patterns</th><th scope="col" class="num">Pattern&ndash;risk pairs</th><th scope="col" class="num">Specific pairs</th></tr></thead>
 <tbody>
 <tr><td>Architectural (AR)</td><td class="num">540</td><td class="num">215</td><td class="num">2,513</td><td class="num">535</td></tr>
-<tr><td>Application context (AP)</td><td class="num">1,421</td><td class="num">437</td><td class="num">4,421</td><td class="num">922</td></tr>
-<tr><td>Combined (CO)</td><td class="num">1,837</td><td class="num">442</td><td class="num">5,130</td><td class="num">870</td></tr>
-<tr class="sum"><th scope="row">Total</th><td class="num">3,798</td><td class="num">1,094</td><td class="num">12,064</td><td class="num">2,327</td></tr>
+<tr><td>Application (AP)</td><td class="num">1,429</td><td class="num">437</td><td class="num">4,421</td><td class="num">922</td></tr>
+<tr><td>Combined (CO)</td><td class="num">1,846</td><td class="num">442</td><td class="num">5,130</td><td class="num">870</td></tr>
+<tr class="sum"><th scope="row">Total</th><td class="num">3,815</td><td class="num">1,094</td><td class="num">12,064</td><td class="num">2,327</td></tr>
 </tbody></table></div>
 </div>
 
 <div class="split pair">
 <div>
 <h3>Required context</h3>
-<p>3,258 of the 3,798 patterns require a context value. A pattern can count in several rows.</p>
+<p>3,275 of the 3,815 mined patterns require a context value. A pattern can count in several rows.</p>
 </div>
 <div class="scroll"><table>
-<caption class="vh">Patterns per context class; the full bar width is all 3,798 patterns</caption>
+<caption class="vh">Patterns per context class; the full bar width is all 3,815 mined patterns</caption>
 <tbody>
-<tr><th scope="row">Lifecycle stage</th><td class="num">2,834</td><td class="bar"><i class="pattern" style="width:74.6%"></i></td></tr>
-<tr><th scope="row">Stakeholder</th><td class="num">2,667</td><td class="bar"><i class="pattern" style="width:70.2%"></i></td></tr>
-<tr><th scope="row">Capability</th><td class="num">2,659</td><td class="bar"><i class="pattern" style="width:70.0%"></i></td></tr>
-<tr><th scope="row">Task</th><td class="num">2,552</td><td class="bar"><i class="pattern" style="width:67.2%"></i></td></tr>
-<tr><th scope="row">Domain</th><td class="num">2,445</td><td class="bar"><i class="pattern" style="width:64.4%"></i></td></tr>
-<tr><th scope="row">Deployment environment</th><td class="num">2,202</td><td class="bar"><i class="pattern" style="width:58.0%"></i></td></tr>
-<tr><th scope="row">Autonomy level</th><td class="num">777</td><td class="bar"><i class="pattern" style="width:20.5%"></i></td></tr>
+<tr><th scope="row">Lifecycle stage</th><td class="num">2,851</td><td class="bar"><i class="pattern" style="width:74.7%"></i></td></tr>
+<tr><th scope="row">Stakeholder</th><td class="num">2,682</td><td class="bar"><i class="pattern" style="width:70.3%"></i></td></tr>
+<tr><th scope="row">Capability</th><td class="num">2,668</td><td class="bar"><i class="pattern" style="width:69.9%"></i></td></tr>
+<tr><th scope="row">Task</th><td class="num">2,554</td><td class="bar"><i class="pattern" style="width:66.9%"></i></td></tr>
+<tr><th scope="row">Domain</th><td class="num">2,460</td><td class="bar"><i class="pattern" style="width:64.5%"></i></td></tr>
+<tr><th scope="row">Deployment environment</th><td class="num">2,217</td><td class="bar"><i class="pattern" style="width:58.1%"></i></td></tr>
+<tr><th scope="row">Autonomy level</th><td class="num">789</td><td class="bar"><i class="pattern" style="width:20.7%"></i></td></tr>
 <tr><th scope="row">Regulatory context</th><td class="num">24</td><td class="bar"><i class="pattern" style="width:0.6%"></i></td></tr>
 </tbody></table></div>
 </div>
