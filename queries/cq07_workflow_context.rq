@@ -1,12 +1,20 @@
 # CQ: In which context does an AI workflow run: task, domain, environment, autonomy?
 PREFIX airisp: <https://w3id.org/airisp#>
 
-SELECT ?workflow ?property ?value ?valueName
+SELECT ?case ?name
+  (GROUP_CONCAT(DISTINCT ?task; separator=" | ") AS ?tasks)
+  (GROUP_CONCAT(DISTINCT ?domain; separator=" | ") AS ?domains)
+  (GROUP_CONCAT(DISTINCT ?env; separator=" | ") AS ?environments)
+  (GROUP_CONCAT(DISTINCT ?autonomy; separator=" | ") AS ?autonomyLevels)
+  (GROUP_CONCAT(DISTINCT ?stage; separator=" | ") AS ?lifecycleStages)
 WHERE {
-  ?workflow a airisp:AIWorkflow .
-  { ?workflow ?property ?value } UNION { ?workflow airisp:isWorkflowOf ?system . ?system ?property ?value }
-  VALUES ?property { airisp:hasDomain airisp:hasTask airisp:hasDeploymentEnvironment airisp:hasAutonomyLevel
-                     airisp:hasLifecycleStage airisp:hasRegulatoryContext }
-  OPTIONAL { ?value airisp:name ?valueName }
+  ?case a airisp:AISystemCase ; airisp:identifier ?id ; airisp:name ?name ; airisp:concerns ?sys .
+  ?sys airisp:hasWorkflow ?wf .
+  OPTIONAL { ?wf airisp:hasTask/airisp:name ?task }
+  OPTIONAL { ?sys airisp:hasDomain/airisp:name ?domain }
+  OPTIONAL { ?sys airisp:hasDeploymentEnvironment/airisp:name ?env }
+  OPTIONAL { ?wf airisp:hasAutonomyLevel/airisp:name ?autonomy }
+  OPTIONAL { ?wf airisp:hasLifecycleStage/airisp:name ?stage }
 }
-ORDER BY ?workflow ?property ?value
+GROUP BY ?case ?name
+ORDER BY ?case

@@ -29,7 +29,6 @@ from rdflib import OWL, RDF, Graph, URIRef
 
 ROOT = Path(__file__).resolve().parents[1]
 P = ROOT / "profile_kg"
-O = P / "ontology"
 OUT = P / "data/kg"
 A = "https://w3id.org/airisp#"
 DATA = "https://w3id.org/airisp/data/"

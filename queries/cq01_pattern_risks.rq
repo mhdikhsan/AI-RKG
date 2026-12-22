@@ -1,17 +1,15 @@
-# CQ: What risks are known for each risk pattern? From how many AI workflows was each pattern derived?
+# CQ: What risks are known for each risk pattern? From how many incidents was each pattern derived?
+# The 100 patterns with the highest lift, with at least 3 incidents.
 PREFIX airisp: <https://w3id.org/airisp#>
-PREFIX owl: <http://www.w3.org/2002/07/owl#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX prov: <http://www.w3.org/ns/prov#>
 
-SELECT ?pattern ?identifier ?name ?risk ?riskName (COUNT(DISTINCT ?workflow) AS ?sources)
+SELECT ?id ?riskName ?support ?lift (COUNT(DISTINCT ?finding) AS ?incidents)
 WHERE {
-  ?pattern a airisp:RiskPattern ;
-         airisp:identifier ?identifier ;
-         airisp:name ?name ;
-         airisp:indicatesRisk ?risk .
-  ?risk airisp:name ?riskName .
-  OPTIONAL { ?pattern prov:wasDerivedFrom ?workflow . ?workflow a airisp:AIWorkflow . }
-  FILTER NOT EXISTS { ?pattern owl:deprecated true }
+  ?p a airisp:RiskPattern ; airisp:identifier ?id ; airisp:indicatesRisk/rdfs:label ?riskName ;
+     airisp:support ?support ; airisp:lift ?lift ; prov:wasDerivedFrom ?finding .
 }
-GROUP BY ?pattern ?identifier ?name ?risk ?riskName
-ORDER BY ?identifier
+GROUP BY ?id ?riskName ?support ?lift
+HAVING (COUNT(DISTINCT ?finding) >= 3)
+ORDER BY DESC(?lift) DESC(?incidents) ?id
+LIMIT 100

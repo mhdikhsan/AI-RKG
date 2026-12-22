@@ -1,16 +1,20 @@
 # CQ: Which change of context would make a new risk relevant?
+# Change ?system for another system.
 PREFIX airisp: <https://w3id.org/airisp#>
-PREFIX owl: <http://www.w3.org/2002/07/owl#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 
-SELECT DISTINCT ?pattern ?identifier ?class
+SELECT ?missingContext ?riskName ?id ?lift
 WHERE {
-  ?pattern a airisp:RiskPattern ;
-         airisp:identifier ?identifier ;
-         airisp:requiresContext ?architecture .
-  FILTER NOT EXISTS { ?pattern owl:deprecated true }
-  ?architecture a airisp:ArchitecturalContext ;
-                airisp:hasElement ?element .
-  ?element a ?class .
-  FILTER(?class != owl:NamedIndividual)
+  VALUES ?system { <https://w3id.org/airisp/data/system/aiid-1067> }
+  ?system airisp:hasWorkflow ?wf .
+  ?p a airisp:RiskPattern ; airisp:identifier ?id ; airisp:indicatesRisk/rdfs:label ?riskName ; airisp:lift ?lift ;
+     airisp:requiresContext ?missing .
+  ?missing airisp:name ?missingContext .
+  FILTER NOT EXISTS { { ?system ?a ?missing } UNION { ?wf ?b ?missing } }
+  FILTER NOT EXISTS { ?p airisp:requiresContext ?ac . ?ac a airisp:ArchitecturalContext }
+  FILTER NOT EXISTS { ?p airisp:requiresContext ?other . FILTER (?other != ?missing)
+                      FILTER NOT EXISTS { { ?system ?c ?other } UNION { ?wf ?d ?other } } }
+  FILTER NOT EXISTS { ?f airisp:ofRisk ?r . ?system ^airisp:concerns/airisp:hasRiskFinding ?f . ?p airisp:indicatesRisk ?r }
+  FILTER (?lift >= 1.5)
 }
-ORDER BY ?identifier ?class
+ORDER BY ?missingContext DESC(?lift) ?id

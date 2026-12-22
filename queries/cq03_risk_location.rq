@@ -1,19 +1,13 @@
 # CQ: Which risks are associated with specific AI system components?
 PREFIX airisp: <https://w3id.org/airisp#>
-PREFIX owl: <http://www.w3.org/2002/07/owl#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 
-SELECT ?pattern ?identifier ?element ?role
+SELECT ?component ?riskName (COUNT(DISTINCT ?finding) AS ?incidents)
 WHERE {
-  ?pattern a airisp:RiskPattern ;
-         airisp:identifier ?identifier ;
-         airisp:manifestsAt ?element .
-  FILTER NOT EXISTS { ?pattern owl:deprecated true }
-  BIND(
-    IF(EXISTS { ?element a/rdfs:subClassOf* airisp:Process }, "process",
-    IF(EXISTS { ?element a/rdfs:subClassOf* airisp:Model }, "model",
-    IF(EXISTS { ?element a/rdfs:subClassOf* airisp:Agent }, "agent",
-    IF(EXISTS { ?element a/rdfs:subClassOf* airisp:Output } || EXISTS { ?p airisp:produces ?element }, "output data",
-       "input data")))) AS ?role)
+  ?finding a airisp:RiskFinding ; airisp:ofRisk/rdfs:label ?riskName ; airisp:manifestsAt ?e .
+  ?e a ?type .
+  FILTER (STRSTARTS(STR(?type), STR(airisp:)))
+  BIND (STRAFTER(STR(?type), "#") AS ?component)
 }
-ORDER BY ?identifier ?element
+GROUP BY ?component ?riskName
+ORDER BY ?component DESC(?incidents)

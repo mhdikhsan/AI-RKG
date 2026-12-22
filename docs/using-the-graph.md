@@ -2,14 +2,15 @@
 
 ## Load
 
-Load `build/airisp-core-kg.ttl` (or `.nt`) into any triple store, or read it with a library:
+The KG of the paper is `profile_kg/release/airisp-kg.nt.gz`. Load it into any triple store, or read it with a library:
 
 ```python
+import gzip
 from rdflib import Graph
-g = Graph().parse("build/airisp-core-kg.nt")
+g = Graph().parse(gzip.open("profile_kg/release/airisp-kg.nt.gz"), format="nt")
 ```
 
-The file already contains the class hierarchy, so the example queries give the same result with and without RDFS inference.
+It contains the ontology, so no other file is needed. The links between catalogues and the mitigations are in a second file, `build/airisp-core-kg.ttl` (or `.nt`).
 
 ## CQs
 The folder `queries/` holds ten questions as SPARQL. Each file starts with the question it answers.
@@ -24,80 +25,65 @@ The folder `queries/` holds ten questions as SPARQL. Each file starts with the q
 | `cq06_affected_stakeholders.rq` | Who is potentially affected by a risk? |
 | `cq07_workflow_context.rq` | In which context is an AI system used? |
 | `cq08_domain_risks.rq` | Which risks are known for AI systems in a domain? |
-| `cq09_risk_crosswalks.rq` | Under which names do other catalogues list a risk? |
+| `catalogue/cq09_risk_crosswalks.rq` | Under which names do other catalogues list a risk? |
 | `cq10_risk_hub.rq` | For a catalogue risk, which patterns indicate it and from how many incidents? |
 
-`python -m scripts.run validate` runs all of them as a check.
-
-A short example, the patterns with their risk and the number of systems behind them:
-
-```sparql
-PREFIX airisp: <https://w3id.org/airisp#>
-PREFIX prov: <http://www.w3.org/ns/prov#>
-
-SELECT ?patternName ?riskName (COUNT(DISTINCT ?system) AS ?evidenceWorkflows)
-WHERE {
-  ?pattern a airisp:RiskPattern ; airisp:name ?patternName ;
-         airisp:indicatesRisk ?risk ; prov:wasDerivedFrom ?system .
-  ?risk airisp:name ?riskName .
-}
-GROUP BY ?patternName ?riskName
-ORDER BY DESC(?evidenceWorkflows)
-```
+All run on the KG of the paper, except `cq09`, which runs on `build/airisp-core-kg.ttl`. Some ask about one example risk, domain or system; change the value in `VALUES` for another one.
 
 ## Risk Identification 
 
-You describe your system with the terms of the [data model](data-model.md), and the SHACL shapes report every risk pattern that matches it.
+You describe your system with the terms of the [data model](data-model.md), and the shapes report every risk pattern that matches it.
 
-**1. Describe the system.** One system, one workflow, and the elements with their connections:
+**1. Describe the system.** One system, one workflow, and the elements with their connections. `ontology/examples/design_yearbook_app.ttl` is a complete example, a yearbook app that restyles class photos:
 
 ```turtle
 @prefix airisp: <https://w3id.org/airisp#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
-@prefix s: <https://example.com/my-system/> .
+@prefix ex: <https://w3id.org/airisp/data/example/> .
 
-s:system a airisp:AISystem ; airisp:name "Support chatbot" ; airisp:hasWorkflow s:workflow .
-
-s:workflow a airisp:AIWorkflow ;
-    airisp:isWorkflowOf s:system ;
-    airisp:hasTask airisp:generation_creation_unstructured_text ;
-    airisp:hasArchitecturalContext s:architecture .
-
-s:architecture a airisp:ArchitecturalContext ;
-    airisp:hasElement s:prompt, s:llm, s:generation, s:answer, s:user .
-
-s:prompt a airisp:InputData, airisp:Text ; rdfs:label "user question"@en .
-s:llm a airisp:LLM ; rdfs:label "language model"@en .
-s:generation a airisp:Infer ; rdfs:label "answer generation"@en ;
-    airisp:uses s:prompt, s:llm ; airisp:produces s:answer .
-s:answer a airisp:Output, airisp:Text ; rdfs:label "generated answer"@en .
-s:user a airisp:Agent ; rdfs:label "end user"@en ; airisp:participatedIn s:generation .
+ex:yearbook-v1 a airisp:AISystem ; airisp:hasWorkflow ex:yearbook-v1-wf ;
+    airisp:hasCapability airisp:image_generation ; airisp:hasDomain airisp:education ;
+    airisp:hasDeploymentEnvironment airisp:virtual_environment ;
+    airisp:hasStakeholder airisp:student, airisp:child .
+ex:yearbook-v1-wf a airisp:AIWorkflow ; airisp:isWorkflowOf ex:yearbook-v1 ;
+    airisp:hasLifecycleStage airisp:operation ; airisp:hasTask airisp:generation_transformation_static_2d_image ;
+    airisp:hasArchitecturalContext ex:yearbook-v1-ac .
+ex:yearbook-v1-ac a airisp:ArchitecturalContext ;
+    airisp:hasElement ex:y-user, ex:y-photo, ex:y-restyle, ex:y-model, ex:y-result .
+ex:y-user a airisp:Agent ; rdfs:label "student uploading a class photo" ; airisp:participatedIn ex:y-restyle .
+ex:y-photo a airisp:Static2DImage, airisp:PersonalData ; rdfs:label "class photo showing classmates" .
+ex:y-model a airisp:LLM ; rdfs:label "multimodal LLM that edits images" .
+ex:y-restyle a airisp:ContentGeneration ; rdfs:label "restyle the photo from a text prompt" ;
+    airisp:uses ex:y-photo, ex:y-model ; airisp:produces ex:y-result .
+ex:y-result a airisp:Static2DImage, airisp:PersonalData ; rdfs:label "restyled photo of the classmates" .
 ```
 
-More examples are in `ontology/new_design/example.ttl`.
-
-**2. Run the detection.** From the repository root:
+**2. Run the shapes.** `build/risk-pattern-shapes.ttl` has one SHACL-SPARQL shape per risk pattern, which any SHACL-SPARQL engine can run. For one system it is faster to run the query inside each shape. From the repository root:
 
 ```python
-from rdflib import Graph
-from scripts.validate import run_shacl
+from rdflib import SH, Graph, URIRef
 
-if __name__ == "__main__":
-    data = Graph()
-    data.parse("build/airisp-core-kg.nt")
-    data.parse("my_system.ttl")
-    shapes = Graph().parse("ontology/new_design/shapes.ttl")
-    for severity, message, focus, pattern in run_shacl(data, shapes, "https://w3id.org/airisp#"):
-        if "my-system" in focus:
-            print(message)
+system = URIRef("https://w3id.org/airisp/data/example/yearbook-v1")
+data = Graph()
+for path in ("ontology/new_design/airisp.ttl", "ontology/new_design/contexts.ttl", "ontology/examples/design_yearbook_app.ttl"):
+    data.parse(path)
+shapes = Graph().parse("build/risk-pattern-shapes.ttl")
+prefixes = "".join(f"PREFIX {shapes.value(d, SH.prefix)}: <{shapes.value(d, SH.namespace)}>\n" for d in shapes.objects(None, SH.declare))
+
+for shape in shapes.subjects(SH.severity, SH.Warning):
+    constraint = shapes.value(shape, SH.sparql)
+    if len(data.query(prefixes + shapes.value(constraint, SH.select), initBindings={"this": system})):
+        print(shapes.value(constraint, SH.message))
 ```
 
-Each line names the pattern, the risk it indicates and the element of your system where the risk appears. The run checks all workflows in the graph and takes a few minutes.
+`sh:Warning` marks the 2,327 specific patterns: lift of at least 3, with at least 3 incidents that report the risk. The other patterns have `sh:Info`. The example gives 62 matches in about a minute.
+
+Each line names the risk, the pattern, how many incidents with this pattern report the risk, and the element of the pattern where the risk appears.
 
 **3. Result.**
 
 - A match means that systems built and used like yours were involved in reported incidents with this risk. It is a pointer for a risk assessment, not a finding about your system.
-- No match does not mean no risk. The 99 patterns come from incident reports, which mostly describe harm from deployed systems. Parts that rarely appear in such reports, such as retrieval steps or knowledge sources, are hardly covered.
+- No match does not mean no risk. The patterns come from incident reports, which mostly describe harm from deployed systems. Parts that rarely appear in such reports, such as retrieval steps or knowledge sources, are hardly covered.
 - A pattern that needs a context (for example a task) only matches when your description states that context.
 - What you leave out matters. A pattern that involves a person only matches if your description has an agent.
 

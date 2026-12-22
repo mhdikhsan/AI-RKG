@@ -30,7 +30,6 @@ from rdflib import Graph, Namespace, URIRef
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "profile_kg"))
 D = ROOT / "profile_kg/data/pattern_shapes"
-O = ROOT / "profile_kg/ontology"
 SH = Namespace("http://www.w3.org/ns/shacl#")
 DCT = Namespace("http://purl.org/dc/terms/")
 CATALOGUE = {"ibm": "https://www.ibm.com/docs/en/watsonx/saas?topic=ai-risk-atlas", "mit": "https://airisk.mit.edu/",

@@ -1,19 +1,19 @@
 # CQ: Which context causes a risk to manifest in a system?
+# Change ?riskName for another risk.
 PREFIX airisp: <https://w3id.org/airisp#>
-PREFIX owl: <http://www.w3.org/2002/07/owl#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
 
-SELECT ?pattern ?identifier ?riskName ?context ?contextName ?contextClass
+SELECT ?id ?contextType ?context ?lift (COUNT(DISTINCT ?finding) AS ?incidents)
 WHERE {
-  ?pattern a airisp:RiskPattern ;
-         airisp:identifier ?identifier ;
-         airisp:indicatesRisk/airisp:name ?riskName .
-  FILTER NOT EXISTS { ?pattern owl:deprecated true }
-  OPTIONAL {
-    ?pattern airisp:requiresContext ?context .
-    ?context a ?contextClass ;
-             airisp:name ?contextName .
-    ?contextClass rdfs:subClassOf+ airisp:ApplicationContext .
-  }
+  VALUES ?riskName { "Data privacy rights alignment" }
+  ?p airisp:indicatesRisk/rdfs:label ?riskName ; airisp:identifier ?id ; airisp:lift ?lift ;
+     airisp:requiresContext ?c ; prov:wasDerivedFrom ?finding .
+  ?c airisp:name ?context ; a ?t .
+  FILTER (STRSTARTS(STR(?t), STR(airisp:)))
+  BIND (STRAFTER(STR(?t), "#") AS ?contextType)
+  FILTER (?lift >= 1.5)
 }
-ORDER BY ?identifier
+GROUP BY ?id ?contextType ?context ?lift
+HAVING (COUNT(DISTINCT ?finding) >= 3)
+ORDER BY DESC(?lift) ?id

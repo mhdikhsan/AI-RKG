@@ -7,6 +7,7 @@ from rdflib import OWL, RDF, RDFS, Graph, Namespace, URIRef
 from rdflib.namespace import SKOS
 
 from scripts.common import STG_RISKS, STG_CROSSWALKS, STG_MITIGATIONS, BUILD, REPORTS, ROOT, STAGING, load_config, log, provenance_line, read_csv, write_text
+from scripts.patterns import patterns_by_risk
 
 LLM_OUT = ROOT / "profile_kg" / "llm_mitigation" / "output"
 MATCH = [SKOS.exactMatch, SKOS.closeMatch, SKOS.relatedMatch, SKOS.broadMatch, SKOS.narrowMatch]
@@ -87,13 +88,10 @@ def main() -> None:
           f"({sum(1 for s, _, _ in mitigates if str(s).startswith(ak))} authored in the ontology file, "
           f"{sum(1 for s, _, _ in mitigates if str(s).startswith(base))} on imported controls)", ""]
 
-    # risk patterns
-    patterns = sorted(set(g.subjects(RDF.type, AK.RiskPattern)), key=str)
-    det = REPORTS / "pattern_detections.csv"
-    L += ["## Risk patterns", "", f"- `airisp:RiskPattern` individuals: {len(patterns)}",
-          f"- risks indicated by a pattern: {len(set(g.objects(None, AK.indicatesRisk)))}",
-          f"- detections in the last validation run: {len(read_csv(det)) if det.exists() else 'not run yet'} "
-          "(`build/reports/pattern_detections.csv`)", ""]
+    by_risk = patterns_by_risk()
+    L += ["## Risk patterns", "", "Not in this graph; read from `build/risk-patterns.ttl` (KG of the paper).", "",
+          f"- `airisp:RiskPattern` individuals: {sum(map(len, by_risk.values()))}",
+          f"- risks indicated by a pattern: {len(by_risk)}", ""]
 
     # validation summary pointer
     val = REPORTS / "validation.md"

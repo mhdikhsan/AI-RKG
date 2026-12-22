@@ -18,7 +18,7 @@ RiskPattern ── requiresContext ──> ArchitecturalContext ── hasElemen
     ├── requiresContext ──> ApplicationContext   (Task, Domain, ...)
     ├── indicatesRisk ────> Risk                 (catalogue entry)
     ├── manifestsAt ──────> Element              (where the risk shows)
-    └── prov:wasDerivedFrom ──> AISystem         (the incidents behind it)
+    └── prov:wasDerivedFrom ──> RiskFinding      (the incidents behind it)
 ```
 
 ## Elements: what a system is made of
@@ -51,7 +51,9 @@ The values are listed in `ontology/new_design/contexts.ttl`. Each vocabulary com
 
 ## Systems and workflows
 
-An **AI system** has one or more **workflows**. A workflow has an architectural context (its elements) and its contexts. This is the shape you use to describe your own system, and the shape of the 1,082 workflows extracted from incident reports. Each of these workflows carries the link to its report (`airisp:source`) and the date of the reported incident (`dct:date`), so that the evidence of a pattern can be ordered in time.
+An **AI system** has one or more **workflows**. A workflow has an architectural context (its elements) and its contexts. This is the shape you use to describe your own system, and the shape of the 2,497 systems described from incident reports.
+
+Each report is a **case** (`airisp:AISystemCase`: an `AIIncident` or an `AISystemAssessment`) that `concerns` one system. The case carries the link to its report (`airisp:source`) and its date (`airisp:date`). For every risk the report shows, the case has a **risk finding** (`airisp:hasRiskFinding`) with the risk (`ofRisk`), the element where it shows (`manifestsAt`) and the people affected (`affects`). Risk patterns are derived from these findings.
 
 ## Risks and their links
 
@@ -65,8 +67,9 @@ All links start from the IBM AI Risk Atlas: IBM to MIT and IBM to OWASP. There a
 | --- | --- |
 | Classes, properties, context values | `https://w3id.org/airisp#Name` (prefix `airisp:`) |
 | Risks | `https://w3id.org/airisp/risk/<id>` |
-| Risk patterns | `https://w3id.org/airisp/pattern/P-0000` |
-| AI systems | `https://w3id.org/airisp/system/<incident id>` |
+| Risk patterns | `https://w3id.org/airisp/data/pattern/<pattern>/<risk>`, e.g. `CO-265/atlas-nonconsensual-use` |
+| Cases | `https://w3id.org/airisp/data/case/<incident id>` |
+| AI systems | `https://w3id.org/airisp/data/system/<incident id>` |
 | Mitigations | `https://w3id.org/airisp/mitigation/<id>` |
 
-Pattern identifiers are never reused. A pattern that is replaced is marked `owl:deprecated`, not deleted.
+The prefix of a pattern says what it requires: `AR-` an architecture, `AP-` application contexts, `CO-` both.
