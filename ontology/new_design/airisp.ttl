@@ -114,12 +114,6 @@ airisp:hasElement rdf:type owl:ObjectProperty ;
             rdfs:range airisp:Element .
 
 
-###  https://w3id.org/airisp#hasFindingStatus
-airisp:hasFindingStatus rdf:type owl:ObjectProperty ;
-                        rdfs:domain airisp:RiskFinding ;
-                        rdfs:range airisp:FindingStatus .
-
-
 ###  https://w3id.org/airisp#hasLifecycleStage
 airisp:hasLifecycleStage rdf:type owl:ObjectProperty ;
                    rdfs:subPropertyOf airisp:hasContext ;
@@ -523,11 +517,6 @@ airisp:Engineer rdf:type owl:Class ;
           rdfs:subClassOf airisp:Generate .
 
 
-###  https://w3id.org/airisp#FindingStatus
-airisp:FindingStatus rdf:type owl:Class ;
-                     rdfs:comment "How a risk finding is known: materialised, demonstrated, estimated or anticipated."@en .
-
-
 ###  https://w3id.org/airisp#Generate
 airisp:Generate rdf:type owl:Class ;
           rdfs:subClassOf airisp:Process .
@@ -683,10 +672,6 @@ airisp:Risk rdf:type owl:Class ;
 ###  https://w3id.org/airisp#RiskFinding
 airisp:RiskFinding rdf:type owl:Class ;
                    rdfs:subClassOf [ rdf:type owl:Restriction ;
-                                     owl:onProperty airisp:hasFindingStatus ;
-                                     owl:cardinality "1"^^xsd:nonNegativeInteger
-                                   ] ,
-                                   [ rdf:type owl:Restriction ;
                                      owl:onProperty airisp:ofRisk ;
                                      owl:cardinality "1"^^xsd:nonNegativeInteger
                                    ] ;
@@ -778,34 +763,6 @@ airisp:Transform rdf:type owl:Class ;
 #################################################################
 #    Individuals
 #################################################################
-
-###  https://w3id.org/airisp#anticipated
-airisp:anticipated rdf:type owl:NamedIndividual ,
-                            airisp:FindingStatus ;
-                   airisp:description "The risk is expected for a planned system." ;
-                   airisp:name "Anticipated" .
-
-
-###  https://w3id.org/airisp#demonstrated
-airisp:demonstrated rdf:type owl:NamedIndividual ,
-                             airisp:FindingStatus ;
-                    airisp:description "A test or evaluation showed the risk." ;
-                    airisp:name "Demonstrated" .
-
-
-###  https://w3id.org/airisp#estimated
-airisp:estimated rdf:type owl:NamedIndividual ,
-                          airisp:FindingStatus ;
-                 airisp:description "The risk is judged likely for an existing system, by an assessor or from a risk pattern." ;
-                 airisp:name "Estimated" .
-
-
-###  https://w3id.org/airisp#materialised
-airisp:materialised rdf:type owl:NamedIndividual ,
-                             airisp:FindingStatus ;
-                    airisp:description "The risk happened: harm or near-harm." ;
-                    airisp:name "Materialised" .
-
 
 #################################################################
 #    General axioms

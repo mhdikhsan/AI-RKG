@@ -7,9 +7,9 @@ ontology:
   contexts: ontology/new_design/contexts.ttl
   shapes: ontology/new_design/shapes.ttl
   examples: ontology/new_design/example.ttl
-  core_sha256: "56b00d9da14174eafdbed6aefab4b2eb0c15909cc0225f284aadc3b1ad882123"
+  core_sha256: "83c366c250147e65525707286ee4480faed92707aaed3a730d6d206ea6149bca"
   contexts_sha256: "4af1f4a39f5eaeb977799979698b73b8d29fbf496e7ce879bc36ace52f41fc74"
-  shapes_sha256: "7516fc9e155926e8ab5531e5a244c09cb10e4676fad3d3900c794a1dbbb7cf16"
+  shapes_sha256: "cb6f6ac428eff83cbf6d2721b149b450cd07f45c2d33118b1c2e1bd11a24d144"
 
 authored_instances:
   keep: [context_values, stakeholders, mitigation_links, risk_patterns]

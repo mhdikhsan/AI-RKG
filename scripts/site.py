@@ -15,6 +15,7 @@ from scripts.merge import bind_prefixes
 from scripts.patterns import PATTERNS, SHAPES, Patterns
 
 KG = BUILD / "airisp-core-kg.ttl"
+ALIGNMENT = ROOT / "ontology" / "new_design" / "airisp-beam-alignment.ttl"
 TEMPLATES = ROOT / "scripts" / "templates"
 RENDER_JS = ROOT / "profile_kg" / "shapes_page" / "render.js"
 CONTEXTS = [("Task", "Tasks"), ("Domain", "Domains"), ("Capability", "Capabilities"), ("Stakeholder", "Stakeholders"),
@@ -49,7 +50,7 @@ class Site:
         """The risk and mitigation entries of the KG with the current ontology"""
         g = Graph()
         bind_prefixes(g, self.cfg)
-        for path in ontology_files(self.cfg):
+        for path in [*ontology_files(self.cfg), ALIGNMENT]:
             g.parse(path)
         kept = (f"{self.base}risk/", f"{self.base}mitigation/")
         for t in Graph().parse(KG):
@@ -193,7 +194,8 @@ class Site:
                   ("data/risks-and-mitigations.ttl", entries.serialize(format="turtle"), "Risks and mitigations with their links"),
                   ("ontology/airkg.ttl", (ROOT / o["core"]).read_text(encoding="utf-8"), "AIRISP ontology: classes and properties"),
                   ("ontology/contexts.ttl", (ROOT / o["contexts"]).read_text(encoding="utf-8"), "Context values and their links to DPV"),
-                  ("ontology/shapes.ttl", (ROOT / o["shapes"]).read_text(encoding="utf-8"), "SHACL shapes that check the data against the ontology")]
+                  ("ontology/shapes.ttl", (ROOT / o["shapes"]).read_text(encoding="utf-8"), "SHACL shapes that check the data against the ontology"),
+                  ("ontology/airisp-beam-alignment.ttl", ALIGNMENT.read_text(encoding="utf-8"), "Alignment of AIRISP to the BEAM ontology")]
         for path, text, _ in wanted:
             write_text(SITE / path, text)
         return [{"href": path, "what": what, "size": f"{(SITE / path).stat().st_size / 1024:,.0f} kB"} for path, _, what in wanted]

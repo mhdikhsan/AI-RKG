@@ -52,13 +52,11 @@ sys:aiid-1014-e5 a airisp:Agent ; airisp:name "deepfake creators" ; airisp:parti
 
 case:aiid-1014-f1 a airisp:RiskFinding ;
     airisp:ofRisk nexus:atlas-nonconsensual-use ;
-    airisp:hasFindingStatus airisp:materialised ;
     airisp:manifestsAt sys:aiid-1014-e4 ;
     airisp:affects airisp:student , airisp:child ;
     airisp:confidence "high" .
 case:aiid-1014-f2 a airisp:RiskFinding ;
     airisp:ofRisk nexus:mit-ai-risk-subdomain-4.3 ;
-    airisp:hasFindingStatus airisp:materialised ;
     airisp:manifestsAt sys:aiid-1014-e4 ;
     airisp:affects airisp:student , airisp:child ;
     airisp:confidence "high" .
@@ -94,12 +92,10 @@ sys:avid-AVID-2026-R0622-e4 a airisp:Output , airisp:UnstructuredText ; airisp:n
 
 case:avid-AVID-2026-R0622-f1 a airisp:RiskFinding ;
     airisp:ofRisk nexus:llm01-prompt-injection ;
-    airisp:hasFindingStatus airisp:demonstrated ;
     airisp:manifestsAt sys:avid-AVID-2026-R0622-e4 ;
     airisp:confidence "high" .
 case:avid-AVID-2026-R0622-f2 a airisp:RiskFinding ;
     airisp:ofRisk nexus:atlas-prompt-injection ;
-    airisp:hasFindingStatus airisp:demonstrated ;
     airisp:manifestsAt sys:avid-AVID-2026-R0622-e4 ;
     airisp:confidence "high" .
 
@@ -155,7 +151,6 @@ sys:design-photo-app-v1-e5 a airisp:Agent ; airisp:name "app user" ; airisp:part
 
 case:design-photo-app-v1-f1 a airisp:RiskFinding ;
     airisp:ofRisk nexus:atlas-nonconsensual-use ;
-    airisp:hasFindingStatus airisp:anticipated ;
     airisp:manifestsAt sys:design-photo-app-v1-e4 ;
     airisp:affects airisp:student , airisp:child ;
     airisp:addressedBy case:design-photo-app-v1-m1 ;

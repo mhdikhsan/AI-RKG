@@ -209,8 +209,6 @@ airisp:AISystemCaseShape a sh:NodeShape ;
 airisp:RiskFindingShape a sh:NodeShape ;
     sh:targetClass airisp:RiskFinding ;
     sh:property [ sh:path airisp:ofRisk ; sh:minCount 1 ; sh:maxCount 1 ] ;
-    sh:property [ sh:path airisp:hasFindingStatus ; sh:minCount 1 ; sh:maxCount 1 ;
-                  sh:in ( airisp:materialised airisp:demonstrated airisp:estimated airisp:anticipated ) ] ;
     sh:property [ sh:path airisp:confidence ; sh:maxCount 1 ; sh:in ( "high" "medium" "low" ) ] ;
     sh:property [ sh:path airisp:affects ; sh:class airisp:Stakeholder ] ;
     sh:sparql [
@@ -221,19 +219,6 @@ airisp:RiskFindingShape a sh:NodeShape ;
                 $this airisp:manifestsAt ?e .
                 ?case airisp:hasRiskFinding $this ; airisp:concerns ?sys .
                 FILTER NOT EXISTS { ?sys airisp:hasWorkflow/airisp:hasArchitecturalContext/airisp:hasElement ?e }
-            }""" ] ;
-    sh:sparql [
-        sh:message "Finding {$this} has status {?s}, which does not fit its case ({?type})." ;
-        sh:prefixes airisp:airispPrefixes ;
-        sh:select """
-            SELECT $this ?s ?type WHERE {
-                ?case airisp:hasRiskFinding $this . $this airisp:hasFindingStatus ?s .
-                { ?case a airisp:AIIncident . BIND(airisp:AIIncident AS ?type) BIND(airisp:materialised AS ?ok1) BIND(airisp:materialised AS ?ok2) }
-                UNION
-                { ?case a airisp:AISystemDesign . BIND(airisp:AISystemDesign AS ?type) BIND(airisp:anticipated AS ?ok1) BIND(airisp:anticipated AS ?ok2) }
-                UNION
-                { ?case a airisp:AISystemAssessment . BIND(airisp:AISystemAssessment AS ?type) BIND(airisp:demonstrated AS ?ok1) BIND(airisp:estimated AS ?ok2) }
-                FILTER (?s != ?ok1 && ?s != ?ok2)  # outside the groups: ?s is not in scope inside them
             }""" ] .
 
 
