@@ -300,7 +300,7 @@ airisp:explicitSupport rdf:type owl:DatatypeProperty ;
                        rdfs:subPropertyOf owl:topDataProperty ;
                        rdfs:domain airisp:RiskPattern ;
                        rdfs:range xsd:integer ;
-                       rdfs:comment "Cases whose whole system is the pattern and that name its risk."@en .
+                       rdfs:comment "Cases whose whole system is the pattern."@en .
 
 
 ###  https://w3id.org/airisp#identifier
@@ -348,7 +348,7 @@ airisp:support rdf:type owl:DatatypeProperty ;
                rdfs:subPropertyOf owl:topDataProperty ;
                rdfs:domain airisp:RiskPattern ;
                rdfs:range xsd:integer ;
-               rdfs:comment "Cases whose system contains the pattern and that name its risk."@en .
+               rdfs:comment "Cases whose system contains the pattern."@en .
 
 
 ###  https://w3id.org/airisp#version

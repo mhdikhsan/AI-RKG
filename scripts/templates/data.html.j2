@@ -1,0 +1,36 @@
+{% extends "_base.html.j2" %}
+{% block title %}Data{% endblock %}
+{% block body %}
+<main class="band"><div class="wrap">
+<h1>Data</h1>
+<p class="lead">The whole graph as Turtle files, and the way to read a single entry.</p>
+<section class="part">
+<h2>Files</h2>
+<table class="stack">
+  <thead><tr><th>File</th><th>Content</th><th class="n">Size</th></tr></thead>
+  <tbody>
+  {% for f in files %}
+  <tr><td><a href="{{ f.href }}"><code>{{ f.href }}</code></a></td><td>{{ f.what }}</td><td class="n">{{ f.size }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</section>
+<section class="part">
+<h2>Identifiers</h2>
+<p class="note">Every identifier starts with <code>{{ base }}</code>. In a browser it opens the page of the entry; a program that asks for <code>text/turtle</code> gets its description.</p>
+<pre tabindex="0">curl -L -H "Accept: text/turtle" {{ base }}data/pattern/CO-265/atlas-nonconsensual-use
+curl -L -H "Accept: text/turtle" {{ base }}risk/atlas-nonconsensual-use</pre>
+<table class="stack" style="margin-top:20px">
+  <thead><tr><th>Identifier</th><th>Entry</th></tr></thead>
+  <tbody>
+  <tr><td><code>{{ base }}data/pattern/&lt;pattern&gt;/&lt;risk&gt;</code></td><td>A risk pattern, with its template, risk and shape</td></tr>
+  <tr><td><code>{{ base }}data/pattern/&lt;pattern&gt;/ac</code>, <code>/p1</code>, <code>/p2</code> …</td><td>The architectural template of a pattern and its elements</td></tr>
+  <tr><td><code>{{ base }}data/pattern-shape/&lt;pattern&gt;-&lt;risk&gt;</code></td><td>The SHACL shape of a risk pattern</td></tr>
+  <tr><td><code>{{ base }}risk/&lt;risk&gt;</code>, <code>{{ base }}mitigation/&lt;mitigation&gt;</code></td><td>A risk or a mitigation</td></tr>
+  <tr><td><code>{{ ak }}&lt;term&gt;</code></td><td>A class, property or context value of the ontology</td></tr>
+  </tbody>
+</table>
+</section>
+</div></main>
+{% endblock %}
+{% block foot %}{{ provenance }}{% endblock %}

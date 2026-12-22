@@ -44,12 +44,14 @@ The proxy must pass the request header `Accept` unchanged (the default).
 
 | Request | Answer |
 | --- | --- |
-| `/` | home page |
+| `/` | home page: search and filter the risk patterns |
 | `/` with `Accept: text/turtle` | the ontology, `ontology/airkg.ttl` |
 | `/ontology/airkg.ttl`, `/ontology/contexts.ttl`, `/ontology/shapes.ttl` | ontology files, `text/turtle` |
-| `/data/airisp-core-kg.ttl`, `/data/airisp-core-kg.nt`, `/data/dataset.ttl` | knowledge graph files |
-| `/risk/<id>`, `/pattern/<id>`, `/system/<id>`, `/mitigation/<id>` | HTML page of the entry; with `Accept: text/turtle` its Turtle description |
-| `/pattern/<id>/<part>`, `/system/<id>/<part>` | redirect (303) to the entry `<id>` |
+| `/data/risk-patterns.ttl`, `/data/risk-pattern-shapes.ttl`, `/data/risks-and-mitigations.ttl` | knowledge graph files |
+| `/risk/<id>`, `/mitigation/<id>` | HTML page of the entry; with `Accept: text/turtle` its Turtle description |
+| `/data/pattern/<pattern>/<risk>` | redirect (303) to the pattern on the home page; with `Accept: text/turtle` its Turtle description |
+| `/data/pattern/<pattern>/ac`, `/data/pattern/<pattern>/p1` … | redirect (303) to the pattern they belong to |
+| `/data/pattern-shape/<pattern>-<risk>` | redirect (303) to the risk pattern of the shape |
 
 Every answer carries `Access-Control-Allow-Origin: *`, so the files can be loaded by web tools.
 

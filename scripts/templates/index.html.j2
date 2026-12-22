@@ -1,0 +1,115 @@
+{% extends "_base.html.j2" %}
+{% block title %}Risk patterns{% endblock %}
+{% block head %}<link rel="alternate" type="text/turtle" href="ontology/airkg.ttl" title="AIRISP ontology">{% endblock %}
+{% block body %}
+<div class="band title"><div class="wrap">
+  <h1>Risk patterns</h1>
+  <p class="lead">A risk pattern describes a part of an AI workflow, its context, or both, and the risk that incidents with it name. Each one has an identifier, a Turtle description and a SHACL shape that finds the pattern in an AI system.</p>
+  <div id="load">Loading the patterns…</div>
+  <noscript><p class="note">This page needs JavaScript. The same data is in the files on the <a href="data.html">Data</a> page.</p></noscript>
+</div></div>
+
+<main>
+<div class="band"><div class="wrap grid">
+  <aside>
+    <h2>Filters</h2>
+    <div class="row presets" id="presets">
+      <button type="button" data-p="specific">Specific risks</button>
+      <button type="button" data-p="all">All patterns</button>
+      <button type="button" data-p="arch10">Architecture, 10+ incidents</button>
+      <button type="button" data-p="owasp">OWASP, lift 2+</button>
+    </div>
+    <fieldset>
+      <legend>Strength</legend>
+      <label><input type="checkbox" id="specific"> <span>Specific risks only <small>lift ≥ 3 and 3+ incidents name the risk</small></span></label>
+      <div class="nums">
+        <label>Min. incidents <input type="number" id="minSupport" min="0" step="1" inputmode="numeric"></label>
+        <label>Min. naming risk <input type="number" id="minReporting" min="0" step="1" inputmode="numeric"></label>
+        <label>Min. lift <input type="number" id="minLift" min="0" step="0.5" inputmode="decimal"></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Kind of pattern</legend>
+      <label><input type="checkbox" id="k-architecture"> <span>Architecture <small>elements and flows</small></span></label>
+      <label><input type="checkbox" id="k-application"> <span>Application <small>context values</small></span></label>
+      <label><input type="checkbox" id="k-combination"> <span>Combination <small>both</small></span></label>
+    </fieldset>
+    <fieldset>
+      <legend>Risk catalogue</legend>
+      <label><input type="checkbox" id="c-ibm"> IBM AI Risk Atlas</label>
+      <label><input type="checkbox" id="c-mit"> MIT AI Risk Repository</label>
+      <label><input type="checkbox" id="c-owasp"> OWASP Top 10 for LLM applications</label>
+    </fieldset>
+    <fieldset>
+      <legend><label for="riskInput">Risks</label></legend>
+      <input type="search" id="riskInput" list="riskList" placeholder="Type a risk, then pick it" autocomplete="off">
+      <datalist id="riskList"></datalist>
+      <div class="chips" id="riskChips"></div>
+    </fieldset>
+    <fieldset>
+      <legend><label for="contextInput">Required context</label></legend>
+      <input type="search" id="contextInput" list="contextList" placeholder="Type a value, then pick it" autocomplete="off">
+      <datalist id="contextList"></datalist>
+      <div class="chips" id="contextChips"></div>
+    </fieldset>
+    <p class="note">No box ticked in a group means no limit on it. Several context values: the pattern requires all of them. Lift: how much more often incidents with the pattern name the risk than incidents in general.</p>
+  </aside>
+
+  <section class="readout">
+    <div class="big" aria-live="polite"><span id="nSel">–</span> <small>risk patterns of <span id="nAll">–</span></small></div>
+    <div class="figs">
+      <div><b id="fPat">–</b><span>distinct templates</span></div>
+      <div><b id="fRisk">–</b><span>risks</span></div>
+      <div><b id="fWarn">–</b><span>sh:Warning</span></div>
+      <div><b id="fInfo">–</b><span>sh:Info</span></div>
+    </div>
+    <div class="bars" id="bars"></div>
+    <div class="row">
+      <button type="button" class="main" id="saveShapes">Download shapes</button>
+      <button type="button" class="main" id="savePatterns">Download patterns</button>
+      <button type="button" id="copyShapes">Copy shapes</button>
+      <button type="button" id="copyPatterns">Copy patterns</button>
+    </div>
+    <p id="status" role="status"></p>
+    <details>
+      <summary>The same selection as SPARQL, for a triple store</summary>
+      <p class="note">Over <a href="data/risk-patterns.ttl">risk-patterns.ttl</a>: the SELECT gives the chosen risk patterns. With <a href="data/risk-pattern-shapes.ttl">risk-pattern-shapes.ttl</a> in the same store, the UPDATE switches every other shape off (<code>sh:deactivated true</code>).</p>
+      <div class="pair">
+        <div><h3>Selection query <button type="button" data-copy="qSel">Copy</button></h3><pre id="qSel" tabindex="0"></pre></div>
+        <div><h3>Deactivate the rest <button type="button" data-copy="qDeact">Copy</button></h3><pre id="qDeact" tabindex="0"></pre></div>
+      </div>
+    </details>
+
+    <div class="tools">
+      <label>Find in the selection<input type="search" id="find" placeholder="Pattern id, risk or element"></label>
+      <label>Sort by<select id="sort">
+        <option value="lift">Lift</option><option value="k">Incidents naming the risk</option><option value="s">Incidents with the pattern</option><option value="id">Pattern id</option>
+      </select></label>
+    </div>
+    <div class="legend" id="lg"></div>
+    <table class="stack" id="list">
+      <thead><tr><th>Pattern</th><th>Risk</th><th class="n">Naming / with pattern</th><th class="n">Lift</th><th>Severity</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="row pager"><button type="button" id="prev">Previous</button><span id="page"></span><button type="button" id="next">Next</button></div>
+  </section>
+</div></div>
+
+<section class="band" id="preview"><div class="wrap">
+  <h2 id="pvTitle">Pattern and shape</h2>
+  <p class="note" id="pvNote"></p>
+  <p class="iri" id="pvIri"></p>
+  <div id="pvFig"></div>
+  <div class="pair">
+    <div><h3>Risk pattern <button type="button" data-copy="pvPat">Copy</button></h3><pre id="pvPat" tabindex="0"></pre></div>
+    <div><h3>SHACL shape <button type="button" data-copy="pvShape">Copy</button></h3><pre id="pvShape" tabindex="0"></pre></div>
+  </div>
+</div></section>
+</main>
+{% endblock %}
+{% block foot %}Incidents: AI Incident Database (CC BY-SA 4.0) and AVID.{% endblock %}
+{% block scripts %}
+<script src="render.js" defer></script>
+<script src="data/patterns.js" defer></script>
+<script src="explorer.js" defer></script>
+{% endblock %}
