@@ -180,8 +180,8 @@ footer p { max-width: 46em; }
 
 <section id="shape" class="frame split">
 <div class="side">
-<h2><span>A1</span>SHACL shape for pattern detection</h2>
-<p>One shape reads all risk patterns as data and reports each one that a workflow contains. The archive also has a compiled shape for each of the 12,064 patterns, in <code>risk-pattern-shapes.ttl</code> (Listing 1.2 of the paper).</p>
+<h2><span>A1</span>SHACL detection shape</h2>
+<p>This shape checks a workflow against every risk pattern in the graph. <code>risk-pattern-shapes.ttl</code> in the archive has one generated shape for each of the 12,064 pattern&ndash;risk pairs, as in Listing 1.2 of the paper.</p>
 </div>
 <div>
 <!--listing:shape-->
@@ -190,8 +190,8 @@ footer p { max-width: 46em; }
 
 <section id="detection-example" class="frame split">
 <div class="side">
-<h2><span>A2</span>Example of pattern detection</h2>
-<p>CO-265 indicates &ldquo;Nonconsensual use&rdquo; (IBM AI Risk Atlas). <a href="https://incidentdatabase.ai/cite/1014/">AIID incident 1014</a>, &ldquo;Students in Maltese Schools Reportedly Being Targeted by Deepfake Nudes&rdquo;, has the seven context values it requires and every element and flow.</p>
+<h2><span>A2</span>Running example</h2>
+<p>Risk pattern CO-265 indicates &ldquo;Nonconsensual use&rdquo; (IBM AI Risk Atlas). <a href="https://incidentdatabase.ai/cite/1014/">AIID incident 1014</a>, &ldquo;Students in Maltese Schools Reportedly Being Targeted by Deepfake Nudes&rdquo;, has the seven context values it requires and every element and flow.</p>
 </div>
 <div class="scroll"><table>
 <caption class="vh">Context values that CO-265 requires and incident 1014 has</caption>
@@ -253,7 +253,7 @@ footer p { max-width: 46em; }
 <p>The risk manifests at p2, which is e4 in the workflow.</p></div>
 </figure>
 <div>
-<p>The finding of incident 1014 names the same element, e4.</p>
+<p>The incident&rsquo;s own risk finding names e4 too.</p>
 </div>
 <div>
 <div class="scroll"><table>
@@ -262,15 +262,15 @@ footer p { max-width: 46em; }
 <tr><td>CO-265</td><td>architecture and seven context values</td><td class="num">8</td><td class="num">8</td><td class="num">4.34</td></tr>
 <tr><td>AR-028</td><td>the same architecture alone</td><td class="num">187</td><td class="num">174</td><td class="num">4.04</td></tr>
 </tbody></table></div>
-<p><code>s</code> records contain the pattern and <code>k</code> of them report nonconsensual use. Lift is <code>k</code>/<code>s</code> divided by 576/2,501, the share of all records that report the risk. The 8 records of CO-265 are AIID incidents 797, 812, 943, 945, 1014, 1266, 1342 and 1352.</p>
+<p><code>s</code>: records that match the pattern. <code>k</code>: those that also report nonconsensual use. Lift: <code>k</code>/<code>s</code> divided by 576/2,501, the risk&rsquo;s share in all records. CO-265 matches AIID incidents 797, 812, 943, 945, 1014, 1266, 1342 and 1352.</p>
 </div>
 </section>
 
 <section id="uc1-query" class="frame split">
 <div class="side">
-<h2><span>A3</span>CQ1: candidate risks</h2>
-<p>The queries read the validation report of the chatbot description together with AIRISP-KG and the pattern shapes. That description belongs to the use case partner and is not published, so the archive alone does not reproduce this output. The queries run on any other system description and its report.</p>
-<p>A risk is specific when a matched pattern has a lift of at least 3 and at least 3 records that report the risk. The 23 rows of the second query cover the 12 risks of Figure 3 of the paper.</p>
+<h2><span>A3</span>CQ1: Candidate risks</h2>
+<p>Input: AIRISP-KG, the pattern shapes and the validation report for the chatbot. The chatbot description belongs to the use case partner and is not published, so the archive alone cannot reproduce this output. Any other system description works with the same queries.</p>
+<p>Specific risk: a matched pattern has lift &ge; 3 and <code>k</code> &ge; 3. The second query returns 23 rows, which cover the 12 risks in Figure 3 of the paper.</p>
 </div>
 <div>
 <!--listing:cq1-matched-->
@@ -282,8 +282,8 @@ footer p { max-width: 46em; }
 
 <section id="uc2-query" class="frame split">
 <div class="side">
-<h2><span>A4</span>CQ2: evidence of a candidate risk</h2>
-<p>One row per specific risk, for its matched pattern with the highest lift. Table 3 of the paper.</p>
+<h2><span>A4</span>CQ2: Risk evidence</h2>
+<p>Each specific risk appears once, with its highest-lift pattern (Table 3 of the paper).</p>
 </div>
 <div>
 <!--listing:cq2-->
@@ -293,8 +293,8 @@ footer p { max-width: 46em; }
 
 <section id="uc-3" class="frame split">
 <div class="side">
-<h2><span>A5</span>CQ3: risks across application contexts</h2>
-<p>The query adds one of the 21 domains at a time to the context of the chatbot. Table 4 of the paper keeps only the risks that the chatbot does not have yet, with the highest lift per risk.</p>
+<h2><span>A5</span>CQ3: Context changes</h2>
+<p>The query adds each of the 21 domains to the chatbot context, one at a time. Table 4 of the paper lists only the risks that are new for the chatbot.</p>
 </div>
 <div>
 <!--listing:cq3-->
@@ -304,8 +304,8 @@ footer p { max-width: 46em; }
 
 <section id="prompts" class="frame split">
 <div class="side">
-<h2><span>A6</span>Prompts of the language models</h2>
-<p>Names in braces are filled in per record. The description prompt takes its classes and values from the <a href="https://github.com/mhdikhsan/AI-RKG/tree/main/profile_kg/llm_profile/airkg_snapshot">AIRKG vocabulary</a>, the predecessor of AIRISP, and its answers follow a <a href="https://github.com/mhdikhsan/AI-RKG/blob/main/profile_kg/llm_profile/schema/profile.schema.json">JSON schema</a>.</p>
+<h2><span>A6</span>LLM prompts</h2>
+<p>Names in braces are filled per record. Classes and values in the first prompt come from the <a href="https://github.com/mhdikhsan/AI-RKG/tree/main/profile_kg/llm_profile/airkg_snapshot">AIRKG vocabulary</a>, the predecessor of AIRISP. Answers follow a <a href="https://github.com/mhdikhsan/AI-RKG/blob/main/profile_kg/llm_profile/schema/profile.schema.json">JSON schema</a>.</p>
 </div>
 <div>
 <!--listing:prompt-profile-->
@@ -316,12 +316,12 @@ footer p { max-width: 46em; }
 
 <section id="content" class="frame">
 <div class="split">
-<h2><span>A7</span>Content of AIRISP-KG</h2>
+<h2><span>A7</span>AIRISP-KG content</h2>
 <p class="lead">471,027 triples: AIRISP, the risk patterns, and 2,497 cases (1,831 AIID incidents, 666 AVID assessments) with their systems, workflows and 6,443 risk findings. The patterns cite 2,490 records as evidence.</p>
 </div>
 
 <div class="split pair">
-<h3>Risk entries per catalog</h3>
+<h3>Catalog coverage</h3>
 <div class="scroll"><table class="catalogs">
 <thead><tr><th scope="col">Catalog</th><th scope="col" class="num"><i class="all"></i>All</th><th scope="col" class="num"><i class="pattern"></i>With a pattern</th><th scope="col" class="num"><i class="specific"></i>With a specific pattern</th><th scope="col" class="bar"><span class="vh">Share</span></th></tr></thead>
 <tbody>
@@ -334,11 +334,11 @@ footer p { max-width: 46em; }
 
 <div class="split pair">
 <div>
-<h3>Risk patterns by kind</h3>
-<p>A pair of pattern and risk is specific when its lift is at least 3 and at least 3 records report the risk. A pattern is specific when one of its pairs is.</p>
+<h3>Pattern types</h3>
+<p>Specific pair: lift &ge; 3 and <code>k</code> &ge; 3. A specific pattern has at least one specific pair.</p>
 </div>
 <div class="scroll"><table>
-<thead><tr><th scope="col">Kind</th><th scope="col" class="num">Patterns</th><th scope="col" class="num">Specific</th><th scope="col" class="num">Pairs with a risk</th><th scope="col" class="num">Specific</th></tr></thead>
+<thead><tr><th scope="col">Type</th><th scope="col" class="num">Patterns</th><th scope="col" class="num">Specific patterns</th><th scope="col" class="num">Pattern&ndash;risk pairs</th><th scope="col" class="num">Specific pairs</th></tr></thead>
 <tbody>
 <tr><td>Architectural (AR)</td><td class="num">540</td><td class="num">215</td><td class="num">2,513</td><td class="num">535</td></tr>
 <tr><td>Application context (AP)</td><td class="num">1,421</td><td class="num">437</td><td class="num">4,421</td><td class="num">922</td></tr>
@@ -349,8 +349,8 @@ footer p { max-width: 46em; }
 
 <div class="split pair">
 <div>
-<h3>Patterns that require a context value</h3>
-<p>3,258 of the 3,798 patterns require at least one. A pattern counts once for every class it requires.</p>
+<h3>Required context</h3>
+<p>3,258 of the 3,798 patterns require a context value. A pattern can count in several rows.</p>
 </div>
 <div class="scroll"><table>
 <caption class="vh">Patterns per context class; the full bar width is all 3,798 patterns</caption>
@@ -367,7 +367,7 @@ footer p { max-width: 46em; }
 </div>
 
 <div class="split pair">
-<h3>Risk entries with the most evidence</h3>
+<h3>Most reported risks</h3>
 <div class="scroll"><table>
 <thead><tr><th scope="col">Risk entry</th><th scope="col">Catalog</th><th scope="col" class="num">Records</th><th scope="col" class="num">Patterns</th><th scope="col" class="num">Specific</th></tr></thead>
 <tbody>
@@ -383,8 +383,8 @@ footer p { max-width: 46em; }
 </main>
 
 <footer class="frame split">
-<p>Listings and query output are copied by script from commit <a href="https://github.com/mhdikhsan/AI-RKG/tree/{{commit}}"><code>{{commit_short}}</code></a>.</p>
-<p>Ontology and knowledge graph: <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Code: MIT. Imported risk entries keep the license of their catalog. Type: D-DIN and IBM Plex Mono, SIL Open Font License. This page sets no cookies and loads nothing from other servers.</p>
+<p>Listings and query output: commit <a href="https://github.com/mhdikhsan/AI-RKG/tree/{{commit}}"><code>{{commit_short}}</code></a>.</p>
+<p>Ontology and knowledge graph: <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Code: MIT. Imported risk entries keep the license of their catalog. Fonts: SIL Open Font License.</p>
 </footer>
 
 <script>
