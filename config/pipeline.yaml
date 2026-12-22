@@ -44,12 +44,12 @@ sources:
       - "2.3/legal/eu/legal-eu.ttl"
   beam:
     url: "https://semsys.ai.wu.ac.at/beam/beam_core.ttl"
-    manual_file: profile_kg/ontology/beam/core.ttl
+    manual_file: ontology/beam/core.ttl
   iso22989:
     manual_file: sources/manual/iso22989_roles.csv
     standard_url: "https://www.iso.org/standard/74296.html"
 
-  # --- Incident / vulnerability sources for risk-pattern population (extractor/llm_motif/) ---
+  # --- Incident / vulnerability sources for risk-pattern population (profile_kg/llm_motif/) ---
   aiid:
     url: "https://pub-72b2b2fc36ec423189843747af98f80e.r2.dev/{snapshot}"
     snapshot: "backup-20261123100712.tar.bz2"

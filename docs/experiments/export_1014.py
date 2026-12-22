@@ -2,7 +2,7 @@
 See docs/grouping_redesign.md, section 5.1.
 
 Run from the repo root:
-  PYTHONPATH=extractor/llm_motif:extractor/llm_mitigation .venv/bin/python docs/experiments/export_1014.py \
+  PYTHONPATH=profile_kg/llm_motif:profile_kg/llm_mitigation .venv/bin/python docs/experiments/export_1014.py \
       docs/experiments/aiid_1014/B_summary_plus_report.json docs/experiments/aiid_1014/aiid-1014.ttl
 """
 import json, sys

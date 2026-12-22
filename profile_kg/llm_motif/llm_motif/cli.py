@@ -14,7 +14,7 @@ from . import stages
 from .core import APP, ARCH, Vocab, load_cfg, stage_cfg
 from .fake import get_provider
 
-os.environ.setdefault("AIRKG_PIPELINE_CONFIG", "extractor/llm_motif/airkg_snapshot/pipeline.yaml")
+os.environ.setdefault("AIRKG_PIPELINE_CONFIG", "profile_kg/llm_motif/airkg_snapshot/pipeline.yaml")
 
 STAGES = click.Choice(["profile", "abstract"])
 

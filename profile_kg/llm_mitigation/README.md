@@ -2,7 +2,7 @@
 
 Proposes `airisp:mitigates` links between MIT controls and catalogue risks. Only rows a reviewer accepts enter the KG. On hold.
 
-Install: `.venv/Scripts/python -m pip install -e extractor/llm_mitigation`. Set the API key; `provider` and the `openai:` block work as in llm-motif.
+Install: `.venv/Scripts/python -m pip install -e profile_kg/llm_mitigation`. Set the API key; `provider` and the `openai:` block work as in llm-motif.
 
 | Command | Does | API calls |
 |---|---|---|
@@ -18,4 +18,4 @@ Review: fill `reviewer` and `decision` (`accept`/`reject`); accept only if the c
 
 Answers are cached in `cache/`. OWASP risks have only a name, so their shortlists are shorter.
 
-Tests: `.venv/Scripts/python -m pytest -q extractor/llm_mitigation/tests`
+Tests: `.venv/Scripts/python -m pytest -q profile_kg/llm_mitigation/tests`

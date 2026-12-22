@@ -1,6 +1,6 @@
 # Risk Pattern Construction
 
-A risk pattern  is derived from many incident reports that show the same risk in systems built the same way, and it has to pass fixed rules before it enters the graph. This page describes the steps in plain words. The commands and settings are in [`extractor/llm_motif/README.md`](../extractor/llm_motif/README.md).
+A risk pattern  is derived from many incident reports that show the same risk in systems built the same way, and it has to pass fixed rules before it enters the graph. This page describes the steps in plain words. The commands and settings are in [`profile_kg/llm_motif/README.md`](../profile_kg/llm_motif/README.md).
 
 ## The steps
 
@@ -38,7 +38,7 @@ For every accepted pattern, the effect of removing each of its parts is recorded
 - Every version of every pattern is kept in `staging/patterns/pattern_versions.jsonl`.
 - The accepted patterns are written to `staging/patterns/accepted_patterns.ttl`, together with the systems they were derived from.
 - The outcome of the rules for every candidate, with its matched workflows, share and lift, is in `build/reports/pattern_rules.csv`; the effect of each part is in `build/reports/part_effects.csv`.
-- Tables of each step (groups, validation numbers, logs) of this run are in the tag `legacy-llm-motif-refactor`, folder `extractor/llm_motif/output/`. Files that contain text of incident reports are not in the repository.
+- Tables of each step (groups, validation numbers, logs) of this run are in the tag `legacy-llm-motif-refactor`, folder `profile_kg/llm_motif/output/`. Files that contain text of incident reports are not in the repository.
 
 ## Current numbers
 

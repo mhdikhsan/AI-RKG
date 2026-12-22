@@ -8,4 +8,4 @@ ONTOLOGY = [AIRISP / "airisp.ttl", AIRISP / "contexts.ttl"]     # the terms and 
 SHAPES = AIRISP / "shapes.ttl"                                  # integrity shapes and PatternDetectionShape
 BEAM_ALIGNMENT = AIRISP / "airisp-beam-alignment.ttl"
 EXAMPLE_CASES = AIRISP / "example-cases.ttl"
-BEAM_CORE = ROOT / "profile_kg/ontology/beam/core.ttl"          # BEAM core 0.1.0 snapshot (alignment checks only)
+BEAM_CORE = ROOT / "ontology/beam/core.ttl"          # BEAM core 0.1.0 snapshot (alignment checks only)

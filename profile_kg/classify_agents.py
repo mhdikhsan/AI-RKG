@@ -7,9 +7,9 @@ are cached in the run's cache folder, so a re-run costs nothing.
 
 Usage (repo root):
     .venv/bin/python -I docs/experiments/classify_agents.py [--dry-run] [--config=CONFIG] [profiles.jsonl] [out.csv]
-Defaults: extractor/llm_motif/output_rerun_20261217/profiles/profiles.jsonl and agent_kinds.csv
+Defaults: profile_kg/llm_motif/output_rerun_20261217/profiles/profiles.jsonl and agent_kinds.csv
 next to it. --config names the llm_motif config whose provider, profile model and cache are used
-(default extractor/llm_motif/config_rerun.yaml). --dry-run prints the prompt for the first profile and
+(default profile_kg/llm_motif/config_rerun.yaml). --dry-run prints the prompt for the first profile and
 the call count, without API calls.
 """
 import csv
@@ -19,7 +19,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path.cwd()
-sys.path[:0] = [str(ROOT / "extractor/llm_motif"), str(ROOT / "extractor/llm_mitigation")]
+sys.path[:0] = [str(ROOT / "profile_kg/llm_motif"), str(ROOT / "profile_kg/llm_mitigation")]
 
 from llm_mitigation.env import load_env  # noqa: E402
 from llm_mitigation.providers import get_provider  # noqa: E402
@@ -29,10 +29,10 @@ from llm_motif.stages import call  # noqa: E402
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 DRY = "--dry-run" in sys.argv
-PROFILES = Path(args[0]) if args else ROOT / "extractor/llm_motif/output_rerun_20261217/profiles/profiles.jsonl"
+PROFILES = Path(args[0]) if args else ROOT / "profile_kg/llm_motif/output_rerun_20261217/profiles/profiles.jsonl"
 OUT = Path(args[1]) if len(args) > 1 else PROFILES.parent / "agent_kinds.csv"
 CONFIG = next((ROOT / a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--config=")),
-              ROOT / "extractor/llm_motif/config_rerun.yaml")
+              ROOT / "profile_kg/llm_motif/config_rerun.yaml")
 
 SYSTEM = """You classify the agents in a description of an AI incident.
 

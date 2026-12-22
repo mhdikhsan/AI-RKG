@@ -28,9 +28,9 @@ Inputs: `staging/incidents/incidents.csv`, `staging/risks/risks.csv`, the AIRKG 
 
 ## Commands
 
-Install from the repository root: `.venv/Scripts/python -m pip install -e extractor/llm_mitigation -e extractor/llm_motif`. Set the API key in the environment or `.env`.
+Install from the repository root: `.venv/Scripts/python -m pip install -e profile_kg/llm_mitigation -e profile_kg/llm_motif`. Set the API key in the environment or `.env`.
 
-| Step | Command (from `extractor/llm_motif`) | LLM calls |
+| Step | Command (from `profile_kg/llm_motif`) | LLM calls |
 | --- | --- | --- |
 | 1 | `llm-motif run --stage profile` | one per incident |
 | 2 | `llm-motif group` | none |
@@ -44,7 +44,7 @@ Install from the repository root: `.venv/Scripts/python -m pip install -e extrac
 Options:
 
 - `model.profile`, `model.abstract`: model per stage; `--model` sets both.
-- `provider`: `anthropic` or `openai` (OpenAI or any OpenAI-compatible server). Settings in the `openai:` block; SDK: `pip install -e "extractor/llm_mitigation[openai]"`.
+- `provider`: `anthropic` or `openai` (OpenAI or any OpenAI-compatible server). Settings in the `openai:` block; SDK: `pip install -e "profile_kg/llm_mitigation[openai]"`.
 - `--per-source SOURCE=N`: `aiid`, `avid`, `aiid-gmf`, `aiid-nogmf`; seeded random sample with `scope.sample: random`.
 - `concurrency`: parallel profile calls (abstract stays sequential).
 - `--replay`: cache only, stops at the first miss (no key, no cost).

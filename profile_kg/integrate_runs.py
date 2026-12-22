@@ -21,7 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path.cwd()
-sys.path[:0] = [str(ROOT / "extractor/llm_motif"), str(ROOT / "extractor/llm_mitigation")]
+sys.path[:0] = [str(ROOT / "profile_kg/llm_motif"), str(ROOT / "profile_kg/llm_mitigation")]
 
 import yaml  # noqa: E402
 from llm_mitigation.env import load_env  # noqa: E402
@@ -32,7 +32,7 @@ from llm_motif.graph_pattern import canon, merge_twins, profile_graph  # noqa: E
 from llm_motif.signature import Signer  # noqa: E402
 from llm_motif.stages import call, incident_block  # noqa: E402
 
-M = ROOT / "extractor/llm_motif"
+M = ROOT / "profile_kg/llm_motif"
 RUNS = {1: M / "output_prompt_v2", 2: M / "output_prompt_v2_r2", 3: M / "output_prompt_v2_r3"}
 OUT = M / "output_prompt_v2_integrated/profiles"
 JUDGE_CONFIG = M / "config_prompt_v2_cc.yaml"

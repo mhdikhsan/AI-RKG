@@ -1,7 +1,34 @@
-# profile_kg: incident profiles to ontology instances
+# profile_kg: the pipeline of AIRISP-KG
 
-A pipeline separate from the main build (`scripts/`, `make`): it turns the integrated incident profiles
-(`staging/profiles/integrated_20261217_airisp/`) into RDF instances of the AIRISP ontology, and the risk patterns into SHACL shapes.
+Everything that builds the KG of the paper is in this folder, from the incident reports to the release files
+(`release/`). Only step 0, the risk entries of the catalogues, comes from the website's pipeline (`scripts/`,
+`make all`). Step numbers as in [docs/kg_construction.md](docs/kg_construction.md):
+
+| Step | What | Where |
+|---|---|---|
+| 1a, 1b | Risk shortlist; descriptions of the incidents by a language model (three runs) | `llm_motif/` (the `llm-motif` command, profile stage) |
+| 1c | Integration of the three runs, agent kinds | `integrate_runs.py`, `classify_agents.py` |
+| 1d | Alignment to AIRISP | `retype.py`, `vocab_airisp.py`, `crosswalk/` |
+| 2 | Pattern mining | `airisp_grouping.py`, `pattern_shapes.py`, `pattern_render.py` |
+| 3, 3b | RDF, shapes, the KG | `flatten.py`, `map.py`, `mappings/`, `pattern_shapes.py --all`, `build_kg.py`; release in `release/` |
+| 4 | Choosing shapes to run | `select_shapes.py`, `shapes_page/` |
+
+The ontology is the repository's `ontology/` (AIRISP in `ontology/new_design/`, paths in `airisp_files.py`).
+Steps 1a to 1c use the older vocabulary of the runs, the AIRKG snapshot in `llm_motif/airkg_snapshot/`; step 1d turns it into AIRISP.
+
+## Language-model tools
+
+| Tool | Proposes | State |
+|---|---|---|
+| [llm_motif](llm_motif/README.md) | descriptions of incidents (profile stage) | used for AIRISP-KG |
+| [llm_mitigation](llm_mitigation/README.md) | `mitigates` links between controls and risks | on hold; `llm_motif` uses its provider and cache code |
+
+- The ontology is given to the model as a fixed schema; answers are validated against a JSON schema.
+- Answers are cached by prompt, model and settings; `--dry-run`, `estimate` and `--replay` make no API calls.
+- Providers: `anthropic`, `openai` (also OpenAI-compatible servers) or `claude-code`, set in the config.
+
+Install from the repository root: `.venv/Scripts/python -m pip install -e profile_kg/llm_mitigation -e profile_kg/llm_motif`.
+Set the API key in the environment or a git-ignored `.env`.
 
 ## Steps
 

@@ -3,7 +3,7 @@
 Status: for discussion. Sections 1–7: analysis and proposals (2026-12-16). Section 8: re-run and
 whole-system grouping, built as experimental code (2026-12-17); not yet part of the pipeline.
 Date: 2026-12-17.
-Scope: the **group** step of `extractor/llm_motif`, which sits between profiling and the LLM abstraction of motifs.
+Scope: the **group** step of `profile_kg/llm_motif`, which sits between profiling and the LLM abstraction of motifs.
 
 ```
 profile (1 LLM call per incident)
@@ -12,7 +12,7 @@ profile (1 LLM call per incident)
   → check → evaluate → review → apply → KG
 ```
 
-Data used: the 500-incident run of 2026-12-06 in `extractor/llm_motif/output/`, and the two
+Data used: the 500-incident run of 2026-12-06 in `profile_kg/llm_motif/output/`, and the two
 profiles of incident aiid-1014 from the report-text pilot (`docs/aiid_report_text_experiment.md`).
 The run's profile answers (`profiles.jsonl`, `cache/`) are **not** in the repo. Only the logs,
 `groups.csv`, `check.csv` and the review sheets are, so some points below are inferred from the
@@ -626,7 +626,7 @@ lifted and compared as a whole, and nothing is mined from inside a workflow.
 ### 8.1 Re-run of the profile stage
 
 All 500 incidents of the 7 Dec sample were profiled again with Claude Haiku 5.5
-(`extractor/llm_motif/config_rerun.yaml`, output in `output_rerun_20261217/`).
+(`profile_kg/llm_motif/config_rerun.yaml`, output in `output_rerun_20261217/`).
 
 Changes to the profile step:
 
@@ -668,7 +668,7 @@ Results:
 
 ### 8.2 Whole-system grouping
 
-Code: `extractor/llm_motif/llm_motif/whole_system.py` (with `graph_pattern.py` and
+Code: `profile_kg/llm_motif/llm_motif/whole_system.py` (with `graph_pattern.py` and
 `application.py`). It is not wired into `llm-motif run`; it runs from
 `docs/experiments/group_whole_system_example.py`. No LLM calls.
 
@@ -769,7 +769,7 @@ Rebuild the page from the repo root:
 
 ```
 .venv/bin/python -I docs/experiments/group_whole_system_example.py \
-    extractor/llm_motif/output_rerun_20261217/profiles/profiles.jsonl \
+    profile_kg/llm_motif/output_rerun_20261217/profiles/profiles.jsonl \
     docs/experiments/group_whole_system_rerun_min2 2 --all-explicit-risks
 .venv/bin/python -I docs/experiments/group_patterns_data.py docs/experiments/group_whole_system_rerun_min2 \
     docs/experiments/group_whole_system_rerun_min2/patterns.json
@@ -862,16 +862,16 @@ profiles hold a sensitive or special-category element and form more specific pat
 
 | What | Where |
 |---|---|
-| Grouping code | `extractor/llm_motif/llm_motif/stages.py:310–400`, sampling at `:515` |
-| Flow matching (check) | `extractor/llm_motif/llm_motif/check.py:82–185` |
-| TTL export of incident workflows | `extractor/llm_motif/llm_motif/check.py:188` (`systems_graph`), CLI `export-systems` |
+| Grouping code | `profile_kg/llm_motif/llm_motif/stages.py:310–400`, sampling at `:515` |
+| Flow matching (check) | `profile_kg/llm_motif/llm_motif/check.py:82–185` |
+| TTL export of incident workflows | `profile_kg/llm_motif/llm_motif/check.py:188` (`systems_graph`), CLI `export-systems` |
 | Process and data classes | `ontology/new_design/contexts.ttl`, `ontology/new_design/airkg.ttl` |
-| 7 Dec run results | `extractor/llm_motif/output/` (`groups/groups.csv`, `check/check.csv`, `review/`) |
+| 7 Dec run results | `profile_kg/llm_motif/output/` (`groups/groups.csv`, `check/check.csv`, `review/`) |
 | Accepted motifs | `staging/motifs/accepted_motifs.ttl` |
 | IBM `risk_type` and `descriptor` | `sources/nexus/knowledge_graph/risk_atlas_data.yaml` |
 | Related notes | `docs/risk_hierarchy.md`, `docs/aiid_report_text_experiment.md`, `ontology_beam/` |
 | Prototype scripts (usage in each file's header) | `docs/experiments/sig_proto.py` (flow signature), `docs/experiments/export_1014.py` (TTL export), `docs/experiments/riskterms.py` (catalogue keyword count) |
 | Pilot inputs and output for aiid-1014 | `docs/experiments/aiid_1014/` (`A_summary.json`, `B_summary_plus_report.json`, `aiid-1014.ttl`) |
-| Re-run config and output (17 Dec) | `extractor/llm_motif/config_rerun.yaml`, `extractor/llm_motif/output_rerun_20261217/` (`profiles/profiles.jsonl`, `profile_log.csv`) |
-| Whole-system grouping | `extractor/llm_motif/llm_motif/whole_system.py`, `graph_pattern.py` (graphs, embedding, `merge_twins`), `application.py` (context lifting) |
+| Re-run config and output (17 Dec) | `profile_kg/llm_motif/config_rerun.yaml`, `profile_kg/llm_motif/output_rerun_20261217/` (`profiles/profiles.jsonl`, `profile_log.csv`) |
+| Whole-system grouping | `profile_kg/llm_motif/llm_motif/whole_system.py`, `graph_pattern.py` (graphs, embedding, `merge_twins`), `application.py` (context lifting) |
 | Grouping outputs and pages | `docs/experiments/group_whole_system_rerun_min2/` and the other `group_whole_system_rerun*/` folders; `docs/experiments/rerun_20261217_examples/` |

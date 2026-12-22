@@ -9,8 +9,8 @@ from rdflib.namespace import SKOS
 
 from scripts.common import STG_RISKS, STG_CROSSWALKS, STG_MITIGATIONS, BUILD, REPORTS, ROOT, STAGING, load_config, log, provenance_line, read_csv, write_text
 
-LLM_OUT = ROOT / "extractor" / "llm_mitigation" / "output"
-RULES_OUT = ROOT / "extractor" / "llm_motif" / "output" / "rules"
+LLM_OUT = ROOT / "profile_kg" / "llm_mitigation" / "output"
+RULES_OUT = ROOT / "profile_kg" / "llm_motif" / "output" / "rules"
 MATCH = [SKOS.exactMatch, SKOS.closeMatch, SKOS.relatedMatch, SKOS.broadMatch, SKOS.narrowMatch]
 
 
@@ -82,7 +82,7 @@ def main() -> None:
           f"- curated and reviewed by the authors: {len(manual)} "
           f"({', '.join(f'{k}: {v}' for k, v in sorted(Counter(r['via'] for r in manual).items())) or 'none'}), "
           f"covering {len({r['risk_id'] for r in manual})} risks and {len({r['mitigation_id'] for r in manual})} controls",
-          f"- proposed by the LLM (`extractor/llm_mitigation/`): {len(proposed)}" + (" (LLM run not done yet)" if not proposed else
+          f"- proposed by the LLM (`profile_kg/llm_mitigation/`): {len(proposed)}" + (" (LLM run not done yet)" if not proposed else
                                                                             f" for {len({r['risk_id'] for r in proposed})} risks"),
           f"- LLM proposals accepted by review: {len(accepted)}",
           f"- `airisp:mitigates` triples in the graph: {len(mitigates)} "

@@ -178,7 +178,7 @@ def main() -> None:
         files["accepted_patterns.nt"] = {
             "title": "Risk patterns found in AIID incidents and AVID records, proposed by an LLM and accepted in expert review, "
                      "with the reviewed risk links (airisp:affects, airisp:leadsTo), new context values, and the AI systems of the "
-                     "incidents behind each pattern (LLM extractions, not verified architectures) (extractor/llm_motif/)",
+                     "incidents behind each pattern (LLM extractions, not verified architectures) (profile_kg/llm_motif/)",
             "license": a["license"], "sources": ["https://incidentdatabase.ai/", cfg["sources"]["avid"]["repo"]],
             "rights_holder": "AIRISP-KG authors (patterns and review decisions)",
             "attribution": "Derived from the AI Incident Database (CC BY-SA 4.0) and the AI Vulnerability Database (MIT); "
@@ -192,7 +192,7 @@ def main() -> None:
         counts["accepted_mitigation_links.rml.ttl"] = len(g_acc)
         write_graph("accepted_mitigation_links.nt", g_acc)
         files["accepted_mitigation_links.nt"] = {
-            "title": "Human-reviewed mitigation-risk links proposed by an LLM (extractor/llm_mitigation/)",
+            "title": "Human-reviewed mitigation-risk links proposed by an LLM (profile_kg/llm_mitigation/)",
             "license": mm["license"], "sources": [mm["source_url"]],
             "rights_holder": "AIRISP-KG authors (review decisions)",
             "attribution": "Candidate links generated with an LLM and accepted by a human reviewer; see staging/mitigations/accepted_mitigation_links.csv.",
