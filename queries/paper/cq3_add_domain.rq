@@ -1,0 +1,40 @@
+# CQ3: Which patterns would the chatbot workflow match in addition if one domain were added?
+# Load with the KG: the workflow description, the pattern shapes and their validation report.
+PREFIX airisp: <https://w3id.org/airisp#>
+PREFIX dct: <http://purl.org/dc/terms/>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+
+SELECT ?domain ?id ?riskName (COUNT(DISTINCT ?finding) AS ?k) ?s ?lift
+WHERE {
+  ?domain a airisp:Domain .                     # every domain in turn; use VALUES to test only one
+  VALUES ?minLift { 3 }                         # minimum lift of the pattern for the risk
+  VALUES ?minK { 3 }                            # minimum number of incidents that report the risk
+  VALUES ?system { <https://w3id.org/airisp/data/system/rag-chatbot> }
+  # the pattern requires the domain, and the workflow does not have it yet
+  ?domain skos:broader* ?required .
+  ?pattern airisp:requiresContext ?required ;
+           airisp:identifier ?id ;
+           airisp:description ?description ;
+           airisp:indicatesRisk/rdfs:label ?riskName ;
+           airisp:support ?s ;
+           airisp:lift ?lift ;
+           prov:wasDerivedFrom ?finding .
+  FILTER (?lift >= ?minLift)
+  FILTER NOT EXISTS { ?system airisp:hasDomain/skos:broader* ?required }
+  # the workflow has every other required context value
+  FILTER NOT EXISTS {
+    ?pattern airisp:requiresContext ?other .
+    FILTER NOT EXISTS { ?other a airisp:ArchitecturalContext }
+    FILTER NOT EXISTS { ?domain skos:broader* ?other }
+    FILTER NOT EXISTS { ?system airisp:hasWorkflow?/(airisp:hasCapability|airisp:hasTask|airisp:hasDomain|airisp:hasStakeholder|airisp:hasLifecycleStage|airisp:hasAutonomyLevel|airisp:hasDeploymentEnvironment|airisp:hasRegulatoryContext)/skos:broader* ?other }
+  }
+  # a combined pattern also needs an architecture that the workflow matches
+  BIND(STRBEFORE(?description, "  ||  ") AS ?architecture)
+  FILTER (?architecture = "" || EXISTS { ?result sh:focusNode ?system ; sh:sourceShape/dct:source/airisp:description ?architecture })
+}
+GROUP BY ?domain ?id ?riskName ?s ?lift ?minK
+HAVING (COUNT(DISTINCT ?finding) >= ?minK)
+ORDER BY ?domain DESC(?lift) ?id

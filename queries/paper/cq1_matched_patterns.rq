@@ -1,0 +1,15 @@
+# CQ1: How many patterns does the chatbot workflow match, and how many risks do they indicate?
+# Load with the KG: the workflow description, the pattern shapes and their validation report.
+PREFIX airisp: <https://w3id.org/airisp#>
+PREFIX dct: <http://purl.org/dc/terms/>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+
+SELECT (COUNT(DISTINCT ?context) AS ?patterns) (COUNT(*) AS ?patternRiskPairs) (COUNT(DISTINCT ?risk) AS ?risks)
+WHERE {
+  VALUES ?system { <https://w3id.org/airisp/data/system/rag-chatbot> }
+  ?result sh:focusNode ?system ; sh:sourceShape/dct:source ?pattern .
+  ?pattern airisp:indicatesRisk ?risk ; airisp:identifier ?id .
+  BIND(STRBEFORE(?id, "/") AS ?context)
+}

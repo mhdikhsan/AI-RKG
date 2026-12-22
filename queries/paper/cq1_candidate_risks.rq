@@ -1,0 +1,25 @@
+# CQ1: Which candidate risks do the matched patterns indicate for the chatbot workflow?
+# Load with the KG: the workflow description, the pattern shapes and their validation report.
+PREFIX airisp: <https://w3id.org/airisp#>
+PREFIX dct: <http://purl.org/dc/terms/>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+
+SELECT ?riskName ?id (COUNT(DISTINCT ?finding) AS ?k) ?s ?lift ?manifestsAt
+WHERE {
+  VALUES ?system { <https://w3id.org/airisp/data/system/rag-chatbot> }
+  VALUES ?minLift { 3 }                         # minimum lift of the pattern for the risk
+  VALUES ?minK { 3 }                            # minimum number of incidents that report the risk
+  ?result sh:focusNode ?system ; sh:sourceShape/dct:source ?pattern .
+  ?pattern airisp:identifier ?id ;
+           airisp:indicatesRisk/rdfs:label ?riskName ;
+           airisp:support ?s ;
+           airisp:lift ?lift ;
+           prov:wasDerivedFrom ?finding .
+  OPTIONAL { ?pattern airisp:manifestsAt/rdfs:label ?manifestsAt }
+  FILTER (?lift >= ?minLift)
+}
+GROUP BY ?riskName ?id ?s ?lift ?manifestsAt ?minK
+HAVING (COUNT(DISTINCT ?finding) >= ?minK)
+ORDER BY DESC(?lift) ?riskName ?id
