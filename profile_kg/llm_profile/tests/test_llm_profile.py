@@ -133,12 +133,11 @@ def test_real_provider_sends_one_effort_level_per_stage():
     from llm_mitigation.providers import AnthropicProvider
     from llm_profile.core import load_cfg, stage_cfg
     cfg = load_cfg()
-    for stage in ("profile", "abstract"):
-        prov = AnthropicProvider.__new__(AnthropicProvider)
-        prov.cfg = stage_cfg(cfg, stage)
-        params = prov._params("s", "u", {"type": "object"})
-        assert params["output_config"]["effort"] == cfg["effort"][stage]
-        assert isinstance(params["output_config"]["effort"], str)
+    prov = AnthropicProvider.__new__(AnthropicProvider)
+    prov.cfg = stage_cfg(cfg, "profile")
+    params = prov._params("s", "u", {"type": "object"})
+    assert params["output_config"]["effort"] == cfg["effort"]["profile"]
+    assert isinstance(params["output_config"]["effort"], str)
 
 
 def test_per_source_takes_first_n_of_each_source(cfg):
@@ -349,11 +348,10 @@ def test_shortlist_gives_no_mit_labels_to_test_incidents(cfg):
 
 def test_model_per_stage(cfg):
     from llm_profile.core import stage_cfg
-    cfg["model"] = {"profile": "claude-haiku-5-5", "abstract": "claude-sonnet-5-5"}
+    cfg["model"] = {"profile": "claude-haiku-5-5"}
     assert stage_cfg(cfg, "profile")["model"] == "claude-haiku-5-5"
-    assert stage_cfg(cfg, "abstract")["model"] == "claude-sonnet-5-5"
-    cfg["model"] = "claude-opus-5-5"                                                   # --model: both stages
-    assert stage_cfg(cfg, "profile")["model"] == stage_cfg(cfg, "abstract")["model"] == "claude-opus-5-5"
+    cfg["model"] = "claude-opus-5-5"                                                   # --model
+    assert stage_cfg(cfg, "profile")["model"] == "claude-opus-5-5"
 
 
 def test_per_source_takes_gmf_and_nogmf_subsets(cfg):

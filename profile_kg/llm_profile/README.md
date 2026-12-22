@@ -34,6 +34,6 @@ Options:
 - `--replay`: cache only, stops at the first miss (no key, no cost).
 - `evaluation.test_fraction`: a seeded share of AIID incidents with MIT labels whose labels are kept out of the shortlist.
 
-Answers are cached; reruns cost nothing. Each answer records provider, model, model version, settings and prompt hash. The prompt hash covers `prompts/extract_profile.md` and `prompts/abstract_motif.md`; the second file is not sent in the profile stage but is kept so that the hash of the paper runs (`33d83d9445b3…`) stays the same. Keep `server_side_fallback: false` for paper runs.
+Answers are cached; reruns cost nothing. Each answer records provider, model, model version, settings and prompt hash. The prompt hash covers `prompts/extract_profile.md` and is now `489e8de4a6c2…`. The records of the paper runs carry `33d83d9445b3…`, which also covered `abstract_motif.md`, a prompt of the removed motif stages (in the tag `paper-extraction-2026-12-17`). The text sent to the model and the cache keys are the same, so the caches of the paper runs stay valid. Keep `server_side_fallback: false` for paper runs.
 
 The earlier motif stages (group, abstract, check, evaluate, review, apply) are in the tag `paper-extraction-2026-12-17`; the paper uses the grouping in `profile_kg/grouping/` instead.

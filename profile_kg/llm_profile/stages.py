@@ -21,8 +21,7 @@ SUBSETS = ("aiid", "avid", "aiid-gmf", "aiid-nogmf")
 
 
 def eval_cfg(cfg: Config) -> dict:
-    return {"test_fraction": 0.0, "seed": "airkg", "strict_predicates": ["exactMatch", "closeMatch"],
-            "lenient_predicates": ["broadMatch"], **(cfg.get("evaluation") or {})}
+    return {"test_fraction": 0.0, "seed": "airkg", **(cfg.get("evaluation") or {})}
 
 
 def labelled(inc: dict) -> bool:
@@ -242,7 +241,7 @@ def render(template: Path, mapping: dict) -> tuple[str, str]:
 
 
 def prompt_sha(cfg: Config) -> str:
-    return prompt_files_sha256([cfg.path("prompt_profile"), cfg.path("prompt_abstract")])
+    return prompt_files_sha256([cfg.path("prompt_profile")])
 
 
 # profile stage

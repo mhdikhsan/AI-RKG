@@ -9,7 +9,6 @@
 provider: anthropic           
 model:
   profile: claude-haiku-5-5
-  abstract: claude-sonnet-5-5
 max_tokens: 16000              
 server_side_fallback: false     
 retries_on_invalid: 1
@@ -17,7 +16,6 @@ concurrency: 8                  # parallel profile calls
 temperature: null              
 effort:
   profile: medium
-  abstract: high
 openai:                         # used when provider is openai
   base_url: null                # null means api openai com
   api_key_env: OPENAI_API_KEY   # null for local servers
@@ -40,7 +38,7 @@ shortlist:
   always_include_aiid_mit: true
   mit_guidance: true             # k_risks counts IBM + OWASP only; MIT = the incident's MIT classification (also shown in the incident text), else the top mit_k
   mit_k: 10                      # top 10 MIT risks when the incident has no MIT label (17 Dec run: 4)
-  mit_hold_out_test: false       # kept off (decision 2026-12-17): MIT labels shown for all incidents, as on 17 Dec; NOT valid for `llm-motif evaluate`
+  mit_hold_out_test: false       # kept off (decision 2026-12-17): MIT labels shown for all incidents, as on 17 Dec
 
 profile:
   max_elements: 8
@@ -51,45 +49,23 @@ profile:
   evidence_max_chars: 200
 
 group:
-  min_support: 5             
-  min_support_flag: 8        
-  application_min_support: 8    
-  application_context_classes: [Domain, Task, DeploymentEnvironment, AutonomyLevel, RegulatoryContext]
-  max_profiles_per_call: 8
-  signature:                    # flow-signature grouping (llm_motif/signature.py), docs/grouping_redesign.md 6.6
+  signature:                    # flow-signature grouping (grouping/signature.py), docs/grouping_redesign.md 6.6
     anchors: [Train, Engineer, Generate, Infer, Transform, Process, Model, Agent, Data]   # BEAM, most specific first
     markers: [PersonalData, ConfidentialData, GenerativeModel, PretrainedModel, AIAgent, ToolInvocation, Retrieval]
     marker_aliases: {SystemPrompt: ConfidentialData, Credential: ConfidentialData, LLM: GenerativeModel}   # until ConfidentialData exists; LLM is under NeuralNetwork, not GenerativeModel
     max_share: 0.3              # a structure shared by more than this share of profiles is too generic to send
 
-affects:
-  min_support: 5            
-leads_to:
-  min_support: 5            
-new_context:
-  min_support: 5             
-motif_checks:
-  max_match_share: 0.3
-  min_group_matched: 0.5
 evaluation:
   test_fraction: 0.2
   seed: airkg-2026
-  strict_predicates: [exactMatch, closeMatch]
-  lenient_predicates: [broadMatch, relatedMatch]
-review:                      
-  min_reviewers: 1           
-  threshold: 2/3             
 
 paths:
   incidents: ../../staging/incidents/incidents.csv
   risks: ../../staging/risks/risks.csv
-  crosswalks: ../../staging/crosswalks/crosswalks.csv
   prompt_profile: prompts/extract_profile.md
-  prompt_abstract: prompts/abstract_motif.md
   schema_profile: schema/profile.schema.json
   output_dir: output_prompt_v2_r3
   cache_dir: cache_prompt_v2_r3
-  accepted_dir: ../../staging/motifs
 
 pricing:
   claude-opus-5-5:   {input: 4.00, output: 20.00}
@@ -98,5 +74,5 @@ pricing:
 
 estimate:
   chars_per_token: 3.5
-  answer_tokens_per_call: {profile: 900, abstract: 1200}
+  answer_tokens_per_call: {profile: 900}
   thinking_tokens_per_call: {low: 300, medium: 1500, high: 3500, xhigh: 7000, max: 12000}
