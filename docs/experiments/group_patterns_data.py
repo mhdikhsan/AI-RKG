@@ -9,7 +9,7 @@ D=sys.argv[1]
 R={r['nexus_id']:r for r in csv.DictReader(open('staging/risks/risks.csv',encoding='utf-8-sig'))}
 import os
 PF=(json.load(open(f'{D}/provenance.json'))['profiles_file'] if os.path.exists(f'{D}/provenance.json')
-    else 'profile_kg/llm_motif/output_rerun_20261217/profiles/profiles.jsonl')  # the profiles the grouping used
+    else 'profile_kg/llm_profile/output_rerun_20261217/profiles/profiles.jsonl')  # the profiles the grouping used
 P=[json.loads(l) for l in open(PF)]
 named=collections.Counter(r['risk_id'] for p in P for r in p['answer']['risks'])
 CONF={(p['incident_id'],r['risk_id']):r['confidence'] for p in P for r in p['answer']['risks']}

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import shutil
 from collections import Counter
 
 from rdflib import OWL, RDF, RDFS, Graph, Namespace, URIRef
@@ -10,7 +9,6 @@ from rdflib.namespace import SKOS
 from scripts.common import STG_RISKS, STG_CROSSWALKS, STG_MITIGATIONS, BUILD, REPORTS, ROOT, STAGING, load_config, log, provenance_line, read_csv, write_text
 
 LLM_OUT = ROOT / "profile_kg" / "llm_mitigation" / "output"
-RULES_OUT = ROOT / "profile_kg" / "llm_motif" / "output" / "rules"
 MATCH = [SKOS.exactMatch, SKOS.closeMatch, SKOS.relatedMatch, SKOS.broadMatch, SKOS.narrowMatch]
 
 
@@ -103,9 +101,6 @@ def main() -> None:
         status = next((l for l in val.read_text(encoding="utf-8").splitlines() if l.startswith("**PASS") or l.startswith("**FAIL")), "")
         L += ["## Validation", "", f"{status} (details: `build/reports/validation.md`).", ""]
     write_text(REPORTS / "stats.md", "\n".join(L))
-    for name in ("pattern_rules.csv", "part_effects.csv"):
-        if (RULES_OUT / name).exists():
-            shutil.copyfile(RULES_OUT / name, REPORTS / name)
     log("  wrote build/reports/stats.md")
 
 

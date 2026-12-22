@@ -21,17 +21,17 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(ROOT / "profile_kg"), str(ROOT / "profile_kg/llm_motif"), str(ROOT / "profile_kg/llm_mitigation")]
+sys.path[:0] = [str(ROOT / "profile_kg"), str(ROOT / "profile_kg/llm_mitigation")]
 
 from vocab_airisp import load  # noqa: E402
 from llm_mitigation.env import load_env  # noqa: E402
 from llm_mitigation.providers import get_provider  # noqa: E402
 from llm_mitigation.run import Cache  # noqa: E402
-from llm_motif.core import load_cfg, stage_cfg, structure_text  # noqa: E402
-from llm_motif.stages import call, incident_block  # noqa: E402
+from llm_profile.core import load_cfg, stage_cfg, structure_text  # noqa: E402
+from llm_profile.stages import call, incident_block  # noqa: E402
 
 SRC = ROOT / "staging/profiles/integrated_20261217/profiles.jsonl"
-CONFIG = ROOT / "profile_kg/llm_motif/config_prompt_v2.yaml"   # API provider, Haiku
+CONFIG = ROOT / "profile_kg/llm_profile/config_prompt_v2.yaml"   # API provider, Haiku
 CACHE = ROOT / "profile_kg/cache_retype"
 ARGS = {a.split("=", 1)[0]: (a.split("=", 1)[1] if "=" in a else True) for a in sys.argv[1:]}
 EFFORT = ARGS.get("--effort", "low")

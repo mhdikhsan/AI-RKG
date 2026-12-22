@@ -6,9 +6,9 @@ from pathlib import Path
 import pytest
 import yaml
 
-from llm_motif.core import PKG_ROOT, load_cfg
+from llm_profile.core import DEFAULT_CONFIG, PKG_ROOT, load_cfg
 
-os.environ.setdefault("AIRKG_PIPELINE_CONFIG", "profile_kg/llm_motif/airkg_snapshot/pipeline.yaml")
+os.environ.setdefault("AIRKG_PIPELINE_CONFIG", "profile_kg/llm_profile/airkg_snapshot/pipeline.yaml")
 
 INCIDENT_COLS = ["incident_id", "source", "record_class", "title", "description", "url", "date", "deployer", "developer",
                  "harmed_parties", "mit_risk_ids", "mit_entity", "mit_timing", "mit_intent", "gmf_goal", "gmf_technology",
@@ -48,10 +48,14 @@ def cfg(tmp_path):
          "gmf_goal": "Chatbot", "gmf_technology": "Language Modeling"},
         {"incident_id": "aiid-3", "source": "aiid", "record_class": "AIID incident", "title": "No GMF classification",
          "description": "Skipped by scope (aiid_require_gmf).", "url": "https://incidentdatabase.ai/cite/3/"}])
-    conf = yaml.safe_load((PKG_ROOT / "config.yaml").read_text(encoding="utf-8"))
+    conf = yaml.safe_load(DEFAULT_CONFIG.read_text(encoding="utf-8"))
     conf["provider"] = "fake"
     conf["concurrency"] = 1
     conf["shortlist"]["k_risks"] = 2
+    for key in ("mit_guidance", "mit_k", "mit_hold_out_test"):
+        conf["shortlist"].pop(key, None)
+    conf["scope"].pop("per_source", None)
+    conf["profile"]["max_risks"] = 3
     conf["group"]["min_support"] = 1
     conf["affects"] = {"min_support": 99}
     conf["leads_to"] = {"min_support": 99}

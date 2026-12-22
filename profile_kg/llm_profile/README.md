@@ -1,8 +1,10 @@
-# llm-motif
+# llm-profile
+
+Called `llm-motif` until 22 December 2026.
 
 Step 1 of the AIRISP-KG pipeline: a language model describes each AIID incident and AVID report as an AI system (a profile). The later steps (integration of the runs, alignment to AIRISP, pattern mining, RDF, shapes) are the scripts in `profile_kg/`, see [../README.md](../README.md).
 
-Inputs: `staging/incidents/incidents.csv`, `staging/risks/risks.csv`, the AIRKG ontology files in `airkg_snapshot/pipeline.yaml` (set through `AIRKG_PIPELINE_CONFIG`, which the `llm-motif` command defaults to the snapshot). Settings: `config.yaml`; the runs of the paper: `config_prompt_v2*.yaml`, see [docs/pipeline.md](../../docs/pipeline.md).
+Inputs: `staging/incidents/incidents.csv`, `staging/risks/risks.csv`, the AIRKG ontology files in `airkg_snapshot/pipeline.yaml` (set through `AIRKG_PIPELINE_CONFIG`, which the `llm-profile` command defaults to the snapshot). Settings: `config_prompt_v2.yaml` (default), `_r2` and `_r3` for the three runs of the paper, `_cc` for the calls through Claude Code; see [docs/pipeline.md](../../docs/pipeline.md).
 
 A profile is one incident as an AI system: typed elements, flows, contexts (exactly one Task), affected stakeholders, up to 3 risks from a shortlist, with evidence quotes.
 
@@ -15,13 +17,13 @@ A profile is one incident as an AI system: typed elements, flows, contexts (exac
 
 ## Commands
 
-Install from the repository root: `.venv/Scripts/python -m pip install -e profile_kg/llm_mitigation -e profile_kg/llm_motif`. Set the API key in the environment or `.env`.
+Install from the repository root: `.venv/Scripts/python -m pip install -e profile_kg/llm_mitigation -e profile_kg/llm_profile`. Set the API key in the environment or `.env`.
 
-| Command (from `profile_kg/llm_motif`) | LLM calls |
+| Command (from `profile_kg/llm_profile`) | LLM calls |
 | --- | --- |
-| `llm-motif --config config_prompt_v2.yaml run --stage profile` | one per incident |
-| `llm-motif --config config_prompt_v2.yaml run --stage profile --dry-run` | none |
-| `llm-motif --config config_prompt_v2.yaml estimate` | none |
+| `llm-profile --config config_prompt_v2.yaml run --stage profile` | one per incident |
+| `llm-profile --config config_prompt_v2.yaml run --stage profile --dry-run` | none |
+| `llm-profile --config config_prompt_v2.yaml estimate` | none |
 
 Options:
 

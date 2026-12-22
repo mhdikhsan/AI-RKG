@@ -15,8 +15,8 @@ from rdflib.collection import Collection
 from llm_mitigation.config import Config, load_config
 from llm_mitigation.ontology import Ontology, pipeline_config
 
-PKG_ROOT = Path(__file__).resolve().parent.parent         
-DEFAULT_CONFIG = PKG_ROOT / "config.yaml"
+PKG_ROOT = Path(__file__).resolve().parent
+DEFAULT_CONFIG = PKG_ROOT / "config_prompt_v2.yaml"
 
 OUTPUT_GROUPS = {
     "profiles": ["profiles.jsonl", "raw_profiles.jsonl", "invalid_profiles.jsonl", "profile_log.csv"],

@@ -6,5 +6,5 @@
 *.json -text
 *.rq   -text
 *.yaml -text
-profile_kg/llm_motif/prompts/*.md -text
+profile_kg/llm_profile/prompts/*.md -text
 profile_kg/llm_mitigation/prompts/*.md -text

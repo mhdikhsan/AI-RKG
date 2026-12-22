@@ -6,7 +6,7 @@ the pattern. The whole chain is deterministic: no model is called after the prof
 
 ```
 system description (AIRISP KG, per case)                 profile_kg/flatten.py + mappings/profiles.rml.ttl
-   │  lift: element class → anchor + markers               profile_kg/llm_motif (signature.py, whole_system.py)
+   │  lift: element class → anchor + markers               profile_kg/llm_profile (signature.py, whole_system.py)
    ▼
 general pattern (one system, or several sharing it)        grouping, with airisp_grouping.SETTINGS
    │  compile: one SPARQL constraint per pattern + risk     profile_kg/pattern_shapes.py

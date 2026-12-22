@@ -30,7 +30,7 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "profile_kg"), str(ROOT / "profile_kg/llm_motif"), str(ROOT / "profile_kg/llm_mitigation")]
+sys.path[:0] = [str(ROOT / "profile_kg"), str(ROOT / "profile_kg/llm_mitigation")]
 
 import airisp_grouping as ag  # noqa: E402
 from grouping.graph_pattern import embeds, from_canon  # noqa: E402

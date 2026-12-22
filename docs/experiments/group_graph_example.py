@@ -14,10 +14,10 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path.cwd()
-sys.path[:0] = [str(ROOT / "profile_kg"), str(ROOT / "profile_kg/llm_motif"), str(ROOT / "profile_kg/llm_mitigation")]
+sys.path[:0] = [str(ROOT / "profile_kg"), str(ROOT / "profile_kg/llm_mitigation")]
 
 import yaml  # noqa: E402
-from llm_motif.core import Vocab  # noqa: E402
+from llm_profile.core import Vocab  # noqa: E402
 from grouping.graph_pattern import embeds, fmt_graph, from_canon, graph_groups  # noqa: E402
 from grouping.signature import expand, signature_groups  # noqa: E402
 
@@ -25,7 +25,7 @@ OUT = ROOT / "docs/experiments/group_graph"
 MIN_SUPPORT = 5
 FOCUS = "aiid-1014"
 
-cfg = yaml.safe_load((ROOT / "profile_kg/llm_motif/config.yaml").read_text())
+cfg = yaml.safe_load((ROOT / "profile_kg/llm_profile/config_prompt_v2.yaml").read_text())
 settings = cfg["group"].get("signature") or {}
 
 profiles, titles = {}, {}

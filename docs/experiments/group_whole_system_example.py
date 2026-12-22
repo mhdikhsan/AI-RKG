@@ -20,7 +20,7 @@ Agent[AIAgent]. Add --no-agent-kinds to ignore the file.
 Run from the repo root:
   .venv/bin/python -I docs/experiments/group_whole_system_example.py
   .venv/bin/python -I docs/experiments/group_whole_system_example.py \
-      profile_kg/llm_motif/output_rerun_20261217/profiles/profiles.jsonl docs/experiments/group_whole_system_rerun
+      profile_kg/llm_profile/output_rerun_20261217/profiles/profiles.jsonl docs/experiments/group_whole_system_rerun
 """
 import csv
 import json
@@ -28,10 +28,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path.cwd()
-sys.path[:0] = [str(ROOT / "profile_kg"), str(ROOT / "profile_kg/llm_motif"), str(ROOT / "profile_kg/llm_mitigation")]
+sys.path[:0] = [str(ROOT / "profile_kg"), str(ROOT / "profile_kg/llm_mitigation")]
 
 import yaml  # noqa: E402
-from llm_motif.core import Vocab  # noqa: E402
+from llm_profile.core import Vocab  # noqa: E402
 from grouping.whole_system import BRANCHES, describe, whole_system_groups  # noqa: E402
 
 EXPLICIT = "--explicit" in sys.argv
@@ -43,7 +43,7 @@ OUT = ROOT / (sys.argv[2] if len(sys.argv) > 2 else "docs/experiments/group_whol
 MIN_SUPPORT = int(sys.argv[3]) if len(sys.argv) > 3 else 3  # optional third argument
 FOCUS = "aiid-1014"
 
-cfg = yaml.safe_load((ROOT / "profile_kg/llm_motif/config.yaml").read_text())
+cfg = yaml.safe_load((ROOT / "profile_kg/llm_profile/config_prompt_v2.yaml").read_text())
 profiles, titles = {}, {}
 if len(sys.argv) > 1:
     for line in (ROOT / sys.argv[1]).read_text().splitlines():
@@ -157,7 +157,7 @@ def provenance(profiles_path: Path, ids: set[str]) -> dict:
     meta = [json.loads(line) for line in profiles_path.read_text(encoding="utf-8").splitlines()]
     meta = [m for m in meta if m["incident_id"] in ids]
     by_tag = collections.defaultdict(list)
-    for d in sorted((ROOT / "profile_kg/llm_motif").glob("cache*")):
+    for d in sorted((ROOT / "profile_kg/llm_profile").glob("cache*")):
         for f in d.glob("*.json"):
             e = json.loads(f.read_text(encoding="utf-8"))
             if e.get("tag") in ids:

@@ -4,13 +4,13 @@ Notes for discussion, 2026-12-16. One-incident pilot (AIID 1014); not yet a resu
 
 ## Question
 
-The profile step of `llm-motif` describes each incident as an AI system (elements, flows, contexts) from the AIID **summary** only: title, a 2–5 sentence description, deployer, developer, harmed parties, and the GMF/CSET labels where they exist. Most incidents have no GMF or CSET labels, so the architecture is largely inferred from a few sentences and the model's background knowledge. The prompt asks for quoted evidence per element, but nothing records whether an element is stated in the text or inferred.
+The profile step of `llm-profile` describes each incident as an AI system (elements, flows, contexts) from the AIID **summary** only: title, a 2–5 sentence description, deployer, developer, harmed parties, and the GMF/CSET labels where they exist. Most incidents have no GMF or CSET labels, so the architecture is largely inferred from a few sentences and the model's background knowledge. The prompt asks for quoted evidence per element, but nothing records whether an element is stated in the text or inferred.
 
 Would giving the LLM the full text of the incident's reports (the news articles AIID cites) give better-grounded architectures?
 
 ## How the summary-only setup infers architecture today
 
-- **Input:** `incident_block()` (`profile_kg/llm_motif/llm_motif/stages.py:89`): title, description, date, deployer, developer, harmed parties, GMF goal/technology/failure, CSET sector/autonomy/task/data inputs, AVID fields. Empty fields are left out.
+- **Input:** `incident_block()` (`profile_kg/llm_profile/stages.py:89`): title, description, date, deployer, developer, harmed parties, GMF goal/technology/failure, CSET sector/autonomy/task/data inputs, AVID fields. Empty fields are left out.
 - **Constraints:** fixed ontology (only allowed classes), boxology rule (every Process uses and produces, every Data/Model touches a Process, every Agent participates), exactly one Task, evidence quote of at most 200 characters per item, "the most specific class the text supports", "a smaller description that is right is better than a complete one that guesses".
 - **Coverage of the extra labels** (staged AIID incidents): 1834 incidents; 1497 with MIT labels, 326 with GMF, 214 with CSET.
 
@@ -61,7 +61,7 @@ What the report adds over the summary: how the apps work ("use AI-powered image 
 
 ## Experiment
 
-Same prompt (`profile_kg/llm_motif/prompts/extract_profile.md`), schema, validation and model as the pipeline: `claude-haiku-5-5`, effort `medium`, Anthropic API. Candidate risks from the usual TF-IDF shortlist (8 risks, including MIT 4.3, IBM Nonconsensual use, MIT 4.1).
+Same prompt (`profile_kg/llm_profile/prompts/extract_profile.md`), schema, validation and model as the pipeline: `claude-haiku-5-5`, effort `medium`, Anthropic API. Candidate risks from the usual TF-IDF shortlist (8 risks, including MIT 4.3, IBM Nonconsensual use, MIT 4.1).
 
 - **A:** incident block as the pipeline builds it (summary only).
 - **B:** A plus a `### Reports` section with the report text and this rule: *"The reports below are news articles about this incident. Use them, together with the summary above, to describe the AI system. Describe only this incident: ignore other cases a report mentions. Evidence may quote the summary or a report."*
@@ -111,7 +111,7 @@ Issues the LLM reported:
 
 ## Side observations
 
-- **AIID's MIT labels are machine-classified** (the incident page says "machine-classified … not human corrected"). The pipeline uses them to seed the shortlist and as ground truth in `llm-motif evaluate`. This needs to be stated, or the evaluation restricted to human-checked labels if AIID marks them.
+- **AIID's MIT labels are machine-classified** (the incident page says "machine-classified … not human corrected"). The pipeline uses them to seed the shortlist and as ground truth in `llm-profile evaluate`. This needs to be stated, or the evaluation restricted to human-checked labels if AIID marks them.
 - The incident page shows an additional MIT subdomain (1.2) that the CSV export does not contain, so the pipeline cannot use it.
 - The incidents table gives deployer, developer and harmed parties as slug lists (`["deepfake-creators", …]`). The prompt passes them on as slugs.
 

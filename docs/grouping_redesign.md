@@ -3,6 +3,9 @@
 Status: for discussion. Sections 1–7: analysis and proposals (2026-12-16). Section 8: re-run and
 whole-system grouping, built as experimental code (2026-12-17); not yet part of the pipeline.
 Date: 2026-12-17.
+Names and paths are those of that time. Since 2026-12-22 `llm_motif` is `profile_kg/llm_profile/` (profile stage only) and the
+grouping is in `profile_kg/grouping/`; `config.yaml`, `config_rerun.yaml` and the motif stages are in the tag
+`paper-extraction-2026-12-17` under `extractor/llm_motif/`.
 Scope: the **group** step of `profile_kg/llm_motif`, which sits between profiling and the LLM abstraction of motifs.
 
 ```

@@ -2,7 +2,7 @@
 
 Proposes `airisp:mitigates` links between MIT controls and catalogue risks. Only rows a reviewer accepts enter the KG. On hold.
 
-Install: `.venv/Scripts/python -m pip install -e profile_kg/llm_mitigation`. Set the API key; `provider` and the `openai:` block work as in llm-motif.
+Install: `.venv/Scripts/python -m pip install -e profile_kg/llm_mitigation`. Set the API key; `provider` and the `openai:` block work as in llm-profile.
 
 | Command | Does | API calls |
 |---|---|---|

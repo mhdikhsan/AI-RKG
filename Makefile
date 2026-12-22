@@ -13,10 +13,10 @@ fetch stage map merge validate coverage report site check-ontology accept-ontolo
 	$(PY) -m scripts.run $@
 
 test:
-	$(PY) -m pytest -q tests profile_kg/llm_mitigation/tests profile_kg/llm_motif/tests
+	$(PY) -m pytest -q tests profile_kg/llm_mitigation/tests profile_kg/llm_profile/tests
 
 venv:
 	python -m venv .venv
 	$(PY) -m pip install -r requirements.txt
 	$(PY) -m pip install -e profile_kg/llm_mitigation
-	$(PY) -m pip install -e profile_kg/llm_motif
+	$(PY) -m pip install -e profile_kg/llm_profile

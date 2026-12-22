@@ -4,9 +4,10 @@
 
 One folder for the pipeline of the KG of the paper.
 
-- `extractor/llm_motif/` and `extractor/llm_mitigation/` moved to `profile_kg/llm_motif/` and `profile_kg/llm_mitigation/`; `extractor/` is gone. Reinstall: `pip install -e profile_kg/llm_mitigation -e profile_kg/llm_motif`.
+- `extractor/llm_motif/` is now `profile_kg/llm_profile/` (command `llm-profile`, before: `llm-motif`; no nested package folder) and `extractor/llm_mitigation/` is `profile_kg/llm_mitigation/`; `extractor/` is gone. Reinstall: `pip uninstall llm-motif`, then `pip install -e profile_kg/llm_mitigation -e profile_kg/llm_profile`. Move local `cache_*` and `output_*` folders from `extractor/llm_motif/` to `profile_kg/llm_profile/`.
+- `config.yaml` and `config_rerun.yaml` removed; the default is `config_prompt_v2.yaml`, and `config_prompt_v2_cc.yaml` for `classify_agents.py`.
 - BEAM core and the yearbook design example moved from `profile_kg/ontology/` to `ontology/beam/` and `ontology/examples/`; all ontology files are in `ontology/`.
-- `llm_motif` has the profile stage only (`llm-motif run --stage profile`, `estimate`, `--dry-run`); the motif stages (group, abstract, check, evaluate, review, apply) are removed. The prompts of the profile stage and their hash `33d83d9445b3…` are unchanged.
+- `llm_profile` has the profile stage only (`llm-profile run --stage profile`, `estimate`, `--dry-run`); the motif stages (group, abstract, check, evaluate, review, apply) are removed. The prompts of the profile stage and their hash `33d83d9445b3…` are unchanged.
 - The whole-system grouping of the paper moved from `llm_motif` to `profile_kg/grouping/`.
 - The tags `paper-extraction-2026-12-17` and `kg-release-2026-12-18` keep the old paths. The supplemental page reads the three prompts from the tag `paper-extraction-2026-12-17`.
 
