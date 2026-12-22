@@ -44,20 +44,20 @@ and three whole architecture patterns (AR-218, AR-197, AR-134) with all their ex
 Files: `profiles.jsonl`, `agent_kinds.csv`, `selection.csv` (why each incident is in), `systems.csv` and
 `groups.csv` (the 77 patterns these incidents define explicitly), `risks.csv` (46 risks), `MANIFEST.json`.
 
-## Open design decisions
+## Design decisions
 
-1. Incident node: decided (draft) — `AIIncident` ⊑ `AISystemCase`, see the AIRISP section below.
-2. Incident-risk link: decided (draft) — a `RiskFinding` per case and risk, with confidence (no status: the case type says how it is known).
-3. Failure point and stakeholders: decided (draft) — `manifestsAt` and `affects` on the finding.
-4. AIAgent: decided (draft) — `AIAgent` ⊑ `Agent` in the extension.
+1. Incident node: `AIIncident` ⊑ `AISystemCase`, see the AIRISP section below.
+2. Incident-risk link: a `RiskFinding` per case and risk, with confidence (no status: the case type says how it is known).
+3. Failure point and stakeholders: `manifestsAt` and `affects` on the finding.
+4. AIAgent: `AIAgent` ⊑ `Agent`.
 5. New context values: none in the re-typed profiles (existing values only); gaps listed for upstream.
 6. Provenance (models, prompt, tier, judge) and licences (AIID CC BY-SA 4.0, AVID MIT).
 
 ## Ontology crosswalk (draft)
 
 `crosswalk/airkg_to_airisp_draft.csv`: every class, property and context value that differs between the AIRKG
-ontology the profiles were made with (`ontology/new_design/airkg.ttl` + `contexts.ttl` on this branch) and the
-upstream AIRISP ontology (`origin/main`, `airisp.ttl` + `contexts.ttl`, 17 Dec 2026). Columns: `kind`, `change`
+ontology the profiles were made with (`airkg.ttl` + `contexts.ttl` in `llm_profile/airkg_snapshot/`) and the
+AIRISP ontology of 17 Dec 2026 (`airisp.ttl` + `contexts.ttl`). Columns: `kind`, `change`
 (removed, type_changed, parent_changed, added), `old_id`, `old_type`, `new_type`, `uses` (in the integrated
 profiles), `proposed_new_id`, `mapping` (SKOS-style: exactMatch, closeMatch, broadMatch = the proposal is broader,
 noMatch, unknown), `confidence`, `note`, `old_definition`, and the empty `decision` and `decided_by` to fill in.
@@ -97,8 +97,8 @@ ontology left cases, patterns and shapes byte-identical.
   so the RDF classes are the grouping's markers.
 - Output in `data/rdf_{subset,all}/`: `tables/*.csv`, `cases.nt` (sorted, byte-identical between runs),
   `cases.ttl`, `validation.txt`; `tables/skipped.csv` lists profiles that describe no AI system.
-- All 2,501 profiles: 2,497 cases (4 skipped), 185,961 triples, SHACL conforms (AIRISP + patches + extension).
-- Choices for now: IRI base `https://w3id.org/airisp/data/` (placeholder); risks use the existing KG's risk
+- All 2,501 profiles: 2,497 cases (4 skipped), 185,961 triples, SHACL conforms.
+- Choices for now: IRI base `https://w3id.org/airisp/data/`; risks use the existing KG's risk
   IRIs; stakeholders are stated per incident and copied to each finding; element labels and evidence quotes
   are included, rationales are not; a Task is given to a step (beam:perform) only when the workflow has one
   inference step; AVID's url (the test tool) is not used as the case's source.

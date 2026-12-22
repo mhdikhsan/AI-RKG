@@ -6,7 +6,7 @@ Step 1 of the AIRISP-KG pipeline: a language model describes each AIID incident 
 
 Inputs: `staging/incidents/incidents.csv`, `staging/risks/risks.csv`, the AIRKG ontology files in `airkg_snapshot/pipeline.yaml` (set through `AIRKG_PIPELINE_CONFIG`, which the `llm-profile` command defaults to the snapshot). Settings: `config_prompt_v2.yaml` (default), `_r2` and `_r3` for the three runs of the paper, `_cc` for the calls through Claude Code; see [docs/pipeline.md](../../docs/pipeline.md).
 
-A profile is one incident as an AI system: typed elements, flows, contexts (exactly one Task), affected stakeholders, up to 3 risks from a shortlist, with evidence quotes.
+A profile is one incident as an AI system: typed elements, flows, contexts (exactly one Task), affected stakeholders, up to 5 risks from a shortlist, with evidence quotes.
 
 ## Outputs
 

@@ -27,10 +27,10 @@ Every component of a system is an element of one of four kinds.
 
 | Kind | Meaning | More specific classes |
 | --- | --- | --- |
-| Data | Anything a process reads or writes | InputData, Output, PredictionResult, TrainingData, Text, ImageData, AudioData, VideoData, StructuredData, TimeSeriesData, GraphData, Multimedia, PersonalData, NonPersonalData |
-| Model | A model used by a process | LLM, NeuralNetwork, StatisticalModel, SemanticModel, TrainedModel |
-| Process | A step that uses and produces elements | Infer, Transform, Generate (Train, Engineer) |
-| Agent | A person or organisation taking part in a process | |
+| Data | Anything a process reads or writes | InputData, Output, PredictionResult, TrainingData, Text, ImageData, AudioData, VideoData, StructuredData, TimeSeriesData, GraphData, Multimedia, PersonalData, NonPersonalData, ConfidentialData |
+| Model | A model used by a process | LLM, NeuralNetwork, StatisticalModel, SemanticModel, TrainedModel, GenerativeModel, PretrainedModel |
+| Process | A step that uses and produces elements | Infer (ContentGeneration, Prediction, Ranking, Planning, Guardrail), Transform (Retrieval, ToolInvocation, DataPreparation, Redaction, Anonymisation, Pseudonymisation), Generate (Train, Engineer) |
+| Agent | A person or organisation taking part in a process | AIAgent |
 
 An element can have more than one class, for example input data that is also personal data.
 
@@ -40,12 +40,14 @@ Processes are connected to the other elements by `uses` and `produces`. An agent
 
 | Context | Example values | Attached to |
 | --- | --- | --- |
-| Task | question answering, face recognition | the workflow |
-| Domain | public administration, financial services | the system |
+| Task | retrieval, generation of unstructured text | the workflow |
+| Domain | education, financial and insurance activities | the system |
 | Deployment environment | public space, virtual environment | the system |
 | Autonomy level | assistive, autonomous | the workflow |
 | Lifecycle stage | development, operation | the workflow |
 | Regulatory context | GDPR, EU AI Act | the system |
+| Capability | question answering, image generation | the system |
+| Stakeholder | student, child | the system |
 
 The values are listed in `ontology/new_design/contexts.ttl`. Each vocabulary comes from one source (for example DPV for data categories).
 

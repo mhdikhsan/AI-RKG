@@ -138,7 +138,7 @@ Inside `pattern_shapes.py` (step 3): `grouping()` and `pattern_render.export_dat
 .venv/bin/python -I profile_kg/pattern_shapes.py --all   # RiskPatterns + shapes -> data/pattern_shapes/
 ```
 
-- `flatten.py` makes every IRI (base `https://w3id.org/airisp/data/`, placeholder) and applies every rule;
+- `flatten.py` makes every IRI (base `https://w3id.org/airisp/data/`) and applies every rule;
   `mappings/profiles.rml.ttl` says which column becomes which triple. AIID records become `AIIncident`, AVID
   records `AISystemAssessment`; a finding has no status of its own (the case type says how it is known). Profiles without
   elements are skipped (`tables/skipped.csv`: 4, e.g. false claims of using AI).
