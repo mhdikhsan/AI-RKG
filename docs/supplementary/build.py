@@ -27,11 +27,11 @@ LISTINGS = [
     {"id": "prompt-profile", "title": "Description of a record (three runs, Claude Haiku 5.5)", "lang": "markdown", "open": False,
      "source": "extractor/llm_motif/prompts/extract_profile.md"},
     {"id": "prompt-judge", "title": "Choice between disagreeing runs (Claude Sonnet 5.5)", "lang": "text", "open": False,
-     "source": "docs/experiments/integrate_runs.py",
+     "source": "profile_kg/integrate_runs.py",
      "first": 'JUDGE_SYSTEM = """You compare alternative descriptions of the same AI incident\'s workflow and pick the one that best fits the incident text.',
      "last": '                               "rationale": {"type": "string", "maxLength": 700}}}'},
     {"id": "prompt-agents", "title": "Agents as human or AI (Claude Haiku 5.5)", "lang": "text", "open": False,
-     "source": "docs/experiments/classify_agents.py",
+     "source": "profile_kg/classify_agents.py",
      "first": 'SYSTEM = """You classify the agents in a description of an AI incident.', "last": "}"},
 ]
 

@@ -13,7 +13,7 @@ pattern); the group's incidents are then those profiles, and containing members 
 Add --all-explicit-risks to keep, for every system with at least the minimum members, each risk that
 one of its explicit incidents names (even a single one).
 
-AI agents: if agent_kinds.csv (from docs/experiments/classify_agents.py) lies next to the given
+AI agents: if agent_kinds.csv (from profile_kg/classify_agents.py) lies next to the given
 profiles.jsonl, every Agent it classifies as "ai" gets the extra class AIAgent, so it lifts to
 Agent[AIAgent]. Add --no-agent-kinds to ignore the file.
 

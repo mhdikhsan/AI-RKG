@@ -10,7 +10,7 @@ Numbers were checked against the data on 2026-12-18. Commands run from the repo 
 | 1 | System description | | |
 | 1a | Risk shortlist per record | `extractor/llm_motif` (`stages.build_risk_shortlist`) | none |
 | 1b | Description, three runs | `llm-motif run --stage profile` | Haiku 5.5 |
-| 1c | Integration of the three runs (+ agent kinds) | `docs/experiments/integrate_runs.py`, `classify_agents.py` | Sonnet 5.5 judge, Haiku 5.5 |
+| 1c | Integration of the three runs (+ agent kinds) | `profile_kg/integrate_runs.py`, `classify_agents.py` | Sonnet 5.5 judge, Haiku 5.5 |
 | 1d | Alignment to the AIRISP release | `profile_kg/retype.py` | Haiku 5.5 |
 | 2 | Pattern mining | `profile_kg/pattern_shapes.py` (`grouping`, `pattern_render.export_data`) | none |
 | 3 | RDF and shapes | `profile_kg/flatten.py`, `map.py`, `pattern_shapes.py --all` | none |
@@ -72,8 +72,8 @@ llm-motif --config config_prompt_v2_r3.yaml run --stage profile    # run 3
 ### 1c. Integration of the three runs
 
 ```
-.venv/bin/python -I docs/experiments/integrate_runs.py            # design: docs/profile_integration.md
-.venv/bin/python -I docs/experiments/classify_agents.py --config=extractor/llm_motif/config_prompt_v2_cc.yaml \
+.venv/bin/python -I profile_kg/integrate_runs.py            # design: docs/profile_integration.md
+.venv/bin/python -I profile_kg/classify_agents.py --config=extractor/llm_motif/config_prompt_v2_cc.yaml \
     staging/profiles/integrated_20261217/profiles.jsonl staging/profiles/integrated_20261217/agent_kinds.csv
 ```
 

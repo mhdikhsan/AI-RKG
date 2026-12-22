@@ -44,7 +44,7 @@ sources:
       - "2.3/legal/eu/legal-eu.ttl"
   beam:
     url: "https://semsys.ai.wu.ac.at/beam/beam_core.ttl"
-    manual_file: sources/manual/beam_core.ttl
+    manual_file: profile_kg/ontology/beam/core.ttl
   iso22989:
     manual_file: sources/manual/iso22989_roles.csv
     standard_url: "https://www.iso.org/standard/74296.html"

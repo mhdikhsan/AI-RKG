@@ -29,7 +29,7 @@
   },
   "beam": {
     "fetched": "2026-11-30",
-    "file": "sources/manual/beam_core.ttl",
+    "file": "profile_kg/ontology/beam/core.ttl",
     "sha256": "68d1ddbc133a3f25235827adb65eaf76be8234c019f67543fd5afee4a45f7072",
     "status": "manual",
     "url": "https://semsys.ai.wu.ac.at/beam/beam_core.ttl"
@@ -54,7 +54,7 @@
       "sources/manual/ai_models/frontier_ai_models.csv": "54c1aa6d0401af9bba5c65c300e07379a738380aa5db5db77c0c7e9c10f7bd08",
       "sources/manual/ai_models/large_scale_ai_models.csv": "29a7ea8bdd883b1342ff19975f83b480f0c21e2ddc687145f63a6de089f7da58",
       "sources/manual/ai_models/notable_ai_models.csv": "0c411dbaafd96eb1166545cfe13f760131e4860f18a1d41d222ba77697341107",
-      "sources/manual/beam_core.ttl": "68d1ddbc133a3f25235827adb65eaf76be8234c019f67543fd5afee4a45f7072",
+      "profile_kg/ontology/beam/core.ttl": "68d1ddbc133a3f25235827adb65eaf76be8234c019f67543fd5afee4a45f7072",
       "sources/manual/iso22989_roles.csv": "f482c9a77032bb8a4bf11b77b8ae1d16eb250821e549996083478b142682dba2"
     },
     "iso22989_rows": 18,
