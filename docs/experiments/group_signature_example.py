@@ -1,4 +1,4 @@
-"""Apply flow-signature grouping (profile_kg/llm_motif/llm_motif/signature.py) to real profiles.
+"""Apply flow-signature grouping (profile_kg/grouping/signature.py) to real profiles.
 
 Profiles: the incident profiles stored with the 50 motifs of the 2026-12-06 run
 (staging/motifs/motif_versions.jsonl, field "systems"), plus the two aiid-1014 pilot profiles.
@@ -13,11 +13,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path.cwd()
-sys.path[:0] = [str(ROOT / "profile_kg/llm_motif"), str(ROOT / "profile_kg/llm_mitigation")]
+sys.path[:0] = [str(ROOT / "profile_kg"), str(ROOT / "profile_kg/llm_motif"), str(ROOT / "profile_kg/llm_mitigation")]
 
 import yaml  # noqa: E402
 from llm_motif.core import Vocab  # noqa: E402
-from llm_motif.signature import fmt, signature_groups  # noqa: E402
+from grouping.signature import fmt, signature_groups  # noqa: E402
 
 OUT = ROOT / "docs/experiments/group_signature"
 MIN_SUPPORT = 5

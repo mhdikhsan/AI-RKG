@@ -88,7 +88,6 @@ paths:
   prompt_profile: prompts/extract_profile.md
   prompt_abstract: prompts/abstract_motif.md
   schema_profile: schema/profile.schema.json
-  schema_motif: schema/motif.schema.json
   output_dir: output_prompt_v2_cc
   cache_dir: cache_prompt_v2_cc
   accepted_dir: ../../staging/motifs

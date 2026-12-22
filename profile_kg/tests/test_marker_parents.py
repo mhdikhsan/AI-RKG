@@ -1,12 +1,18 @@
 """Opt-in marker parents in the signer (AIRISP personal-data chain, docs/grouping_redesign.md 9a)."""
 from types import SimpleNamespace
 
+import sys
+from pathlib import Path
+
 import pytest
 from rdflib import RDFS, Graph, URIRef
 
-from llm_motif import signature
-from llm_motif.graph_pattern import Graph as PGraph, embeds
-from llm_motif.signature import Signer, _general
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "profile_kg"), str(ROOT / "profile_kg/llm_motif"), str(ROOT / "profile_kg/llm_mitigation")]
+
+from grouping import signature  # noqa: E402
+from grouping.graph_pattern import Graph as PGraph, embeds  # noqa: E402
+from grouping.signature import Signer, _general  # noqa: E402
 
 NS = "https://example.org/x#"
 

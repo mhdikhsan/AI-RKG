@@ -19,12 +19,12 @@ import sys
 from pathlib import Path
 
 ROOT = Path.cwd()
-sys.path[:0] = [str(ROOT / "profile_kg/llm_motif"), str(ROOT / "profile_kg/llm_mitigation")]
+sys.path[:0] = [str(ROOT / "profile_kg"), str(ROOT / "profile_kg/llm_motif"), str(ROOT / "profile_kg/llm_mitigation")]
 
 import yaml  # noqa: E402
 from llm_motif.core import Vocab  # noqa: E402
-from llm_motif.graph_pattern import merge_twins, profile_graph  # noqa: E402
-from llm_motif.signature import Signer  # noqa: E402
+from grouping.graph_pattern import merge_twins, profile_graph  # noqa: E402
+from grouping.signature import Signer  # noqa: E402
 
 SRC = ROOT / "staging/profiles/integrated_20261217"
 PAGE = SRC / "page_20261217"

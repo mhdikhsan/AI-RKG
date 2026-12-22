@@ -75,7 +75,6 @@ paths:
   prompt_profile: prompts/extract_profile.md
   prompt_abstract: prompts/abstract_motif.md
   schema_profile: schema/profile.schema.json
-  schema_motif: schema/motif.schema.json
   output_dir: output
   cache_dir: cache
   accepted_dir: ../../staging/motifs

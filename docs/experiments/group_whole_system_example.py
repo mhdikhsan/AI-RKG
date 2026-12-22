@@ -1,4 +1,4 @@
-"""Apply whole-system grouping (profile_kg/llm_motif/llm_motif/whole_system.py) to real profiles.
+"""Apply whole-system grouping (profile_kg/grouping/whole_system.py) to real profiles.
 
 Three branches: architecture only (BEAM anchors plus markers), application only (all context
 dimensions), and the combination. A system B joins the group of system A when B contains A's whole
@@ -28,11 +28,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path.cwd()
-sys.path[:0] = [str(ROOT / "profile_kg/llm_motif"), str(ROOT / "profile_kg/llm_mitigation")]
+sys.path[:0] = [str(ROOT / "profile_kg"), str(ROOT / "profile_kg/llm_motif"), str(ROOT / "profile_kg/llm_mitigation")]
 
 import yaml  # noqa: E402
 from llm_motif.core import Vocab  # noqa: E402
-from llm_motif.whole_system import BRANCHES, describe, whole_system_groups  # noqa: E402
+from grouping.whole_system import BRANCHES, describe, whole_system_groups  # noqa: E402
 
 EXPLICIT = "--explicit" in sys.argv
 ALL_EXPLICIT_RISKS = "--all-explicit-risks" in sys.argv  # keep every risk an explicit incident names

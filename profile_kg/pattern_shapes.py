@@ -1,7 +1,7 @@
 """Generate a SHACL shape per risk pattern: it flags an AI system (incident, assessment or design) whose
 description contains the pattern, i.e. a system that potentially has the pattern's risk.
 
-The shape follows the grouping's containment rule (profile_kg/llm_motif/llm_motif/whole_system.py):
+The shape follows the grouping's containment rule (profile_kg/grouping/whole_system.py):
 - every pattern element maps to a *different* element of the system's architecture whose class is the same or
   more specific (rdfs:subClassOf*); a marker is a class (Data[PersonalData] needs a PersonalData element,
   Model[GenerativeModel] a GenerativeModel; the grouping's alias LLM is the axiom LLM ⊑ GenerativeModel);
@@ -33,8 +33,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "profile_kg"), str(ROOT / "profile_kg/llm_motif"), str(ROOT / "profile_kg/llm_mitigation")]
 
 import airisp_grouping as ag  # noqa: E402
-from llm_motif.graph_pattern import embeds, from_canon  # noqa: E402
-from llm_motif.whole_system import whole_system_groups  # noqa: E402
+from grouping.graph_pattern import embeds, from_canon  # noqa: E402
+from grouping.whole_system import whole_system_groups  # noqa: E402
 from pattern_render import export_data, render  # noqa: E402
 
 ARGS = dict(a.split("=", 1) if "=" in a else (a, "1") for a in sys.argv[1:])

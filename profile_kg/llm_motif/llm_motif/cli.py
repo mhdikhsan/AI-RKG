@@ -7,22 +7,19 @@ from pathlib import Path
 import click
 from llm_mitigation.env import load_env
 
-from . import check as check_mod
-from . import evaluate as evaluate_mod
-from . import review as review_mod
 from . import stages
-from .core import APP, ARCH, Vocab, load_cfg, stage_cfg
+from .core import Vocab, load_cfg, stage_cfg
 from .fake import get_provider
 
 os.environ.setdefault("AIRKG_PIPELINE_CONFIG", "profile_kg/llm_motif/airkg_snapshot/pipeline.yaml")
 
-STAGES = click.Choice(["profile", "abstract"])
+STAGES = click.Choice(["profile"])
 
 
 @click.group()
 @click.option("--config", "config_path", type=click.Path(exists=True, dir_okay=False), default=None,
               help="config.yaml (default: the one next to this package)")
-@click.option("--model", default=None, help="use this model for both stages instead of model.profile and model.abstract in config.yaml")
+@click.option("--model", default=None, help="use this model instead of model.profile in config.yaml")
 @click.option("--source", type=click.Choice(["aiid", "avid"]), default=None,
               help="only this source (default: scope.sources in config.yaml)")
 @click.option("--record-class", "record_classes", multiple=True,
@@ -54,7 +51,7 @@ def main(ctx, config_path, model, source, record_classes, per_source, replay):
 
 @main.command()
 @click.option("--stage", type=STAGES, default="profile")
-@click.option("--limit", type=int, default=None, help="only the first N incidents (profile) or groups (abstract)")
+@click.option("--limit", type=int, default=None, help="only the first N incidents")
 @click.pass_obj
 def estimate(cfg, stage, limit):
     click.echo(json.dumps(stages.estimate(cfg, Vocab(), stage, limit), indent=2))
@@ -71,96 +68,8 @@ def run(cfg, stage, dry_run, limit):
         n = stages.dry_run(cfg, vocab, stage, limit)
         click.echo(f"dry run: {n} prompts written to {Path(cfg.path('output_dir')) / 'prompts_preview' / stage}")
         return
-    provider = get_provider(stage_cfg(cfg, stage))  
-    fn = stages.run_profiles if stage == "profile" else stages.run_motifs
-    click.echo(f"run {stage}: {json.dumps(fn(cfg, provider, vocab, limit, log=click.echo), sort_keys=True)}")
-
-
-@main.command()
-@click.pass_obj
-def group(cfg):
-    rows = stages.group_profiles(cfg)
-    for level in (ARCH, APP):
-        lv = [r for r in rows if r["motif_level"] == level]
-        kept = [r for r in lv if r["sent_to_llm"] == "yes"]
-        hidden = [r for r in lv if r["sent_to_llm"].startswith("no (rejected")]
-        acc = [r for r in lv if r["sent_to_llm"] == "no (already accepted)"]
-        click.echo(f"group: {level}: {len(lv)} groups, {len(kept)} sent to the LLM"
-                   + (f", {len(acc)} already accepted" if acc else "")
-                   + (f", {len(hidden)} rejected before without new incidents" if hidden else ""))
-
-
-@main.command()
-@click.pass_obj
-def check(cfg):
-    click.echo(f"check: {json.dumps(check_mod.run_check(cfg))}")
-
-
-@main.command(help="Ground-truth evaluation: motif detections on held-out test incidents against their MIT labels.")
-@click.option("--accepted", "accepted_only", is_flag=True, help="evaluate the accepted motifs (default: all candidates)")
-@click.pass_obj
-def evaluate(cfg, accepted_only):
-    click.echo(json.dumps(evaluate_mod.run_evaluate(cfg, accepted_only=accepted_only), indent=2))
-
-
-@main.command("export-systems", help="All profiled incidents as AI systems + workflows (not reviewed, not in the KG).")
-@click.pass_obj
-def export_systems(cfg):
-    click.echo(f"systems: {check_mod.export_systems(cfg)}")
-
-
-@main.command("review-export")
-@click.option("--xlsx", is_flag=True, help="write an .xlsx sheet (with an accept/reject dropdown)")
-@click.option("--force", is_flag=True, help="overwrite a sheet that already holds decisions")
-@click.option("--reviewer", default=None,
-              help="write this reviewer's own sheet, output/review/review_sheet_<name>.csv, with the reviewer column filled")
-@click.option("--include-accepted", is_flag=True,
-              help="also list every motif in the KG (active or deprecated): accept = keep or reinstate, reject = deprecate")
-@click.pass_obj
-def review_export(cfg, xlsx, force, reviewer, include_accepted):
-    click.echo(f"review sheet: {review_mod.export(cfg, xlsx=xlsx, force=force, reviewer=reviewer, include_accepted=include_accepted)}")
-
-
-REVIEWS = click.option("--review", "review_paths", type=click.Path(exists=True, dir_okay=False), multiple=True,
-                       required=True, help="a filled review sheet; repeat for several reviewers")
-
-
-@main.command("review-status")
-@REVIEWS
-@click.pass_obj
-def review_status(cfg, review_paths):
-    click.echo(json.dumps(review_mod.status(cfg, [Path(p) for p in review_paths]), indent=2))
-
-
-@main.command()
-@REVIEWS
-@click.option("--adjudication", type=click.Path(dir_okay=False), default=None,
-              help="adjudicated conflicts (default: output/review/adjudication.csv, written by review-status/apply)")
-@click.pass_obj
-def apply(cfg, review_paths, adjudication):
-    res = review_mod.apply(cfg, [Path(p) for p in review_paths], adjudication=Path(adjudication) if adjudication else None)
-    click.echo(f"apply: {json.dumps(res)}")
-
-
-@main.command("all")
-@click.option("--limit", type=int, default=None, help="only the first N incidents")
-@click.option("--yes", is_flag=True, help="do not ask before calling the API")
-@click.pass_context
-def all_(ctx, limit, yes):
-    cfg, vocab = ctx.obj, Vocab()
-    for stage in ("profile", "abstract"):
-        if stage == "abstract":
-            ctx.invoke(group)
-        e = stages.estimate(cfg, vocab, stage, limit if stage == "profile" else None)
-        click.echo(json.dumps(e, indent=2))
-        if e["calls"] and not yes and cfg["provider"] != "fake" and not cfg.get("replay"):
-            click.confirm(f"Stage {stage}: make {e['calls']} API calls with {e['model']} "
-                          f"(about ${e['cost_usd_configured_model']})?", abort=True)
-        provider = get_provider(stage_cfg(cfg, stage))  
-        fn = stages.run_profiles if stage == "profile" else stages.run_motifs
-        click.echo(f"run {stage}: {json.dumps(fn(cfg, provider, vocab, limit if stage == 'profile' else None, log=click.echo))}")
-    ctx.invoke(check)
-    ctx.invoke(review_export, xlsx=False, force=False, reviewer=None)
+    provider = get_provider(stage_cfg(cfg, stage))
+    click.echo(f"run {stage}: {json.dumps(stages.run_profiles(cfg, provider, vocab, limit, log=click.echo), sort_keys=True)}")
 
 
 if __name__ == "__main__":

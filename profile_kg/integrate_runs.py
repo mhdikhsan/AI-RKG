@@ -21,15 +21,15 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path.cwd()
-sys.path[:0] = [str(ROOT / "profile_kg/llm_motif"), str(ROOT / "profile_kg/llm_mitigation")]
+sys.path[:0] = [str(ROOT / "profile_kg"), str(ROOT / "profile_kg/llm_motif"), str(ROOT / "profile_kg/llm_mitigation")]
 
 import yaml  # noqa: E402
 from llm_mitigation.env import load_env  # noqa: E402
 from llm_mitigation.providers import get_provider  # noqa: E402
 from llm_mitigation.run import Cache  # noqa: E402
 from llm_motif.core import Vocab, load_cfg, stage_cfg, structure_text  # noqa: E402
-from llm_motif.graph_pattern import canon, merge_twins, profile_graph  # noqa: E402
-from llm_motif.signature import Signer  # noqa: E402
+from grouping.graph_pattern import canon, merge_twins, profile_graph  # noqa: E402
+from grouping.signature import Signer  # noqa: E402
 from llm_motif.stages import call, incident_block  # noqa: E402
 
 M = ROOT / "profile_kg/llm_motif"
