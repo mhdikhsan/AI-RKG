@@ -1,5 +1,4 @@
 import csv
-import datetime
 import hashlib
 import html
 import json
@@ -12,6 +11,7 @@ ROOT = HERE.parents[1]
 
 QUERIES = "queries/paper"
 RUN_TAG = "paper-extraction-2026-12-17"
+GITHUB = "https://github.com/mhdikhsan/AI-RKG/blob"
 
 LISTINGS = [
     {"id": "shape", "title": "airisp:PatternDetectionShape", "lang": "turtle", "open": True,
@@ -25,13 +25,13 @@ LISTINGS = [
      "source": f"{QUERIES}/cq2_evidence.rq"},
     {"id": "cq3", "title": "CQ3: specific risks when one domain is added", "lang": "sparql", "open": True,
      "source": f"{QUERIES}/cq3_add_domain.rq"},
-    {"id": "prompt-profile", "title": "Description of a record (three runs, Claude Haiku 5.5)", "lang": "markdown", "open": False,
+    {"id": "prompt-profile", "title": "Description of a record, Claude Haiku 5.5", "lang": "markdown", "open": False,
      "source": "extractor/llm_motif/prompts/extract_profile.md", "rev": RUN_TAG},
-    {"id": "prompt-judge", "title": "Choice between disagreeing runs (Claude Sonnet 5.5)", "lang": "text", "open": False,
+    {"id": "prompt-judge", "title": "Choice between disagreeing runs, Claude Sonnet 5.5", "lang": "text", "open": False,
      "source": "docs/experiments/integrate_runs.py", "rev": RUN_TAG,
      "first": 'JUDGE_SYSTEM = """You compare alternative descriptions of the same AI incident\'s workflow and pick the one that best fits the incident text.',
      "last": '                               "rationale": {"type": "string", "maxLength": 700}}}'},
-    {"id": "prompt-agents", "title": "Agents as human or AI (Claude Haiku 5.5)", "lang": "text", "open": False,
+    {"id": "prompt-agents", "title": "Agents as human or AI, Claude Haiku 5.5", "lang": "text", "open": False,
      "source": "docs/experiments/classify_agents.py", "rev": RUN_TAG,
      "first": 'SYSTEM = """You classify the agents in a description of an AI incident.', "last": "}"},
 ]
@@ -40,8 +40,8 @@ RESULTS = [
     {"id": "cq1-matched", "caption": "Output of the first CQ1 query", "source": f"{QUERIES}/results/cq1_matched_patterns.csv"},
     {"id": "cq1-candidates", "caption": "Output of the second CQ1 query: one row per specific pattern and risk",
      "source": f"{QUERIES}/results/cq1_candidate_risks.csv"},
-    {"id": "cq2", "caption": "Output of the CQ2 query (Table 3 of the paper)", "source": f"{QUERIES}/results/cq2_evidence.csv"},
-    {"id": "cq3", "caption": "Output of the CQ3 query over all 21 domains (Table 4 of the paper keeps the risks that the chatbot does not have yet, with the highest lift per risk)",
+    {"id": "cq2", "caption": "Output of the CQ2 query", "source": f"{QUERIES}/results/cq2_evidence.csv"},
+    {"id": "cq3", "caption": "Output of the CQ3 query over all 21 domains",
      "source": f"{QUERIES}/results/cq3_add_domain.csv"},
 ]
 
@@ -141,27 +141,27 @@ def read_listing(spec):
         "text_sha256": sha256(text.encode("utf-8")),
         "crlf_in_file": b"\r\n" in raw,
         "rev": spec.get("rev"),
+        "commit": git("rev-parse", f'{spec["rev"]}^{{commit}}').stdout.strip() if "rev" in spec else None,
         "tracked": "rev" in spec or tracked(spec["source"]),
     }, text
 
 
-def render_listing(spec, info, text):
-    whole = info["lines"] == info["file_lines"]
-    extent = f'{info["lines"]} lines' if whole else f'lines {info["first_line"]}–{info["last_line"]} of {info["file_lines"]}'
-    untracked = "" if info["tracked"] else ' <span class="note">(not in the repository at this commit)</span>'
-    at = f' at tag <code>{html.escape(spec["rev"])}</code>' if "rev" in spec else ""
-    return (
-        f'<figure class="listing" id="listing-{spec["id"]}">\n'
-        f'<details{" open" if spec["open"] else ""}>\n'
-        f'<summary><span class="listing-title">{html.escape(spec["title"])}</span> '
-        f'<span class="listing-extent">{info["lines"]} lines</span></summary>\n'
-        f'<div class="code"><button class="copy" type="button" data-copy="code-{spec["id"]}">Copy</button>'
-        f'<pre><code id="code-{spec["id"]}" class="lang-{spec["lang"]}" data-sha256="{info["text_sha256"]}">'
-        f'{highlight(text, spec["lang"])}</code></pre></div>\n'
-        f'<figcaption>Source: <code>{html.escape(spec["source"])}</code>{at}, {extent}{untracked}.<br>'
-        f'sha256 of the file: <code class="hash">{info["file_sha256"]}</code></figcaption>\n'
-        f'</details>\n</figure>'
+def source_link(source, commit, lines=""):
+    return f'<a href="{GITHUB}/{commit}/{html.escape(source)}{lines}"><code>{html.escape(source)}</code></a>'
+
+
+def render_listing(spec, info, text, commit):
+    part = "" if info["lines"] == info["file_lines"] else f'#L{info["first_line"]}-L{info["last_line"]}'
+    body = (
+        f'<div class="listing-head">{source_link(spec["source"], info["commit"] or commit, part)}'
+        f'<button class="copy" type="button" data-copy="code-{spec["id"]}">Copy</button></div>\n'
+        f'<pre tabindex="0"><code id="code-{spec["id"]}" class="lang-{spec["lang"]}" data-sha256="{info["text_sha256"]}">'
+        f'{highlight(text, spec["lang"])}</code></pre>'
     )
+    if spec["open"]:
+        return f'<figure class="listing" id="listing-{spec["id"]}">\n{body}\n</figure>'
+    return (f'<details id="listing-{spec["id"]}">\n<summary>{html.escape(spec["title"])}</summary>\n'
+            f'<figure class="listing">\n{body}\n</figure>\n</details>')
 
 
 def is_number(value):
@@ -177,27 +177,25 @@ def render_result(spec):
     columns = [all(is_number(r[i]) for r in rows[1:]) for i in range(len(rows[0]))]
     head = "".join(cell("th", h, columns[i], ' scope="col"') for i, h in enumerate(rows[0]))
     body = "".join("<tr>" + "".join(cell("td", v, columns[i]) for i, v in enumerate(r)) + "</tr>\n" for r in rows[1:])
-    n = len(rows) - 1
-    return (f'<div class="table-wrap"><table id="result-{spec["id"]}">\n'
-            f'<caption>{html.escape(spec["caption"])}; {n} {"row" if n == 1 else "rows"}, '
-            f'<code>{html.escape(spec["source"])}</code></caption>\n'
+    fit = "fit" if len(rows) == 2 else "output"
+    return (f'<div class="scroll"><table id="result-{spec["id"]}" class="{fit}">\n'
+            f'<caption class="vh">{html.escape(spec["caption"])}</caption>\n'
             f'<thead><tr>{head}</tr></thead>\n<tbody>\n{body}</tbody></table></div>')
 
 
 def main():
     in_git = [spec["source"] for spec in LISTINGS + RESULTS if tracked(spec["source"])]
     commit = git("log", "-1", "--format=%H", "--", *in_git).stdout.strip()
-    built = datetime.date.today().isoformat()
     page = (HERE / "template.html").read_text(encoding="utf-8")
-    page = page.replace("{{commit}}", commit).replace("{{commit_short}}", commit[:7]).replace("{{built}}", built)
+    page = page.replace("{{commit}}", commit).replace("{{commit_short}}", commit[:7])
     assert "{{" not in page
-    manifest = {"commit": commit, "built": built, "listings": [], "results": []}
+    manifest = {"commit": commit, "listings": [], "results": []}
     for spec in LISTINGS:
         info, text = read_listing(spec)
         manifest["listings"].append(info)
         marker = f'<!--listing:{spec["id"]}-->'
         assert page.count(marker) == 1, marker
-        page = page.replace(marker, render_listing(spec, info, text))
+        page = page.replace(marker, render_listing(spec, info, text, commit))
     for spec in RESULTS:
         marker = f'<!--result:{spec["id"]}-->'
         assert page.count(marker) == 1, marker
