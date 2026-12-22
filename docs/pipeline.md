@@ -57,7 +57,7 @@ python -m scripts.run accept-ontology
 
 ## AIRISP-KG of the paper
 
-The AIRISP-KG release (ESWC 2027 paper) is built in a second flow, after the steps above:
+The AIRISP-KG release (ESWC 2027 paper) is the main KG of the repository. It is built in a second flow, separate from the website's steps above:
 
 ```text
 incidents ── llm-motif profile (3 runs) ── integrate ── retype to AIRISP ── profile_kg ── release

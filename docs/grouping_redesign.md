@@ -787,7 +787,7 @@ Settled on 2026-12-17 (section 8):
   alias of the GenerativeModel marker (it sits under NeuralNetwork in the ontology); this moved
   7 LLM-only elements into the generative patterns.
 - **AI agents** (2026-12-17, interim until the ontology has `AIAgent`): Haiku classified all 254
-  Agent elements as human or AI (`docs/experiments/classify_agents.py`, $0.034; result in
+  Agent elements as human or AI (`profile_kg/classify_agents.py`, $0.034; result in
   `output_rerun_20261217/profiles/agent_kinds.csv`). 7 are AI agents (1424, 1642, 1784, 1799, 1804,
   44, 7); they lift to `Agent[AIAgent]`. The structural rule of the prompt (Agent in Planning and
   ToolInvocation) found 5, one wrongly (1794, a threat-actor group). New pattern AR-075, the AI agent

@@ -1,6 +1,8 @@
 # AIRISP-KG
 
-A knowledge graph of AI risk patterns: recurring arrangements of system components and usage contexts in which a catalogued AI risk has been reported. It connects 133 risks from the IBM AI Risk Atlas, the MIT AI Risk Repository and the OWASP Top 10 for LLM Applications to 27 risk patterns derived from incident reports.
+A knowledge graph of AI risk patterns: recurring arrangements of system components and usage contexts in which a catalogued AI risk has been reported. The KG of the paper is `profile_kg/release/airisp-kg.nt.gz`: 2,497 incident cases described with AIRISP and 12,064 risk patterns, 471,027 triples ([how it is built](docs/pipeline.md#airisp-kg-of-the-paper)).
+
+The website runs on a second, smaller graph, `build/airisp-core-kg.ttl`: 133 risks from the IBM AI Risk Atlas, the MIT AI Risk Repository and the OWASP Top 10 for LLM Applications, their mitigations and crosswalks, and 27 risk patterns of an earlier extraction.
 
 Documentation: [docs/](docs/README.md).
 
@@ -13,16 +15,17 @@ python -m venv .venv
 .venv/Scripts/python -m http.server 8000 --directory site
 ```
 
-Open <http://localhost:8000>. The graph itself is `build/airisp-core-kg.ttl`.
+Open <http://localhost:8000>. The website's graph is `build/airisp-core-kg.ttl`.
 
 ## Repository
 
 | Path | Content |
 | --- | --- |
 | `ontology/new_design/` | ontology (`airisp.ttl`), context values (`contexts.ttl`), SHACL shapes (`shapes.ttl`), alignment to BEAM (`airisp-beam-alignment.ttl`), examples (`example.ttl`; cases, findings and a pattern: `example-cases.ttl`) |
-| `build/` | the knowledge graph and the reports |
-| `queries/` | example questions as SPARQL |
-| `scripts/` | the pipeline: fetch, stage, map, merge, validate, coverage, report, site |
+| `profile_kg/` | the KG of the paper: integration, alignment to AIRISP, RDF, pattern shapes; release files in `profile_kg/release/` |
+| `build/` | the website's graph and its reports |
+| `queries/` | example questions as SPARQL: `cq01`–`cq10` on the website's graph, `paper/` on the KG of the paper |
+| `scripts/` | the website's pipeline: fetch, stage, map, merge, validate, coverage, report, site |
 | `config/pipeline.yaml` | pinned sources, licences, paths |
 | `mappings/` | RML mappings from tables to RDF |
 | `staging/` | tables made from the sources, and the accepted risk patterns |

@@ -1,6 +1,6 @@
 # Integrating three profile runs into one dataset
 
-Status: built 17 Dec 2026 (`docs/experiments/integrate_runs.py`), output in `extractor/llm_motif/output_prompt_v2_integrated/profiles/`.
+Status: built 17 Dec 2026 (`profile_kg/integrate_runs.py`), output in `extractor/llm_motif/output_prompt_v2_integrated/profiles/`.
 Decision 17 Dec: the Sonnet judge decides tier B as well as tier C (section 10).
 
 ## 1. Why
@@ -117,7 +117,7 @@ Folder `extractor/llm_motif/output_prompt_v2_integrated/profiles/`:
 - `integration_report.csv`: one row per incident with tier, chosen run, decider and vote counts.
 - `judge_log.csv` and `raw_judge.jsonl`: the Sonnet calls, their choices and rationales.
 
-The script is `docs/experiments/integrate_runs.py`. It is local apart from the judge calls, and it changes none of
+The script is `profile_kg/integrate_runs.py`. It is local apart from the judge calls, and it changes none of
 the pipeline code.
 
 ## 8. After integration
