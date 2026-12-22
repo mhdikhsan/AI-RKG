@@ -2,11 +2,11 @@
 base_iri: "http://example.org/airkg/"
 ak_namespace: "http://example.org/airkg#"
 ontology:
-  core: profile_kg/llm_motif/airkg_snapshot/airkg.ttl
+  core: profile_kg/llm_profile/airkg_snapshot/airkg.ttl
   core_iri: "http://example.org/airkg"
-  contexts: profile_kg/llm_motif/airkg_snapshot/contexts.ttl
-  shapes: profile_kg/llm_motif/airkg_snapshot/shapes.ttl
-  examples: profile_kg/llm_motif/airkg_snapshot/example.ttl
+  contexts: profile_kg/llm_profile/airkg_snapshot/contexts.ttl
+  shapes: profile_kg/llm_profile/airkg_snapshot/shapes.ttl
+  examples: profile_kg/llm_profile/airkg_snapshot/example.ttl
   core_sha256: "cbcfb79d647fb645bbd143d2d1b60205c34fab5bebb42d1112f7104737998708"
   contexts_sha256: "de42fa87567e0c13ae28db2ffe2a726c9874626eda55845c6ef811f85940ada0"
   shapes_sha256: "fb51ef8f74ef0e8d8c1c51e0b798867df3c7f4340d6910a900e3cd2ed2fe67a9"
@@ -49,7 +49,7 @@ sources:
     manual_file: sources/manual/iso22989_roles.csv
     standard_url: "https://www.iso.org/standard/74296.html"
 
-  # --- Incident / vulnerability sources for risk-motif population (profile_kg/llm_motif/) ---
+  # --- Incident / vulnerability sources for risk-motif population (profile_kg/llm_profile/) ---
   aiid:
     url: "https://pub-72b2b2fc36ec423189843747af98f80e.r2.dev/{snapshot}"
     snapshot: "backup-20261123100712.tar.bz2"

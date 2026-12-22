@@ -12,11 +12,6 @@ sources/avid/
 staging/incidents/incidents.csv
 profile_kg/llm_*/cache/
 profile_kg/llm_*/output/prompts_preview/
-profile_kg/llm_motif/output/**/workflows.jsonl
-profile_kg/llm_motif/output/**/invalid_workflows.jsonl
-profile_kg/llm_motif/output/**/patterns.jsonl
-profile_kg/llm_motif/output/**/invalid_patterns.jsonl
-profile_kg/llm_motif/output/**/*.md
 site/*
 !site/.gitkeep
 doc_local/
@@ -24,16 +19,15 @@ doc_local/
 # secrets
 .env
 
-profile_kg/llm_motif/output/judge/
-profile_kg/llm_motif/output/audit/
-profile_kg/llm_motif/output/review/review_sheet_*
 *.log
 *.tar
 
-# llm_motif run caches and working outputs (back up the caches: they hold every model answer)
-profile_kg/llm_motif/cache_*/
-profile_kg/llm_motif/output_*/
-profile_kg/llm_motif/*.log
+# llm_profile run caches and working outputs (back up the caches: they hold every model answer)
+profile_kg/llm_profile/cache_*/
+profile_kg/llm_profile/output_*/
+profile_kg/llm_profile/*.log
+# place of llm_profile before 2026-12-22 (local caches may still be there)
+extractor/
 # generated grouping pages and data (frozen copies live in staging/profiles/)
 docs/experiments/group_whole_system*/
 docs/experiments/group_graph/

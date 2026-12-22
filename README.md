@@ -23,7 +23,7 @@ Open <http://localhost:8000>. The website's graph is `build/airisp-core-kg.ttl`.
 | --- | --- |
 | `ontology/new_design/` | ontology (`airisp.ttl`), context values (`contexts.ttl`), SHACL shapes (`shapes.ttl`), alignment to BEAM (`airisp-beam-alignment.ttl`), examples (`example.ttl`; cases, findings and a pattern: `example-cases.ttl`) |
 | `ontology/beam/`, `ontology/examples/` | BEAM core 0.1.0 (snapshot, for the alignment checks), a hypothetical system design to test the pattern shapes |
-| `profile_kg/` | the pipeline of the KG of the paper, in one folder: LLM descriptions of the incidents (`llm_motif/`), integration, alignment to AIRISP, RDF, pattern shapes; release files in `profile_kg/release/`; the mitigation-link tool `llm_mitigation/` (on hold) |
+| `profile_kg/` | the pipeline of the KG of the paper, in one folder: LLM descriptions of the incidents (`llm_profile/`), integration, alignment to AIRISP, RDF, pattern shapes; release files in `profile_kg/release/`; the mitigation-link tool `llm_mitigation/` (on hold) |
 | `build/` | the website's graph and its reports |
 | `queries/` | example questions as SPARQL: `cq01`–`cq10` on the website's graph, `paper/` on the KG of the paper |
 | `scripts/` | the website's pipeline: fetch, stage, map, merge, validate, coverage, report, site |

@@ -2,12 +2,12 @@
 See docs/grouping_redesign.md, section 5.2.
 
 Run from the repo root:
-  PYTHONPATH=profile_kg/llm_motif:profile_kg/llm_mitigation .venv/bin/python docs/experiments/sig_proto.py \
+  PYTHONPATH=profile_kg:profile_kg/llm_mitigation .venv/bin/python docs/experiments/sig_proto.py \
       docs/experiments/aiid_1014/A_summary.json docs/experiments/aiid_1014/B_summary_plus_report.json
 """
 import json, sys
 from rdflib import URIRef, RDFS
-from llm_motif.core import Vocab, element_types
+from llm_profile.core import Vocab, element_types
 v = Vocab(); o = v.onto
 # BEAM kinds (most specific first) + risk-relevant markers
 KINDS = ["Train", "Engineer", "Generate", "Infer", "Transform", "Process",

@@ -178,7 +178,7 @@ def main() -> None:
         files["accepted_patterns.nt"] = {
             "title": "Risk patterns found in AIID incidents and AVID records, proposed by an LLM and accepted in expert review, "
                      "with the reviewed risk links (airisp:affects, airisp:leadsTo), new context values, and the AI systems of the "
-                     "incidents behind each pattern (LLM extractions, not verified architectures) (profile_kg/llm_motif/)",
+                     "incidents behind each pattern (LLM extractions, not verified architectures) (llm_motif, tag legacy-llm-motif-refactor)",
             "license": a["license"], "sources": ["https://incidentdatabase.ai/", cfg["sources"]["avid"]["repo"]],
             "rights_holder": "AIRISP-KG authors (patterns and review decisions)",
             "attribution": "Derived from the AI Incident Database (CC BY-SA 4.0) and the AI Vulnerability Database (MIT); "

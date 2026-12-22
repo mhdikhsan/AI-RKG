@@ -49,7 +49,7 @@ sources:
     manual_file: sources/manual/iso22989_roles.csv
     standard_url: "https://www.iso.org/standard/74296.html"
 
-  # --- Incident / vulnerability sources for risk-pattern population (profile_kg/llm_motif/) ---
+  # --- Incident / vulnerability sources for risk-pattern population (profile_kg/llm_profile/) ---
   aiid:
     url: "https://pub-72b2b2fc36ec423189843747af98f80e.r2.dev/{snapshot}"
     snapshot: "backup-20261123100712.tar.bz2"

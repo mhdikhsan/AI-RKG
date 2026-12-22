@@ -5,9 +5,9 @@ import pytest
 from rdflib import Graph, Namespace, URIRef
 
 from llm_mitigation.ontology import REPO_ROOT
-from llm_motif import stages
-from llm_motif.core import Vocab, check_structure, evidence_report, out_file
-from llm_motif.fake import FakeMotifProvider
+from llm_profile import stages
+from llm_profile.core import Vocab, check_structure, evidence_report, out_file
+from llm_profile.fake import FakeMotifProvider
 
 AK = Namespace("http://example.org/airkg#")
 
@@ -113,7 +113,7 @@ def test_parallel_profiles_match_sequential(cfg, vocab, tmp_path):
 
 
 def test_replay_rebuilds_from_cache_and_stops_on_miss(cfg, vocab):
-    from llm_motif.fake import get_provider
+    from llm_profile.fake import get_provider
     run_profiles(cfg, vocab)
     first = out_file(cfg, "profiles.jsonl").read_text(encoding="utf-8")
     cfg["replay"] = True
@@ -131,7 +131,7 @@ def test_evidence_check():
 
 def test_real_provider_sends_one_effort_level_per_stage():
     from llm_mitigation.providers import AnthropicProvider
-    from llm_motif.core import load_cfg, stage_cfg
+    from llm_profile.core import load_cfg, stage_cfg
     cfg = load_cfg()
     for stage in ("profile", "abstract"):
         prov = AnthropicProvider.__new__(AnthropicProvider)
@@ -234,7 +234,7 @@ def test_user_input_with_external_data_is_rejected(vocab):
 
 
 def test_superclasses_dropped_before_check(vocab):
-    from llm_motif.core import drop_superclasses
+    from llm_profile.core import drop_superclasses
     a = _profile("x", "r-a", [])["answer"]
     a["elements"][0].update({"class": "Data", "extra_classes": ["PersonalData", "Image"]})
     drop_superclasses(a, vocab)
@@ -261,13 +261,13 @@ def test_profile_run_tidies_superclasses(cfg, vocab):
 
 
 def test_label_lint_flags_loaded_words():
-    from llm_motif.core import label_flags
+    from llm_profile.core import label_flags
     a = {"elements": [{"id": "m1", "label": "adversarial image"}, {"id": "m2", "label": "camera footage"}]}
     assert label_flags(a) == ["m1 'adversarial image': adversarial"]
 
 
 def test_architecture_text_shows_roles_flow_and_risk_location():
-    from llm_motif.core import structure_text
+    from llm_profile.core import structure_text
     a = {"elements": [{"id": "m1", "class": "Data", "label": "user prompt"}, {"id": "m2", "class": "LLM", "label": "chat model"},
                       {"id": "m3", "class": "Infer", "label": "answer generation"},
                       {"id": "m4", "class": "Data", "label": "answer"}, {"id": "m5", "class": "Data"}],
@@ -281,14 +281,14 @@ def test_architecture_text_shows_roles_flow_and_risk_location():
 
 
 def test_motifs_with_the_old_single_location_still_work():
-    from llm_motif.core import located_at
+    from llm_profile.core import located_at
     assert located_at({"manifest_condition": "m4"}) == ["m4"]
     assert located_at({"manifests_at": ["m1", "m4"], "manifest_condition": "m4"}) == ["m1", "m4"]
     assert located_at({"failure_point": "e2"}) == ["e2"] and located_at({}) == []
 
 
 def test_agent_participates_in_process(vocab):
-    from llm_motif.core import structure_text
+    from llm_profile.core import structure_text
     a = {"elements": [{"id": "m1", "class": "Data", "label": "recommendation"}, {"id": "m2", "class": "Agent", "label": "clinician"},
                       {"id": "m3", "class": "Infer", "label": "approval"}, {"id": "m4", "class": "Data", "label": "decision"}],
          "flows": [{"from": "m3", "relation": "uses", "to": "m1"}, {"from": "m2", "relation": "participatedIn", "to": "m3"},
@@ -303,7 +303,7 @@ def test_agent_participates_in_process(vocab):
 
 def test_motif_with_agent_detected_only_when_agent_takes_part():
     from pyshacl import validate
-    onto = REPO_ROOT / "profile_kg" / "llm_motif" / "airkg_snapshot"
+    onto = REPO_ROOT / "profile_kg" / "llm_profile" / "airkg_snapshot"
     base = Graph().parse(onto / "airkg.ttl")
     shapes = Graph().parse(onto / "shapes.ttl")
     ttl = """@prefix : <http://example.org/airkg#> .
@@ -348,7 +348,7 @@ def test_shortlist_gives_no_mit_labels_to_test_incidents(cfg):
 
 
 def test_model_per_stage(cfg):
-    from llm_motif.core import stage_cfg
+    from llm_profile.core import stage_cfg
     cfg["model"] = {"profile": "claude-haiku-5-5", "abstract": "claude-sonnet-5-5"}
     assert stage_cfg(cfg, "profile")["model"] == "claude-haiku-5-5"
     assert stage_cfg(cfg, "abstract")["model"] == "claude-sonnet-5-5"
@@ -392,7 +392,7 @@ def test_value_names_filled_for_cached_answers_too(vocab, tmp_path):
     import json as _json
     from llm_mitigation.providers import Provider, ProviderResult
     from llm_mitigation.run import Cache
-    from llm_motif.core import normalise_answer
+    from llm_profile.core import normalise_answer
 
     answer = {"contexts": [{"class": "Task", "existing": "content_generation", "value": ""}],
               "affected_stakeholders": [{"existing": "ai_customer", "value": ""}]}

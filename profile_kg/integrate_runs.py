@@ -7,7 +7,7 @@ are voted (majority of the incident's answers). The judge also runs on a seeded 
 spot check, without changing the data.
 
 Usage (repo root):
-    .venv/bin/python -I docs/experiments/integrate_runs.py [--dry-run] [--no-judge] [--spot=20]
+    .venv/bin/python -I profile_kg/integrate_runs.py [--dry-run] [--no-judge] [--spot=20]
 --dry-run prints tier counts and the first judge prompt, without calls. --no-judge uses the medoid for tier C.
 """
 import collections
@@ -21,18 +21,18 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path.cwd()
-sys.path[:0] = [str(ROOT / "profile_kg"), str(ROOT / "profile_kg/llm_motif"), str(ROOT / "profile_kg/llm_mitigation")]
+sys.path[:0] = [str(ROOT / "profile_kg"), str(ROOT / "profile_kg/llm_mitigation")]
 
 import yaml  # noqa: E402
 from llm_mitigation.env import load_env  # noqa: E402
 from llm_mitigation.providers import get_provider  # noqa: E402
 from llm_mitigation.run import Cache  # noqa: E402
-from llm_motif.core import Vocab, load_cfg, stage_cfg, structure_text  # noqa: E402
+from llm_profile.core import Vocab, load_cfg, stage_cfg, structure_text  # noqa: E402
 from grouping.graph_pattern import canon, merge_twins, profile_graph  # noqa: E402
 from grouping.signature import Signer  # noqa: E402
-from llm_motif.stages import call, incident_block  # noqa: E402
+from llm_profile.stages import call, incident_block  # noqa: E402
 
-M = ROOT / "profile_kg/llm_motif"
+M = ROOT / "profile_kg/llm_profile"
 RUNS = {1: M / "output_prompt_v2", 2: M / "output_prompt_v2_r2", 3: M / "output_prompt_v2_r3"}
 OUT = M / "output_prompt_v2_integrated/profiles"
 JUDGE_CONFIG = M / "config_prompt_v2_cc.yaml"

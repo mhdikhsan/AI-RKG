@@ -11,17 +11,17 @@ from . import stages
 from .core import Vocab, load_cfg, stage_cfg
 from .fake import get_provider
 
-os.environ.setdefault("AIRKG_PIPELINE_CONFIG", "profile_kg/llm_motif/airkg_snapshot/pipeline.yaml")
+os.environ.setdefault("AIRKG_PIPELINE_CONFIG", "profile_kg/llm_profile/airkg_snapshot/pipeline.yaml")
 
 STAGES = click.Choice(["profile"])
 
 
 @click.group()
 @click.option("--config", "config_path", type=click.Path(exists=True, dir_okay=False), default=None,
-              help="config.yaml (default: the one next to this package)")
-@click.option("--model", default=None, help="use this model instead of model.profile in config.yaml")
+              help="run config (default: config_prompt_v2.yaml in this package)")
+@click.option("--model", default=None, help="use this model instead of model.profile in the config")
 @click.option("--source", type=click.Choice(["aiid", "avid"]), default=None,
-              help="only this source (default: scope.sources in config.yaml)")
+              help="only this source (default: scope.sources in the config)")
 @click.option("--record-class", "record_classes", multiple=True,
               help="AVID record classes to use, repeatable (default: scope.avid_record_classes)")
 @click.option("--per-source", "per_source", multiple=True, metavar="SOURCE=N",

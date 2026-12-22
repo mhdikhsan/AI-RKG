@@ -14,7 +14,7 @@
     dct:rightsHolder "AIRISP-KG authors (patterns and review decisions)" ;
     dct:source <https://github.com/avidml/avid-db.git>,
         <https://incidentdatabase.ai/> ;
-    dct:title "Risk patterns found in AIID incidents and AVID records, proposed by an LLM and accepted in expert review, with the reviewed risk links (airisp:affects, airisp:leadsTo), new context values, and the AI systems of the incidents behind each pattern (LLM extractions, not verified architectures) (profile_kg/llm_motif/)"@en ;
+    dct:title "Risk patterns found in AIID incidents and AVID records, proposed by an LLM and accepted in expert review, with the reviewed risk links (airisp:affects, airisp:leadsTo), new context values, and the AI systems of the incidents behind each pattern (LLM extractions, not verified architectures) (llm_motif, tag legacy-llm-motif-refactor)"@en ;
     void:triples 59358 ;
     prov:wasDerivedFrom <https://github.com/IBM/ai-atlas-nexus/tree/54fcc4e935150004dfec483d32387a58225e09ba> .
 

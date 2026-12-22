@@ -8,7 +8,7 @@ import pytest
 from rdflib import RDFS, Graph, URIRef
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(ROOT / "profile_kg"), str(ROOT / "profile_kg/llm_motif"), str(ROOT / "profile_kg/llm_mitigation")]
+sys.path[:0] = [str(ROOT / "profile_kg"), str(ROOT / "profile_kg/llm_mitigation")]
 
 from grouping import signature  # noqa: E402
 from grouping.graph_pattern import Graph as PGraph, embeds  # noqa: E402

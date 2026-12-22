@@ -1,6 +1,6 @@
 """The AIRISP vocabulary for profile_kg prompts and checks (step 2 of the re-typing plan).
 
-Loads the repository's AIRISP (ontology/new_design/, see airisp_files.py) with the llm_motif vocabulary code, and adds what that code does not cover: Capability values (AIRISP defines Capability
+Loads the repository's AIRISP (ontology/new_design/, see airisp_files.py) with the llm_profile vocabulary code, and adds what that code does not cover: Capability values (AIRISP defines Capability
 outside the application contexts, linked by hasCapability) and the kind (Data, Model, Process, Agent) of each
 element class.
 
@@ -18,11 +18,11 @@ from functools import lru_cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(ROOT / "profile_kg"), str(ROOT / "profile_kg/llm_motif"), str(ROOT / "profile_kg/llm_mitigation")]
+sys.path[:0] = [str(ROOT / "profile_kg"), str(ROOT / "profile_kg/llm_mitigation")]
 
 import llm_mitigation.ontology as OM  # noqa: E402
 from rdflib import RDF, RDFS, URIRef  # noqa: E402
-from llm_motif.core import Vocab  # noqa: E402
+from llm_profile.core import Vocab  # noqa: E402
 
 from airisp_files import AIRISP as ONTO, ONTOLOGY  # noqa: E402
 NS = "https://w3id.org/airisp#"
@@ -78,7 +78,7 @@ class AirispVocab:
                 out.append((str(s)[len(NS):], str(name or ""), self._text(s)))
         return sorted(out)
 
-    # prompt blocks (element classes, context values and stakeholders reuse the llm_motif renderers)
+    # prompt blocks (element classes, context values and stakeholders reuse the llm_profile renderers)
     def element_classes_block(self) -> str:
         return self.v.element_classes_block()
 
