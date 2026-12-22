@@ -1,16 +1,10 @@
 # CQ: Who is potentially affected by a manifested risk?
 PREFIX airisp: <https://w3id.org/airisp#>
-PREFIX owl: <http://www.w3.org/2002/07/owl#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 
-SELECT ?stakeholder ?stakeholderName ?risk ?riskName ?pattern ?identifier
+SELECT ?riskName ?stakeholder (COUNT(DISTINCT ?finding) AS ?incidents)
 WHERE {
-  ?risk airisp:affects ?stakeholder ;
-        airisp:name ?riskName .
-  ?stakeholder airisp:name ?stakeholderName .
-  OPTIONAL {
-    ?pattern airisp:indicatesRisk ?risk ;
-           airisp:identifier ?identifier .
-    FILTER NOT EXISTS { ?pattern owl:deprecated true }
-  }
+  ?finding a airisp:RiskFinding ; airisp:ofRisk/rdfs:label ?riskName ; airisp:affects/airisp:name ?stakeholder .
 }
-ORDER BY ?stakeholderName ?riskName
+GROUP BY ?riskName ?stakeholder
+ORDER BY ?riskName DESC(?incidents)

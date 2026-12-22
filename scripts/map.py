@@ -7,7 +7,7 @@ import morph_kgc
 from rdflib import RDF, XSD, Graph, Literal, Namespace, URIRef
 from rdflib.namespace import DCAT, DCTERMS, SKOS, VOID
 
-from scripts.common import (STG_RISKS, STG_CROSSWALKS, STG_MITIGATIONS, STG_PATTERNS, PARTS_DIR, BUILD, MAPPINGS, REPORTS, ROOT, STAGING, load_config, log, manifest,
+from scripts.common import (STG_RISKS, STG_CROSSWALKS, STG_MITIGATIONS, PARTS_DIR, BUILD, MAPPINGS, REPORTS, ROOT, STAGING, load_config, log, manifest,
                             provenance_line, read_csv, write_text)
 
 PROV = Namespace("http://www.w3.org/ns/prov#")
@@ -167,23 +167,6 @@ def main() -> None:
             "rights_holder": "AIRISP-KG authors",
             "attribution": f"Curated by the authors ({mcfg['file']}); MIT controls from the MIT AI Risk Repository (CC BY 4.0).",
             "triples": len(g_man)}
-
-    # reviewed patterns written by apply
-    accepted = STG_PATTERNS / "accepted_patterns.ttl"
-    if accepted.exists():
-        g_mot = Graph().parse(accepted, format="turtle")
-        counts["staging/patterns/accepted_patterns.ttl (RDF from llm-motif apply)"] = len(g_mot)
-        write_graph("accepted_patterns.nt", g_mot)
-        a = cfg["sources"]["aiid"]
-        files["accepted_patterns.nt"] = {
-            "title": "Risk patterns found in AIID incidents and AVID records, proposed by an LLM and accepted in expert review, "
-                     "with the reviewed risk links (airisp:affects, airisp:leadsTo), new context values, and the AI systems of the "
-                     "incidents behind each pattern (LLM extractions, not verified architectures) (llm_motif, tag legacy-llm-motif-refactor)",
-            "license": a["license"], "sources": ["https://incidentdatabase.ai/", cfg["sources"]["avid"]["repo"]],
-            "rights_holder": "AIRISP-KG authors (patterns and review decisions)",
-            "attribution": "Derived from the AI Incident Database (CC BY-SA 4.0) and the AI Vulnerability Database (MIT); "
-                           "review decisions in staging/patterns/review_votes.csv.",
-            "triples": len(g_mot)}
 
     # accepted LLM mitigation links
     if (STG_MITIGATIONS / "accepted_mitigation_links.csv").exists() and (MAPPINGS / "accepted_mitigation_links.rml.ttl").exists():

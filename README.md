@@ -2,7 +2,7 @@
 
 A knowledge graph of AI risk patterns: recurring arrangements of system components and usage contexts in which a catalogued AI risk has been reported. The KG of the paper is `profile_kg/release/airisp-kg.nt.gz`: 2,497 incident cases described with AIRISP and 12,064 risk patterns, 471,027 triples ([how it is built](docs/pipeline.md#airisp-kg-of-the-paper)).
 
-The website runs on a second, smaller graph, `build/airisp-core-kg.ttl`: 133 risks from the IBM AI Risk Atlas, the MIT AI Risk Repository and the OWASP Top 10 for LLM Applications, their mitigations and crosswalks, and 27 risk patterns of an earlier extraction.
+A second, smaller graph, `build/airisp-core-kg.ttl`, holds the catalogue entries: 133 risks from the IBM AI Risk Atlas, the MIT AI Risk Repository and the OWASP Top 10 for LLM Applications, their mitigations and crosswalks. The website shows these entries together with the 12,064 risk patterns of the paper (`build/risk-patterns.ttl`).
 
 Documentation: [docs/](docs/README.md).
 
@@ -15,7 +15,7 @@ python -m venv .venv
 .venv/Scripts/python -m http.server 8000 --directory site
 ```
 
-Open <http://localhost:8000>. The website's graph is `build/airisp-core-kg.ttl`.
+Open <http://localhost:8000>. It is built from `build/airisp-core-kg.ttl`, `build/risk-patterns.ttl` and `build/risk-pattern-shapes.ttl`.
 
 ## Repository
 
@@ -24,12 +24,12 @@ Open <http://localhost:8000>. The website's graph is `build/airisp-core-kg.ttl`.
 | `ontology/new_design/` | ontology (`airisp.ttl`), context values (`contexts.ttl`), SHACL shapes (`shapes.ttl`), alignment to BEAM (`airisp-beam-alignment.ttl`), examples (`example.ttl`; cases, findings and a pattern: `example-cases.ttl`) |
 | `ontology/beam/`, `ontology/examples/` | BEAM core 0.1.0 (snapshot, for the alignment checks), a hypothetical system design to test the pattern shapes |
 | `profile_kg/` | the pipeline of the KG of the paper, in one folder: LLM descriptions of the incidents (`llm_profile/`), integration, alignment to AIRISP, RDF, pattern shapes; release files in `profile_kg/release/`; the mitigation-link tool `llm_mitigation/` (on hold) |
-| `build/` | the website's graph and its reports |
-| `queries/` | example questions as SPARQL: `cq01`–`cq10` on the website's graph, `paper/` on the KG of the paper |
+| `build/` | the catalogue graph and its reports; the risk patterns and shapes shown on the website |
+| `queries/` | example questions as SPARQL: `cq01`–`cq08` and `cq10` on the KG of the paper, `paper/` the use case of the paper, `catalogue/` on the catalogue graph |
 | `scripts/` | the website's pipeline: fetch, stage, map, merge, validate, coverage, report, site |
 | `config/pipeline.yaml` | pinned sources, licences, paths |
 | `mappings/` | RML mappings from tables to RDF |
-| `staging/` | tables made from the sources, and the accepted risk patterns |
+| `staging/` | tables made from the sources |
 | `deploy/` | container for the website and the draft for the w3id.org identifiers |
 | `docs/` | documentation |
 

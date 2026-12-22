@@ -11,16 +11,15 @@ PARTS = [
     ("imported_risks_ibm.nt", True), ("imported_risks_mit.nt", True), ("imported_risks_owasp.nt", True),
     ("imported_crosswalks.nt", True), ("imported_mitigations.nt", True),
     ("manual_mitigation_links.nt", False), ("accepted_mitigation_links.nt", False),
-    ("accepted_patterns.nt", False),  
 ]
 
 
 def declarations() -> Graph:
     g = Graph()
     for p in (SKOS.relatedMatch, SKOS.broadMatch, SKOS.narrowMatch, DCTERMS.license, DCTERMS.source,
-              DCTERMS.dateAccepted, DCTERMS.date, DCTERMS.contributor,          # provenance of accepted patterns
-              OWL.deprecated, DCTERMS.replaces, DCTERMS.isReplacedBy, PROV.invalidatedAtTime,    # pattern lifecycle
-              PROV.wasDerivedFrom, SKOS.broader):                    # pattern evidence; context value hierarchy
+              DCTERMS.dateAccepted, DCTERMS.date, DCTERMS.contributor,
+              OWL.deprecated, DCTERMS.replaces, DCTERMS.isReplacedBy, PROV.invalidatedAtTime,
+              PROV.wasDerivedFrom, SKOS.broader):
         g.add((p, RDF.type, OWL.AnnotationProperty))
     return g
 

@@ -1,16 +1,15 @@
-# CQ: For a catalogue risk, which patterns indicate it, from how many incidents, and how many mitigations exist?
+# CQ: For a catalogue risk, which patterns indicate it, and from how many incidents?
+# Change ?riskName for another risk.
 PREFIX airisp: <https://w3id.org/airisp#>
-PREFIX owl: <http://www.w3.org/2002/07/owl#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX prov: <http://www.w3.org/ns/prov#>
 
-SELECT ?risk ?riskName (COUNT(DISTINCT ?pattern) AS ?patterns)
-       (COUNT(DISTINCT ?incident) AS ?incidents) (COUNT(DISTINCT ?control) AS ?mitigations)
+SELECT ?id ?pattern ?support ?lift (COUNT(DISTINCT ?finding) AS ?incidents)
 WHERE {
-  ?pattern airisp:indicatesRisk ?risk .
-  FILTER NOT EXISTS { ?pattern owl:deprecated true }
-  ?risk airisp:name ?riskName .
-  OPTIONAL { ?pattern prov:wasDerivedFrom ?incident }
-  OPTIONAL { ?control airisp:mitigates ?risk }
+  VALUES ?riskName { "Data privacy rights alignment" }
+  ?p airisp:indicatesRisk/rdfs:label ?riskName ; airisp:identifier ?id ; airisp:description ?pattern ;
+     airisp:support ?support ; airisp:lift ?lift ; prov:wasDerivedFrom ?finding .
 }
-GROUP BY ?risk ?riskName
-ORDER BY ?riskName
+GROUP BY ?id ?pattern ?support ?lift
+HAVING (COUNT(DISTINCT ?finding) >= 3)
+ORDER BY DESC(?lift) ?id

@@ -17,7 +17,6 @@ import pyshacl
 from rdflib import Graph
 
 ROOT = Path(__file__).resolve().parents[1]
-O = ROOT / "profile_kg/ontology"
 MAPPING = ROOT / "profile_kg/mappings/profiles.rml.ttl"
 sys.path.insert(0, str(ROOT / "profile_kg"))
 from airisp_files import ONTOLOGY, SHAPES  # noqa: E402

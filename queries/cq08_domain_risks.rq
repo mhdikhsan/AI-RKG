@@ -1,17 +1,17 @@
-# CQ: Which risks are known for AI workflows in a domain, how do they arise, and which risk patterns occur most often?
+# CQ: Which risks are known for AI workflows in a domain, and how do they arise?
+# Change ?domainName for another domain.
 PREFIX airisp: <https://w3id.org/airisp#>
-PREFIX owl: <http://www.w3.org/2002/07/owl#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX prov: <http://www.w3.org/ns/prov#>
 
-SELECT ?domain ?domainName ?workflow ?pattern ?risk
+SELECT ?riskName (COUNT(DISTINCT ?case) AS ?incidents) (SAMPLE(?topPattern) AS ?examplePattern)
 WHERE {
-  ?workflow a airisp:AIWorkflow ;
-            airisp:isWorkflowOf/airisp:hasDomain ?domain .
-  ?domain airisp:name ?domainName .
-  OPTIONAL {
-    ?pattern prov:wasDerivedFrom ?workflow ;
-           airisp:indicatesRisk ?risk .
-    FILTER NOT EXISTS { ?pattern owl:deprecated true }
-  }
+  VALUES ?domainName { "Financial and insurance activities" }
+  ?sys airisp:hasDomain/airisp:name ?domainName .
+  ?case airisp:concerns ?sys ; airisp:hasRiskFinding ?f .
+  ?f airisp:ofRisk ?risk .
+  ?risk rdfs:label ?riskName .
+  OPTIONAL { ?p airisp:indicatesRisk ?risk ; prov:wasDerivedFrom ?f ; airisp:description ?topPattern ; airisp:lift ?l FILTER (?l >= 1.5) }
 }
-ORDER BY ?domainName ?workflow
+GROUP BY ?riskName
+ORDER BY DESC(?incidents)

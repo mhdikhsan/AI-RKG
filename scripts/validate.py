@@ -10,9 +10,9 @@ from pathlib import Path
 
 from pyshacl import validate as shacl_validate
 from rdflib import OWL, RDF, XSD, BNode, Graph, Literal, Namespace, URIRef
-from rdflib.namespace import PROV, SH
+from rdflib.namespace import SH
 
-from scripts.common import TEST_DIR, BUILD, QUERIES, REPORTS, ROOT, load_config, log, provenance_line, write_csv, write_text
+from scripts.common import TEST_DIR, BUILD, QUERIES, REPORTS, ROOT, load_config, log, provenance_line, write_text
 
 KG = BUILD / "airisp-core-kg.ttl"
 
@@ -27,9 +27,13 @@ def hermit(owl_file: Path, option: str) -> subprocess.CompletedProcess:
 
 def owl_check(g: Graph) -> tuple[bool, list[str], str]:
     n_ind = len(set(g.subjects(RDF.type, OWL.NamedIndividual)))
+    owl2 = Graph()
+    for t in g:
+        if t[2] != XSD.date and getattr(t[2], "datatype", None) != XSD.date:
+            owl2.add(t)
     with tempfile.TemporaryDirectory() as d:
         f = Path(d) / "kg.owl"
-        f.write_bytes(g.serialize(format="xml", encoding="utf-8"))
+        f.write_bytes(owl2.serialize(format="xml", encoding="utf-8"))
         k = hermit(f, "-k")
         if k.returncode != 0:
             if "InconsistentOntologyException" in k.stderr:
@@ -132,6 +136,7 @@ def main() -> None:
         errors.append("OWL self-test: a planted contradiction was NOT detected - the OWL check is not trustworthy")
     L += ["## 2. OWL consistency (HermiT, bundled with owlready2 0.51)", "",
           f"{'PASS' if consistent and not unsat else 'FAIL'}: consistent={consistent}, unsatisfiable classes={unsat or 'none'} ({note}).",
+          "Statements with `xsd:date` are left out of this check: the datatype is not in OWL 2, and HermiT stops on it.",
           f"Self-test (planted contradiction: a second `airisp:level` on an `airisp:AutonomyLevel`): "
           f"{'detected - check is effective' if self_test else '**NOT detected**'}.", ""]
 
@@ -171,24 +176,15 @@ def main() -> None:
         L += ["| Workflow | Pattern | Message |", "|---|---|---|"]
         L += [f"| `{short(d['workflow'])}` | `{short(d['pattern'])}` | {short(d['message'])} |" for d in detections]
     L.append("")
-    write_csv(REPORTS / "pattern_detections.csv", ["workflow", "pattern", "location", "message"], detections)
-    detected = {(d["pattern"], d["workflow"]) for d in detections}
-    evidence = [(str(p), str(w)) for p, w in g.subject_objects(PROV.wasDerivedFrom)
-                if (p, RDF.type, URIRef(ak + "RiskPattern")) in g and (p, OWL.deprecated, Literal(True)) not in g]
-    missed = sorted(e for e in evidence if e not in detected)
-    if missed:
-        errors.append(f"evidence: {len(missed)} of {len(evidence)} evidence workflows are not detected by their pattern")
-    L += [f"### Evidence workflows detected by their own pattern: {len(evidence) - len(missed)} of {len(evidence)}", ""]
-    L += [f"- `{short(p)}` does not match `{short(w)}`" for p, w in missed[:50]] + [""]
 
     # 4 competency queries
     expected_path = QUERIES / "expected.json"
     expected = json.loads(expected_path.read_text(encoding="utf-8")) if expected_path.exists() else {}
-    cq = sorted(QUERIES.glob("*.rq"))
-    L += ["## 4. Competency queries (`queries/*.rq`)", ""]
+    cq = sorted((QUERIES / "catalogue").glob("*.rq"))
+    L += ["## 4. Competency queries (`queries/catalogue/*.rq`)", ""]
     if not cq:
-        warnings.append("no competency queries yet (queries/*.rq, queries/expected.json)")
-        L += ["Not run: no `queries/*.rq` yet (see `queries/README.md`).", ""]
+        warnings.append("no competency queries yet (queries/catalogue/*.rq, queries/expected.json)")
+        L += ["Not run: no `queries/catalogue/*.rq` yet (see `queries/README.md`).", ""]
     else:
         L += ["| Query | Rows | Expected | Result |", "|---|---|---|---|"]
         for q in cq:

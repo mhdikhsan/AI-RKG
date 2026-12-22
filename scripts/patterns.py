@@ -19,6 +19,14 @@ CATALOGUES = {"https://www.ibm.com/docs/en/watsonx/saas?topic=ai-risk-atlas": "i
               "https://owasp.org/www-project-top-10-for-large-language-model-applications/": "owasp"}
 
 
+def patterns_by_risk() -> dict[str, set[str]]:
+    """Identifiers of the risk patterns per risk id"""
+    out = defaultdict(set)
+    for pid, risk in re.findall(r'^    airisp:identifier "([^"/]+)/([^"]+)" ;', PATTERNS.read_text(encoding="utf-8"), re.M):
+        out[risk].add(pid)
+    return out
+
+
 class Patterns:
     """The risk patterns and their shapes, read from the two Turtle files in build/"""
 

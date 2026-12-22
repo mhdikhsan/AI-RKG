@@ -9,6 +9,9 @@ One folder for the pipeline of the KG of the paper.
 - BEAM core and the yearbook design example moved from `profile_kg/ontology/` to `ontology/beam/` and `ontology/examples/`; all ontology files are in `ontology/`.
 - `llm_profile` has the profile stage only (`llm-profile run --stage profile`, `estimate`, `--dry-run`); the motif stages (group, abstract, check, evaluate, review, apply) are removed. The prompts of the profile stage and their hash `33d83d9445b3…` are unchanged.
 - The whole-system grouping of the paper moved from `llm_motif` to `profile_kg/grouping/`.
+- The 99 patterns of the earlier extraction are removed from `build/airisp-core-kg.ttl` (70,211 to 11,051 triples), with `staging/patterns/` and their reports; they stay in the tag `legacy-llm-motif-refactor`. The website is unchanged: it already showed the 12,064 patterns of the paper.
+- `queries/cq01`–`cq08` and `cq10` now run on the KG of the paper; `cq09` is in `queries/catalogue/` and runs on the catalogue graph. `coverage` and `report` count the patterns of the paper.
+- `validate`: statements with `xsd:date` are left out of the OWL check, because HermiT stops on this datatype.
 - The tags `paper-extraction-2026-12-17` and `kg-release-2026-12-18` keep the old paths. The supplemental page reads the three prompts from the tag `paper-extraction-2026-12-17`.
 
 ## Unreleased - 2026-12-15
