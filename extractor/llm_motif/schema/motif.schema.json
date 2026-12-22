@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://w3id.org/airisp/llm_motif/pattern.schema.json",
-  "title": "One candidate pattern for a group of extracted AI workflows (enums are filled in per call)",
+  "$id": "https://example.org/airkg/llm_motif/motif.schema.json",
+  "title": "One RiskMotif proposal for a group of profiles (enums are filled in per call)",
   "type": "object",
   "properties": {
     "name": {
@@ -12,7 +12,7 @@
     "description": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 1200
+      "maxLength": 600
     },
     "risk_id": {
       "type": "string"
@@ -45,7 +45,7 @@
           },
           "rationale": {
             "type": "string",
-            "maxLength": 1000
+            "maxLength": 500
           }
         },
         "required": [
@@ -103,15 +103,19 @@
             "type": "string",
             "maxLength": 80
           },
+          "broader": {
+            "type": "string"
+          },
           "rationale": {
             "type": "string",
-            "maxLength": 1000
+            "maxLength": 500
           }
         },
         "required": [
           "class",
           "existing",
           "value",
+          "broader",
           "rationale"
         ],
         "additionalProperties": false
@@ -146,16 +150,16 @@
       "items": {
         "type": "string",
         "minLength": 1,
-        "maxLength": 600
+        "maxLength": 300
       }
     },
     "generalisation_rationale": {
       "type": "string",
-      "maxLength": 1200
+      "maxLength": 600
     },
     "manifests_rationale": {
       "type": "string",
-      "maxLength": 1200
+      "maxLength": 600
     }
   },
   "required": [

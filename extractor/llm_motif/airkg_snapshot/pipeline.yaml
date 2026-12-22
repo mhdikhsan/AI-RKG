@@ -1,0 +1,137 @@
+
+base_iri: "http://example.org/airkg/"
+ak_namespace: "http://example.org/airkg#"
+ontology:
+  core: extractor/llm_motif/airkg_snapshot/airkg.ttl
+  core_iri: "http://example.org/airkg"
+  contexts: extractor/llm_motif/airkg_snapshot/contexts.ttl
+  shapes: extractor/llm_motif/airkg_snapshot/shapes.ttl
+  examples: extractor/llm_motif/airkg_snapshot/example.ttl
+  core_sha256: "cbcfb79d647fb645bbd143d2d1b60205c34fab5bebb42d1112f7104737998708"
+  contexts_sha256: "de42fa87567e0c13ae28db2ffe2a726c9874626eda55845c6ef811f85940ada0"
+  shapes_sha256: "fb51ef8f74ef0e8d8c1c51e0b798867df3c7f4340d6910a900e3cd2ed2fe67a9"
+
+authored_instances:
+  keep: [context_values, stakeholders, mitigation_links, risk_motifs]
+  test_data: [workflows]     
+
+sources:
+  nexus:
+    repo: "https://github.com/IBM/ai-atlas-nexus.git"
+    commit: "54fcc4e935150004dfec483d32387a58225e09ba"
+    commit_date: "2026-11-16"
+    data_dir: "src/ai_atlas_nexus/data"
+    files:
+      - knowledge_graph/risk_atlas_data.yaml
+      - knowledge_graph/owasp_llm_2.0_data.yaml
+      - knowledge_graph/mit_ai_risk_repository_data.yaml
+      - knowledge_graph/mit_ai_risk_repository_data_controls.yaml
+      - knowledge_graph/mit_ai_risk_mitigation_data.yaml
+      - mappings/ibm2owasp.tsv
+      - mappings/ibm2ibm.tsv
+      - mappings/mit-ai-risk-repository_ibm-risk-atlas.tsv
+      - mappings/mit_ai_risk_mitigation_mappings.tsv
+    entry_iri: "https://w3id.org/ai-atlas-nexus/{nexus_id}"
+  dpv:
+    repo: "https://github.com/w3c/dpv.git"
+    commit: "c85ffacc97041b90a7a3afb3b6417f0b4d9fafbc"   
+    version: "2.3"         
+    files:
+      - "2.3/dpv/dpv.ttl"
+      - "2.3/ai/ai.ttl"
+      - "2.3/legal/eu/aiact/eu-aiact.ttl"
+      - "2.3/tech/tech.ttl"
+      - "2.3/legal/eu/legal-eu.ttl"
+  beam:
+    url: "https://semsys.ai.wu.ac.at/beam/beam_core.ttl"
+    manual_file: sources/manual/beam_core.ttl
+  iso22989:
+    manual_file: sources/manual/iso22989_roles.csv
+    standard_url: "https://www.iso.org/standard/74296.html"
+
+  # --- Incident / vulnerability sources for risk-motif population (extractor/llm_motif/) ---
+  aiid:
+    url: "https://pub-72b2b2fc36ec423189843747af98f80e.r2.dev/{snapshot}"
+    snapshot: "backup-20261123100712.tar.bz2"
+    snapshot_date: "2026-11-23"
+    sha256: "bee2fd7abfbec31e7c79852f39e13c51086f403556491c1d62718541776b3776"
+    extract: [incidents.csv, classifications_MIT.csv, classifications_GMF.csv, classifications_CSETv1.csv, license.txt]
+    incident_url: "https://incidentdatabase.ai/cite/{incident_id}/"
+    license: "https://creativecommons.org/licenses/by-sa/4.0/"
+  avid:
+    repo: "https://github.com/avidml/avid-db.git"
+    commit: "8eda5f4e6f74a3738eb980b795c4f813c6e52ca8"  
+    paths: [vulnerabilities, reports/2022, reports/2023, reports/2025, reports/2026]
+    license: "https://opensource.org/licenses/MIT"
+
+incidents:
+  aiid:
+    gmf_published_only: false
+  avid:
+    exclude_classof: ["CVE Entry", "AIID Incident"]
+
+catalogues:
+  ibm:
+    nexus_file: knowledge_graph/risk_atlas_data.yaml
+    taxonomy_id: ibm-risk-atlas
+    title: "IBM AI Risk Atlas"
+    source_url: "https://www.ibm.com/docs/en/watsonx/saas?topic=ai-risk-atlas"
+    license: "https://www.apache.org/licenses/LICENSE-2.0"
+    license_name: "Apache-2.0"
+    rights_holder: "IBM Corporation"
+    attribution: "IBM AI Risk Atlas, via IBM AI Atlas Nexus (Apache-2.0)."
+  owasp:
+    nexus_file: knowledge_graph/owasp_llm_2.0_data.yaml
+    taxonomy_id: owasp-llm-2.0
+    title: "OWASP Top 10 for LLM Applications 2025"
+    source_url: "https://genai.owasp.org/llm-top-10/"
+    license: "https://creativecommons.org/licenses/by-sa/4.0/"
+    license_name: "CC BY-SA 4.0"
+    rights_holder: "OWASP Foundation"
+    attribution: "OWASP Top 10 for LLM Applications 2025, OWASP Foundation (CC BY-SA 4.0)."
+  mit:
+    nexus_file: knowledge_graph/mit_ai_risk_repository_data.yaml
+    taxonomy_id: mit-ai-risk-repository
+    title: "MIT AI Risk Repository (Domain Taxonomy)"
+    source_url: "https://airisk.mit.edu/"
+    license: "https://creativecommons.org/licenses/by/4.0/"
+    license_name: "CC BY 4.0"
+    rights_holder: "MIT AI Risk Repository authors (Slattery et al.)"
+    attribution: "MIT AI Risk Repository, Slattery et al. (CC BY 4.0)."
+
+# Licence of the MIT mitigation controls / taxonomy (same repository as the MIT risks)
+mit_mitigations:
+  controls_file: knowledge_graph/mit_ai_risk_repository_data_controls.yaml
+  groups_file: knowledge_graph/mit_ai_risk_mitigation_data.yaml
+  categorisation_file: mappings/mit_ai_risk_mitigation_mappings.tsv
+  source_url: "https://airisk.mit.edu/"
+  license: "https://creativecommons.org/licenses/by/4.0/"
+  # Deterministic typing rule: this top category -> ak:TechnicalMitigation, others -> ak:OrganisationalMitigation
+  technical_category_name: "Technical & Security Controls"
+
+# set true to import them anyway.
+mit_include_causal_facets: false
+
+crosswalks:
+  - file: mappings/ibm2owasp.tsv
+  - file: mappings/ibm2ibm.tsv
+  - file: mappings/mit-ai-risk-repository_ibm-risk-atlas.tsv
+crosswalk_drop_negated: true
+crosswalk_license: "https://www.apache.org/licenses/LICENSE-2.0"
+
+# Copying of description texts per catalogue (licences differ)
+copy_descriptions:
+  ibm: true
+  mit: true
+  owasp: false
+
+manual_mitigation_links:
+  file: sources/mapping/Final_Mapped_Taxonomy_Table_Output.csv
+  reviewer: "authors"
+  id_fixes:
+    - {find: " ", replace: "_"}
+    - {find: "Gipikis", replace: "Gipiskis"}
+  license: "https://creativecommons.org/licenses/by/4.0/"
+
+# Morph-KGC
+mapping_engine: morph-kgc

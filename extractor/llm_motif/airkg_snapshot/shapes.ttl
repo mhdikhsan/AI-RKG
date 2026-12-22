@@ -1,0 +1,206 @@
+@prefix :    <http://example.org/airkg#> .
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# Shapes
+
+
+:RiskShape a sh:NodeShape ;
+    sh:targetClass :Risk ;
+    sh:property [
+        sh:path :affects ;
+        sh:class :Stakeholder
+    ] .
+
+:RiskMotifShape a sh:NodeShape ;
+    sh:targetClass :RiskMotif ;
+    sh:property [
+        sh:path :indicatesRisk ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class :Risk ;
+    ] ;
+    sh:property [
+        sh:path :manifestsAt ;
+        sh:class :Element ;
+    ] ;
+    sh:property [
+        sh:path :requiresContext ;
+        sh:minCount 1 ;
+        sh:class :Context ;
+    ] ;
+    sh:sparql [
+        sh:message " Location {?value} is not an element of this motif's context {$this}." ;
+        sh:prefixes :airkgPrefixes ;
+        sh:select """
+            SELECT $this ?value
+            WHERE {
+                $this :manifestsAt ?value .
+                FILTER NOT EXISTS {
+                    $this :requiresContext ?context .
+                    ?context a :ArchitecturalContext ;
+                             :hasElement $value .
+                }
+            }
+        """ ;
+    ] .
+
+
+:ArchitecturalContextShape a sh:NodeShape ;
+    sh:targetClass :ArchitecturalContext ;
+    sh:property [
+        sh:path :hasElement ;
+        sh:minCount 2 ;
+        sh:class :Element
+    ] .
+
+
+:ProcessBoxologyShape a sh:NodeShape ;
+    sh:targetClass :Process ;
+    sh:property [ sh:path :uses ;     sh:minCount 1 ; sh:message "A process needs at least one input (uses)." ] ;
+    sh:property [ sh:path :produces ; sh:minCount 1 ; sh:message "A process needs at least one output (produces)." ] .
+
+:DataModelBoxologyShape a sh:NodeShape ;
+    sh:targetClass :Data , :Model ;
+    sh:property [
+        sh:path [ sh:alternativePath ( [ sh:inversePath :uses ] [ sh:inversePath :produces ] ) ] ;
+        sh:minCount 1 ;
+        sh:message "Data and models must be used or produced by a process." ;
+    ] .
+
+:AgentBoxologyShape a sh:NodeShape ;
+    sh:targetClass :Agent ;
+    sh:property [ sh:path :participatedIn ; sh:minCount 1 ; sh:message "An agent must take part in a process (participatedIn)." ] .
+
+
+
+:ContextValueShape a sh:NodeShape ;
+    sh:targetClass :ApplicationContext ;
+    sh:sparql [
+        sh:message "Context value {$this} is not from contexts.ttl and has no skos:broader parent." ;
+        sh:prefixes :airkgPrefixes ;
+        sh:select """
+            SELECT $this
+            WHERE {
+                FILTER (!STRSTARTS(STR($this), "http://example.org/airkg#"))
+                FILTER NOT EXISTS { $this skos:broader ?parent }
+            }
+        """ ;
+    ] .
+
+
+:AIWorkflowShape a sh:NodeShape ;
+    sh:targetClass :AIWorkflow ;
+    sh:property [ sh:path :hasArchitecturalContext ; sh:minCount 1 ; sh:maxCount 1 ; sh:class :ArchitecturalContext ] ;
+    sh:property [ sh:path :hasTask ; sh:class :Task ] ;
+    sh:property [ sh:path :hasAutonomyLevel ; sh:class :AutonomyLevel ] ;
+    sh:property [ sh:path :hasLifecycleStage ; sh:class :LifecycleStage ] ;
+    sh:property [ sh:path :isWorkflowOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:class :AISystem ] .
+
+
+:MotifDetectionShape a sh:NodeShape ;
+    sh:targetClass :AIWorkflow ;
+    sh:severity sh:Info ;
+    sh:sparql[
+        sh:message "Workflow matches risk motif {?value}, which indicates risk \"{?riskName}\" ({?risk}); it manifests at {?location}." ;
+        sh:prefixes :airkgPrefixes;
+        sh:select """
+            SELECT $this ?value ?risk ?riskName ?location
+            WHERE {
+                ?value a :RiskMotif ;
+                       :indicatesRisk ?risk .
+                FILTER NOT EXISTS { ?value owl:deprecated true }      # skip deprecated motifs
+                OPTIONAL { ?risk :name ?rn }
+                BIND (COALESCE(?rn, STR(?risk)) AS ?riskName)
+
+                # 1. Required contexts present
+                FILTER NOT EXISTS {
+                    ?value :requiresContext ?ctx .
+                    ?ctx a/rdfs:subClassOf* :ApplicationContext .
+                    FILTER NOT EXISTS {
+                        { $this ?wp ?have . ?wp rdfs:subPropertyOf* :hasContext . ?have skos:broader* ?ctx }
+                        UNION
+                        { $this :isWorkflowOf ?sys . ?sys ?sp ?have . ?sp rdfs:subPropertyOf* :hasContext . ?have skos:broader* ?ctx }
+                    }
+                }
+
+                                # 2. Required elements present
+                FILTER NOT EXISTS {
+                    ?value :requiresContext ?arch .
+                    ?arch a :ArchitecturalContext ;
+                          :hasElement ?t .
+                    FILTER NOT EXISTS {
+                        $this :hasArchitecturalContext/:hasElement ?e .
+                        FILTER NOT EXISTS {
+                            ?t a ?tType . ?tType rdfs:subClassOf* :Element .
+                            FILTER NOT EXISTS { ?e a/rdfs:subClassOf* ?tType }
+                        }
+                    }
+                }
+
+                # 3. Required flows present
+                FILTER NOT EXISTS {
+                    ?value :requiresContext ?arch2 .
+                    ?arch2 a :ArchitecturalContext ;
+                           :hasElement ?t1 , ?t2 .
+                    ?t1 ?p ?t2 .
+                    FILTER (?p IN (:uses, :produces, :participatedIn))
+                    FILTER NOT EXISTS {
+                        $this :hasArchitecturalContext/:hasElement ?e1 , ?e2 .
+                        ?e1 ?p ?e2 .
+                        FILTER NOT EXISTS {
+                            ?t1 a ?t1Type . ?t1Type rdfs:subClassOf* :Element .
+                            FILTER NOT EXISTS { ?e1 a/rdfs:subClassOf* ?t1Type }
+                        }
+                        FILTER NOT EXISTS {
+                            ?t2 a ?t2Type . ?t2Type rdfs:subClassOf* :Element .
+                            FILTER NOT EXISTS { ?e2 a/rdfs:subClassOf* ?t2Type }
+                        }
+                    }
+                }
+
+                # 4. Risk location
+                OPTIONAL {
+                    ?value :manifestsAt ?mc .
+                    $this :hasArchitecturalContext/:hasElement ?location .
+                    FILTER NOT EXISTS {
+                        ?mc a ?mcType . ?mcType rdfs:subClassOf* :Element .
+                        FILTER NOT EXISTS { ?location a/rdfs:subClassOf* ?mcType }
+                    }
+                    FILTER NOT EXISTS {
+                        ?mc ?q ?n .
+                        FILTER (?q IN (:uses, :produces, :participatedIn))
+                        FILTER NOT EXISTS {
+                            $this :hasArchitecturalContext/:hasElement ?ln .
+                            ?location ?q ?ln .
+                            FILTER NOT EXISTS {
+                                ?n a ?nType . ?nType rdfs:subClassOf* :Element .
+                                FILTER NOT EXISTS { ?ln a/rdfs:subClassOf* ?nType }
+                            }
+                        }
+                    }
+                    FILTER NOT EXISTS {
+                        ?n2 ?q2 ?mc .
+                        FILTER (?q2 IN (:uses, :produces, :participatedIn))
+                        FILTER NOT EXISTS {
+                            $this :hasArchitecturalContext/:hasElement ?ln2 .
+                            ?ln2 ?q2 ?location .
+                            FILTER NOT EXISTS {
+                                ?n2 a ?n2Type . ?n2Type rdfs:subClassOf* :Element .
+                                FILTER NOT EXISTS { ?ln2 a/rdfs:subClassOf* ?n2Type }
+                            }
+                        }
+                    }
+                }
+            }
+        """ ;
+    ] .
+
+
+:airkgPrefixes a owl:Ontology ;
+    sh:declare [ sh:prefix "" ;     sh:namespace "http://example.org/airkg#"^^xsd:anyURI ] ,
+               [ sh:prefix "rdfs" ; sh:namespace "http://www.w3.org/2000/01/rdf-schema#"^^xsd:anyURI ] ,
+               [ sh:prefix "owl" ;  sh:namespace "http://www.w3.org/2002/07/owl#"^^xsd:anyURI ] ,
+               [ sh:prefix "skos" ; sh:namespace "http://www.w3.org/2004/02/skos/core#"^^xsd:anyURI ] .
+

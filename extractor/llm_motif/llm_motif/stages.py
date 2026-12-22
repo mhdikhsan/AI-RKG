@@ -3,6 +3,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import math
 import threading
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -13,13 +14,14 @@ from llm_mitigation.config import Config, read_csv, write_csv
 from llm_mitigation.prompting import load_template, prompt_files_sha256
 from llm_mitigation.providers import Provider, ProviderError, provider_options
 from llm_mitigation.run import Cache, cache_key
-from llm_mitigation.shortlist import Bm25, TfIdf, tokens
+from llm_mitigation.shortlist import TfIdf, tokens
 
 from . import accepted as accepted_mod
 from .evaluate import is_test, test_ids
-from .core import (out_file, Vocab, api_schema, check_structure, class_text, drop_superclasses, tidy_workflow, dumps, element_types, elements_text, evidence_report,
-                   fill_schema, judge_cfg, level_of, located_at, parse_answer, stage_cfg, structure_text, ARCH, APP)
+from .core import (out_file, Vocab, api_schema, check_structure, class_text, normalise_answer, dumps, element_types, elements_text, evidence_report,
+                   fill_schema, level_of, located_at, parse_answer, stage_cfg, structure_text, ARCH, APP)
 CONF_RANK = {"high": 0, "medium": 1, "low": 2}
+# inputs
 SUBSETS = ("aiid", "avid", "aiid-gmf", "aiid-nogmf")
 
 
@@ -54,8 +56,6 @@ def load_incidents(cfg: Config) -> list[dict]:
             continue
         if r["source"] == "aiid" and require_gmf and not has_gmf(r):
             continue
-        if r["source"] == "aiid" and sc.get("aiid_require_mit") and not r.get("mit_risk_ids", "").strip():
-            continue
         if r["source"] == "avid" and r["record_class"] not in sc.get("avid_record_classes", []):
             continue
         out.append(r)
@@ -86,7 +86,33 @@ def incident_text(inc: dict) -> str:
                                      "cset_sector", "cset_ai_task", "cset_data_inputs", "avid_artifacts") if inc.get(k))
 
 
-def incident_block(inc: dict) -> str:
+MIT_DOMAINS = {"1": "Discrimination & toxicity", "2": "Privacy & security", "3": "Misinformation",
+               "4": "Malicious actors & misuse", "5": "Human-computer interaction",
+               "6": "Socioeconomic & environmental", "7": "AI system safety, failures & limitations"}
+
+
+def mit_guided(cfg: Config, inc: dict) -> bool:
+    """True when the incident's MIT classification is shown and used as its MIT risk candidate
+    (shortlist.mit_guidance; test incidents only when shortlist.mit_hold_out_test is false)."""
+    sl = cfg["shortlist"]
+    if not sl.get("mit_guidance") or not inc.get("mit_risk_ids"):
+        return False
+    return not (sl.get("mit_hold_out_test", True) and is_test(cfg, inc))
+
+
+def mit_rows(inc: dict, risks: dict[str, dict]) -> list[tuple[str, str]]:
+    rows = []
+    for rid in inc["mit_risk_ids"].split():
+        r = risks.get(rid)
+        code = r["catalogue_identifier"] if r else rid.rsplit("-", 1)[-1]
+        rows.append(("MIT risk domain (MIT AI Risk Repository)", f"{code.split('.')[0]} {MIT_DOMAINS.get(code.split('.')[0], '')}".strip()))
+        rows.append(("MIT risk subdomain", f"{code} {r['name']}" if r else code))
+    rows += [("MIT causal entity", inc.get("mit_entity", "")), ("MIT causal intent", inc.get("mit_intent", "")),
+             ("MIT causal timing", inc.get("mit_timing", ""))]
+    return rows
+
+
+def incident_block(inc: dict, extra: list[tuple[str, str]] | None = None) -> str:
     rows = [("id", inc["incident_id"]), ("source", f"{inc['source']} ({inc['record_class']})"), ("title", inc["title"]),
             ("description", inc["description"]), ("date", inc["date"]), ("deployer", inc["deployer"]),
             ("developer", inc["developer"]), ("harmed or nearly harmed parties", inc["harmed_parties"]),
@@ -97,73 +123,49 @@ def incident_block(inc: dict) -> str:
             ("sector of deployment (CSET)", inc["cset_sector"]), ("autonomy level (CSET)", inc["cset_autonomy"]),
             ("AI task (CSET)", inc["cset_ai_task"]), ("data inputs (CSET)", inc["cset_data_inputs"]),
             ("affected artifacts (AVID)", inc["avid_artifacts"]), ("lifecycle stage (AVID)", inc["avid_lifecycle"]),
-            ("vulnerability type (AVID)", inc["avid_sep"])]
+            ("vulnerability type (AVID)", inc["avid_sep"])] + list(extra or [])
     return "\n".join(f"- {k}: {v}" for k, v in rows if v)
 
 
-def risks_block(ids: list[str], risks: dict[str, dict], max_desc: int = 400, described=None) -> str:
+def risks_block(ids: list[str], risks: dict[str, dict], max_desc: int = 400) -> str:
     out = []
     for rid in ids:
         r = risks[rid]
-        d = (r.get("description") or "").strip() if described is None or rid in described else ""
+        d = (r.get("description") or "").strip()
         out.append(f"- id: {rid}\n  catalogue: {r['catalogue']} ({r['catalogue_identifier']})\n  name: {r['name']}"
                    + (f"\n  description: {d[:max_desc]}{'...' if len(d) > max_desc else ''}" if d else ""))
     return "\n".join(out) or "(none)"
 
 
-def shortlist_scores(cfg: Config, incidents: list[dict], risks: dict[str, dict]) -> dict[str, list[tuple]]:
-    """Ranked risks per record with score and MIT label flag"""
-    sc = cfg["shortlist"]
-    cats = sc.get("description_catalogues")
-    text = lambda r: r["name"] + (" " + r.get("description", "") if cats is None or r["catalogue"] in cats else "")
-    docs = {rid: tokens(text(r)) for rid, r in risks.items()}
-    index = Bm25(docs) if sc.get("scorer", "tfidf") == "bm25" else TfIdf(docs)
+# shortlist
+def build_risk_shortlist(cfg: Config, incidents: list[dict], risks: dict[str, dict]) -> dict[str, list[str]]:
+    index = TfIdf({rid: tokens(f"{r['name']} {r.get('description', '')}") for rid, r in risks.items()})
+    k = cfg["shortlist"]["k_risks"]
     out = {}
     for inc in incidents:
-        s = index.scores(tokens(incident_text(inc)))
-        top = sorted(((round(v, 6), rid) for rid, v in s.items() if round(v, 6) > 0), key=lambda x: (-x[0], x[1]))
-        rows = [(rid, v, False) for v, rid in top[:sc["k_risks"]]]
-        if sc.get("always_include_aiid_mit") and not is_test(cfg, inc):  # no label leakage
-            have = {r[0] for r in rows}
-            rows += [(rid, round(s.get(rid, 0.0), 6), True) for rid in inc.get("mit_risk_ids", "").split()
-                     if rid in risks and rid not in have]
-        out[inc["incident_id"]] = rows
+        q = index.vector(tokens(incident_text(inc)))
+        scored = sorted(((round(index.cosine(q, v), 6), rid) for rid, v in index.vecs.items()), key=lambda x: (-x[0], x[1]))
+        if cfg["shortlist"].get("mit_guidance"):
+            # per catalogue: k non-MIT risks; MIT = the incident's own classification, else the top mit_k
+            mit = [rid for s, rid in scored if s > 0 and risks[rid]["catalogue"] == "mit"]
+            ids = [rid for s, rid in scored if s > 0 and risks[rid]["catalogue"] != "mit"][:k]
+            if mit_guided(cfg, inc):
+                ids += [rid for rid in inc["mit_risk_ids"].split() if rid in risks]
+            else:
+                ids += mit[: int(cfg["shortlist"].get("mit_k", 4))]
+            out[inc["incident_id"]] = ids
+            continue
+        ids = [rid for s, rid in scored if s > 0][:k]
+        if cfg["shortlist"].get("always_include_aiid_mit") and not is_test(cfg, inc):  # no label leakage
+            for rid in inc["mit_risk_ids"].split():
+                if rid in risks and rid not in ids:
+                    ids.append(rid)
+        out[inc["incident_id"]] = ids
     return out
 
 
-def build_risk_shortlist(cfg: Config, incidents: list[dict], risks: dict[str, dict]) -> dict[str, list[str]]:
-    return {i: list(dict.fromkeys(r[0] for r in rows)) for i, rows in shortlist_scores(cfg, incidents, risks).items()}
-
-
-def offered_risks(cfg: Config, ids: list[str], risks: dict[str, dict]) -> tuple[list[str], set | None]:
-    """Risks shown to the model and those with description"""
-    mode = cfg["shortlist"].get("mode", "top_k")
-    if mode == "top_k":
-        return ids, None
-    rest = sorted((r for r in risks if r not in ids), key=lambda r: (risks[r]["catalogue"], risks[r]["catalogue_identifier"]))
-    if mode == "all":
-        return sorted(risks, key=lambda r: (risks[r]["catalogue"], risks[r]["catalogue_identifier"])), set()
-    if mode == "hybrid":
-        return ids + rest, set(ids)
-    raise SystemExit(f"unknown shortlist mode {mode!r} (top_k, all, hybrid)")
-
-
-def write_shortlists(cfg: Config, incidents: list[dict]) -> None:
-    rows = [{"incident_id": i, "rank": n, "risk_id": rid, "score": s, "from_mit_label": "yes" if m else "no"}
-            for i, lst in shortlist_scores(cfg, incidents, load_risks(cfg)).items()
-            for n, (rid, s, m) in enumerate(lst, 1)]
-    write_csv(out_file(cfg, "shortlists.csv"), ["incident_id", "rank", "risk_id", "score", "from_mit_label"], rows)
-
-
+# cached call
 _LOG_LOCK = threading.Lock()
-_REQUEST_ERRORS = ("400", "413", "422")  # about one request, not the provider
-
-
-def provider_down(message: str) -> bool:
-    """Budget, rate limit, server or connection failure"""
-    if message.startswith(("connection error", "rate limited")):
-        return True
-    return message.startswith("API error") and not message.startswith(tuple(f"API error {c}" for c in _REQUEST_ERRORS))
 
 
 def call(cfg: Config, provider: Provider, cache: Cache, system: str, user: str, schema: dict, check, tag: str,
@@ -183,9 +185,6 @@ def call(cfg: Config, provider: Provider, cache: Cache, system: str, user: str, 
                 res = provider.complete(system, user, api)
             except ProviderError as e:
                 err = str(e)
-                if cfg.get("stop_on_provider_failure", True) and provider_down(err):
-                    raise SystemExit(f"{tag}: provider failed ({err}). Stopped; answers so far are cached, "
-                                     "rerun to continue") from e
                 break
             try:
                 data = tidy(parse_answer(res.text, schema))
@@ -200,6 +199,7 @@ def call(cfg: Config, provider: Provider, cache: Cache, system: str, user: str, 
                         fh.write(dumps({"id": tag, "attempt": attempts, "error": err, "text": res.text}) + "\n")
                 continue
             entry = {"text": res.text, "model_version": res.model_version, "run_date": dt.date.today().isoformat(),
+                     "run_time": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
                      "usage": res.usage, "tag": tag, "settings": run_settings(cfg, api)}
             cache.put(key, entry)
             err = ""
@@ -229,38 +229,16 @@ def render(template: Path, mapping: dict) -> tuple[str, str]:
 
 
 def prompt_sha(cfg: Config) -> str:
-    return prompt_files_sha256([cfg.path("prompt_extract"), cfg.path("prompt_abstract")])
+    return prompt_files_sha256([cfg.path("prompt_profile"), cfg.path("prompt_abstract")])
 
 
-def judge_prompt_sha(cfg: Config) -> str:
-    return prompt_files_sha256([cfg.path("prompt_judge_workflow"), cfg.path("prompt_judge_pattern")])
-
-
-def read_workflows(cfg: Config) -> list[dict]:
-    """Extracted AI systems, after the judge when judge.workflows is on"""
-    if not judge_cfg(cfg)["workflows"]:
-        return read_jsonl(out_file(cfg, "workflows.jsonl"))
-    path = out_file(cfg, "judged_workflows.jsonl")
-    if not path.exists():
-        raise SystemExit("judge.workflows is on: run `llm-motif judge-workflows` first")
-    return read_jsonl(path)
-
-
-def shown_workflows(cfg: Config, g: dict, profiles: dict) -> list[dict]:
-    """Systems of a group shown to the model"""
-    ids = [i for i in g["incidents"].split() if i in profiles]
-    seed = cfg["group"].get("sample_seed")
-    if seed:
-        ids.sort(key=lambda i: hashlib.sha256(f"{seed}|{g['pattern_hash']}|{i}".encode("utf-8")).hexdigest())
-    return [profiles[i] for i in sorted(ids[: cfg["group"]["sample_size"]])]
-
-
-def plan_extraction(cfg: Config, vocab: Vocab, limit: int | None = None):
+# profile stage
+def plan_profiles(cfg: Config, vocab: Vocab, limit: int | None = None):
     incidents = load_incidents(cfg)
     risks = load_risks(cfg)
     shortlist = build_risk_shortlist(cfg, incidents, risks)
-    base = json.loads(cfg.path("schema_workflow").read_text(encoding="utf-8"))
-    pc = cfg["extraction"]
+    base = json.loads(cfg.path("schema_profile").read_text(encoding="utf-8"))
+    pc = cfg["profile"]
     common = {"ontology_block": vocab.onto.render(), "element_classes_block": vocab.element_classes_block(),
               "context_values_block": vocab.context_values_block(), "evidence_max_chars": pc["evidence_max_chars"],
               "max_elements": pc["max_elements"], "max_flows": pc["max_flows"], "max_contexts": pc["max_contexts"],
@@ -269,9 +247,9 @@ def plan_extraction(cfg: Config, vocab: Vocab, limit: int | None = None):
     for n, inc in enumerate(incidents):
         if limit is not None and n >= limit:
             break
-        ids, described = offered_risks(cfg, shortlist[inc["incident_id"]], risks)
-        system, user = render(cfg.path("prompt_extract"), {**common, "incident_block": incident_block(inc),
-                                                           "risks_block": risks_block(ids, risks, described=described)})
+        ids = shortlist[inc["incident_id"]]
+        system, user = render(cfg.path("prompt_profile"), {**common, "incident_block": incident_block(inc, mit_rows(inc, risks) if mit_guided(cfg, inc) else None),
+                                                           "risks_block": risks_block(ids, risks)})
         schema = fill_schema(base, element_classes=vocab.element_classes, context_classes=vocab.context_classes,
                              existing_ids=vocab.existing_ids(), value_ids=vocab.value_ids(), risk_ids=ids,
                              stakeholder_ids=[i for i, _ in vocab.stakeholders if i not in vocab.stakeholder_grouping],
@@ -281,22 +259,21 @@ def plan_extraction(cfg: Config, vocab: Vocab, limit: int | None = None):
         yield inc, ids, system, user, schema
 
 
-def run_extraction(cfg: Config, provider: Provider, vocab: Vocab, limit: int | None = None, log=print) -> dict:
-    scfg = stage_cfg(cfg, "extract")
+def run_profiles(cfg: Config, provider: Provider, vocab: Vocab, limit: int | None = None, log=print) -> dict:
+    scfg = stage_cfg(cfg, "profile")
     cache, psha, out = Cache(cfg.path("cache_dir")), prompt_sha(cfg), Path(cfg.path("output_dir"))
-    rows, logs, stats = [], [], defaultdict(int)
-    invalid = out_file(cfg, "invalid_workflows.jsonl")
+    rows, raws, logs, stats = [], [], [], defaultdict(int)
+    invalid = out_file(cfg, "invalid_profiles.jsonl")
     invalid.unlink(missing_ok=True)
-    plan = list(plan_extraction(cfg, vocab, limit))
-    write_shortlists(cfg, [p[0] for p in plan])
+    plan = list(plan_profiles(cfg, vocab, limit))
     one = lambda p: call(scfg, provider, cache, p[2], p[3], p[4],
                          lambda d: check_structure(d, vocab, "failure_point"), p[0]["incident_id"], log, invalid,
-                         normalise=lambda d: tidy_workflow(d, vocab))
+                         normalise=lambda d: normalise_answer(d, vocab))
     workers = max(1, int(cfg.get("concurrency") or 1))
     if workers == 1:
         results = [one(p) for p in plan]
     else:
-        with ThreadPoolExecutor(workers) as ex:
+        with ThreadPoolExecutor(workers) as ex:  # order kept
             results = list(ex.map(one, plan))
     for (inc, ids, system, user, schema), (data, entry, lrow) in zip(plan, results):
         lrow["subset"] = subset_of(inc)
@@ -305,6 +282,14 @@ def run_extraction(cfg: Config, provider: Provider, vocab: Vocab, limit: int | N
         if data is None:
             stats["skipped"] += 1
             continue
+        try:  # the answer exactly as the model returned it, before normalise_answer and the risk filter below
+            raw = json.loads(entry["text"])
+        except (KeyError, json.JSONDecodeError):
+            raw = entry.get("text", "")
+        raws.append({"incident_id": inc["incident_id"], "answer_source": lrow["answer_source"],
+                     "model_version": entry.get("model_version", ""), "run_date": entry.get("run_date", ""),
+                     "run_time": entry.get("run_time", ""),
+                     "usage": entry.get("usage", {}), "prompt_sha256": psha, "raw_answer": raw})
         data["risks"] = [r for r in data["risks"] if r["risk_id"] in ids]
         kept = {r["risk_id"] for r in data["risks"]}
         data["risk_chain"] = [c for c in data.get("risk_chain") or [] if {c["cause"], c["effect"]} <= kept]
@@ -313,12 +298,14 @@ def run_extraction(cfg: Config, provider: Provider, vocab: Vocab, limit: int | N
                      "source": inc["source"], "subset": subset_of(inc), "candidate_risks": ids, "answer": data,
                      "evidence_found": found, "evidence_total": total, "model": scfg["model"],
                      "model_version": entry.get("model_version", ""), "prompt_sha256": psha,
-                     "run_date": entry.get("run_date", ""), "settings": entry.get("settings", {})})
+                     "run_date": entry.get("run_date", ""), "run_time": entry.get("run_time", ""),
+                     "settings": entry.get("settings", {})})
     out.mkdir(parents=True, exist_ok=True)
-    (out_file(cfg, "workflows.jsonl")).write_text("".join(dumps(r) + "\n" for r in rows), encoding="utf-8")
-    write_csv(out_file(cfg, "extraction_log.csv"), list(logs[0].keys()) if logs else ["id"], logs)
+    (out_file(cfg, "profiles.jsonl")).write_text("".join(dumps(r) + "\n" for r in rows), encoding="utf-8")
+    out_file(cfg, "raw_profiles.jsonl").write_text("".join(dumps(r) + "\n" for r in raws), encoding="utf-8")
+    write_csv(out_file(cfg, "profile_log.csv"), list(logs[0].keys()) if logs else ["id"], logs)
     stats["profiles"] = len(rows)
-    stats["extracted_first_time"] = accepted_mod.update_ledger(cfg, [r["incident_id"] for r in rows])
+    stats["profiled_first_time"] = accepted_mod.update_ledger(cfg, [r["incident_id"] for r in rows])
     stats["evidence_found"] = sum(r["evidence_found"] for r in rows)
     stats["evidence_total"] = sum(r["evidence_total"] for r in rows)
     return dict(stats)
@@ -330,68 +317,51 @@ def read_jsonl(path: Path) -> list[dict]:
     return [json.loads(l) for l in Path(path).read_text(encoding="utf-8").splitlines() if l.strip()]
 
 
-REG_COLS = ["pattern_id", "pattern_hash", "pattern_level", "architectural_pattern_id", "first_seen"]
+REG_COLS = ["motif_id", "motif_hash", "motif_level", "architectural_motif_id", "first_seen"]
 
 
 def registry_path(cfg: Config) -> Path:
-    return Path(cfg.path("accepted_dir")) / "pattern_ids.csv"
+    return Path(cfg.path("accepted_dir")) / "motif_ids.csv"
 
 
 def read_registry(cfg: Config) -> list[dict]:
     rows = read_csv(registry_path(cfg)) if registry_path(cfg).exists() else []
-    for r in rows:
-        r.setdefault("architectural_pattern_id", r.pop("general_pattern_id", ""))
-        r["pattern_level"] = level_of(r.get("pattern_level"))
+    for r in rows:  # older column names
+        r.setdefault("architectural_motif_id", r.pop("general_motif_id", ""))
+        r["motif_level"] = level_of(r.get("motif_level"))
     return rows
 
 
 def next_id(reg: list[dict]) -> str:
-    n = max([int(r["pattern_id"].split(".")[0][2:]) for r in reg] or [0])
-    return f"P-{n + 1:04d}"
+    n = max([int(r["motif_id"].split(".")[0][2:]) for r in reg] or [0])
+    return f"M-{n + 1:04d}"
 
 
 def assign_ids(cfg: Config, groups: list[dict]) -> None:
     reg = read_registry(cfg)
-    ids = {r["pattern_hash"]: r["pattern_id"] for r in reg}
+    ids = {r["motif_hash"]: r["motif_id"] for r in reg}
     for g in groups:
-        h, parent = g["pattern_hash"], ids.get(g.pop("parent_hash", ""), "")
+        h, parent = g["motif_hash"], ids.get(g.pop("parent_hash", ""), "")
         if h not in ids and g["sent_to_llm"] == "yes":
             ids[h] = next_id(reg)
-            reg.append({"pattern_id": ids[h], "pattern_hash": h, "pattern_level": g["pattern_level"],
-                        "architectural_pattern_id": parent, "first_seen": dt.date.today().isoformat()})
-        g["pattern_id"], g["architectural_pattern_id"] = ids.get(h, ""), parent
+            reg.append({"motif_id": ids[h], "motif_hash": h, "motif_level": g["motif_level"],
+                        "architectural_motif_id": parent, "first_seen": dt.date.today().isoformat()})
+        g["motif_id"], g["architectural_motif_id"] = ids.get(h, ""), parent
     write_csv(registry_path(cfg), REG_COLS, reg)
 
 
-GROUP_COLS = ["pattern_id", "pattern_level", "top_risk", "architecture_classes", "shared_context", "architectural_pattern_id",
-              "number_of_incidents", "incidents_by_subset", "sent_to_llm", "incidents", "pattern_hash"]
+# grouping
+GROUP_COLS = ["motif_id", "motif_level", "top_risk", "architecture_classes", "shared_context", "architectural_motif_id",
+              "number_of_incidents", "incidents_by_subset", "sent_to_llm", "incidents", "motif_hash"]
 DEFAULT_APPLICATION_CLASSES = ["Domain", "Task", "DeploymentEnvironment", "AutonomyLevel", "RegulatoryContext"]
 
 
-def ranked_risks(answer: dict) -> list[str]:
-    rs = sorted(enumerate(answer["risks"]), key=lambda x: (CONF_RANK[x[1]["confidence"]], x[0]))
-    return list(dict.fromkeys(r["risk_id"] for _, r in rs))
-
-
 def top_risk(answer: dict) -> str:
-    rs = ranked_risks(answer)
-    return rs[0] if rs else ""
+    rs = sorted(enumerate(answer["risks"]), key=lambda x: (CONF_RANK[x[1]["confidence"]], x[0]))
+    return rs[0][1]["risk_id"] if rs else ""
 
 
-def risks_per_workflow(cfg: Config) -> int:
-    return max(1, int(cfg["group"].get("risks_per_workflow", 1)))
-
-
-def group_risks(cfg: Config, answer: dict) -> list[str]:
-    rs = ranked_risks(answer)
-    floor = CONF_RANK[cfg["group"].get("extra_risk_min_confidence", "low")]
-    conf = {}
-    for r in answer["risks"]:
-        conf[r["risk_id"]] = min(conf.get(r["risk_id"], 9), CONF_RANK[r["confidence"]])
-    return (rs[:1] + [r for r in rs[1:] if conf[r] <= floor])[:risks_per_workflow(cfg)]
-
-
-GROUP_LEVEL = ("PersonalData", "Agent", "Model", "Process", "Data")
+GROUP_LEVEL = ("PersonalData", "Agent", "Model", "Process", "Data")  # first match wins
 
 
 def group_classes(vocab: Vocab) -> dict[str, str]:
@@ -409,38 +379,37 @@ def shape_of(answer: dict, level: dict[str, str] | None = None) -> str:
     return ",".join(sorted({kind(e) for e in answer["elements"]}))
 
 
-def workflow_contexts(answer: dict) -> set[str]:
+def profile_contexts(answer: dict) -> set[str]:
     return {f"{c['class']}={c['existing']}" for c in answer["contexts"] if c["existing"] != "new"}
 
 
-def group_workflows(cfg: Config, vocab: Vocab | None = None) -> list[dict]:
+def group_profiles(cfg: Config, vocab: Vocab | None = None) -> list[dict]:
     g = cfg["group"]
     level = group_classes(vocab or Vocab())
     shape = lambda a: shape_of(a, level)
     held = test_ids(cfg)
-    profiles = [p for p in read_workflows(cfg)
+    profiles = [p for p in read_jsonl(out_file(cfg, "profiles.jsonl"))
                 if top_risk(p["answer"]) and p["incident_id"] not in held]  # test incidents held out
-    min_support = int(g.get("architectural_group_threshold", 1))
-    app_min = int(g.get("application_group_threshold", min_support))
+    min_support = int(g.get("min_support", 1))
+    app_min = int(g.get("application_min_support", g.get("specific_min_support", min_support)))
     app_classes = set(g.get("application_context_classes") or g.get("specific_context_classes")
                        or DEFAULT_APPLICATION_CLASSES)
 
     arch = defaultdict(list)
     for p in profiles:
-        for risk in group_risks(cfg, p["answer"]):
-            arch[(risk, shape(p["answer"]))].append(p["incident_id"])
+        arch[(top_risk(p["answer"]), shape(p["answer"]))].append(p["incident_id"])
     rows = []
     for (risk, classes), ids in sorted(arch.items()):
         key = "m" + hashlib.sha256(f"{risk}|{classes}".encode()).hexdigest()[:10]
-        rows.append({"pattern_hash": key, "pattern_level": ARCH, "top_risk": risk, "architecture_classes": classes,
+        rows.append({"motif_hash": key, "motif_level": ARCH, "top_risk": risk, "architecture_classes": classes,
                      "shared_context": "", "number_of_incidents": len(ids),
-                     "sent_to_llm": "yes" if len(ids) >= min_support else f"no (< architectural_group_threshold {min_support})",
+                     "sent_to_llm": "yes" if len(ids) >= min_support else f"no (< min_support {min_support})",
                      "incidents": " ".join(sorted(ids))})
     kept_arch = [r for r in rows if r["sent_to_llm"] == "yes"]
 
     app = defaultdict(list)
     for p in profiles:
-        for ctx in workflow_contexts(p["answer"]):
+        for ctx in profile_contexts(p["answer"]):
             if ctx.split("=", 1)[0] in app_classes:
                 app[(shape(p["answer"]), ctx)].append(p)
     for (classes, ctx), members in sorted(app.items()):
@@ -448,20 +417,20 @@ def group_workflows(cfg: Config, vocab: Vocab | None = None) -> list[dict]:
         risks = defaultdict(int)
         for p in members:
             risks[top_risk(p["answer"])] += 1
-        risk = sorted(risks.items(), key=lambda x: (-x[1], x[0]))[0][0]
-        overlap = sorted(((len(set(ids) & set(r["incidents"].split())), r["number_of_incidents"], r["pattern_hash"], r)
+        risk = sorted(risks.items(), key=lambda x: (-x[1], x[0]))[0][0]  # most frequent top risk
+        overlap = sorted(((len(set(ids) & set(r["incidents"].split())), r["number_of_incidents"], r["motif_hash"], r)
                           for r in kept_arch if r["architecture_classes"] == classes),
                          key=lambda x: (-x[0], -x[1], x[2]))
         parent = overlap[0][3] if overlap and overlap[0][0] else None
         if len(ids) < app_min:
-            status = f"no (< application_group_threshold {app_min})"
+            status = f"no (< application_min_support {app_min})"
         elif parent and sorted(parent["incidents"].split()) == ids:
-            status = "no (same incidents as its architectural pattern)"
+            status = "no (same incidents as its architectural motif)"
         else:
             status = "yes"
         key = "m" + hashlib.sha256(f"{classes}|{ctx}".encode()).hexdigest()[:10]
-        rows.append({"pattern_hash": key, "pattern_level": APP, "top_risk": risk, "architecture_classes": classes,
-                     "shared_context": ctx, "parent_hash": parent["pattern_hash"] if parent else "",
+        rows.append({"motif_hash": key, "motif_level": APP, "top_risk": risk, "architecture_classes": classes,
+                     "shared_context": ctx, "parent_hash": parent["motif_hash"] if parent else "",
                      "number_of_incidents": len(ids), "sent_to_llm": status, "incidents": " ".join(ids)})
     subsets = incident_subsets(cfg)
     for r in rows:
@@ -470,16 +439,16 @@ def group_workflows(cfg: Config, vocab: Vocab | None = None) -> list[dict]:
     V = accepted_mod
     q, theta = V.policy(cfg)
     log = V.read_votes(cfg)
-    timelines = V.pattern_timelines(cfg, log)
+    timelines = V.motif_timelines(cfg, log)
     items = V.by_item(log)
     for r in rows:
-        x = timelines.get(r["pattern_id"])
+        x = timelines.get(r["motif_id"])
         if r["sent_to_llm"] != "yes" or x is None:
             continue
         if x.active:
             r["sent_to_llm"] = "no (already accepted)"
             continue
-        st = V.status_of(items.get((V.PATTERN, r["pattern_id"]), []), x.version, r["incidents"].split(), q, theta)
+        st = V.status_of(items.get((V.MOTIF, r["motif_id"]), []), x.version, r["incidents"].split(), q, theta)
         if st.status == V.REJECTED:
             rep = V.replacement(st)
             r["sent_to_llm"] = ("no (deprecated" + (f", replaced by {rep})" if rep else ")") if x.ever_active
@@ -488,40 +457,34 @@ def group_workflows(cfg: Config, vocab: Vocab | None = None) -> list[dict]:
     return rows
 
 
-def level_block(g: dict, parent: dict | None, group_risk: bool = False) -> str:
-    if level_of(g.get("pattern_level")) == ARCH:
-        if group_risk:
-            return (f"Level: **architectural-context-based**. These incidents share one architecture and all report the "
-                    f"risk `{g['top_risk']}`. Write the pattern of this architecture and this risk: `risk_id` is "
-                    f"`{g['top_risk']}` and `contexts` is an empty list.")
+def level_block(g: dict, parent: dict | None) -> str:
+    if level_of(g.get("motif_level")) == ARCH:
         return ("Level: **architectural-context-based**. These incidents share one architecture and the same top risk. "
-                "Write the pattern of this architecture alone: `contexts` is an empty list.")
+                "Write the motif of this architecture alone: `contexts` is an empty list.")
     cls, val = g["shared_context"].split("=", 1)
     lines = [f"Level: **application-context-based**. These incidents share the architecture ({g['architecture_classes']}) "
-             f"and the application context value `{val}` ({cls}). Write a pattern on top of the architectural-context-based one:",
+             f"and the application context value `{val}` ({cls}). Write a motif on top of the architectural-context-based one:",
              "- keep the architecture (same element classes and the same uses/produces/participatedIn relations);",
              f"- require the context: class `{cls}`, existing `{val}`, or a broader value of it when the risk does not "
              "need this level (you may add other values that all these incidents share and that the risk needs);",
              "- choose the further risk that this context makes characteristic. It must differ from the risk of the "
-             "architectural-context-based pattern; if no candidate does, say so in `issues`."]
+             "architectural-context-based motif; if no candidate does, say so in `issues`."]
     if parent:
         a = parent["answer"]
-        lines += ["", "The architectural-context-based pattern of this architecture (keep its elements and relations):",
+        lines += ["", "The architectural-context-based motif of this architecture (keep its elements and relations):",
                   f"- name: {a['name']}", f"- risk: {a['risk_id']} (choose a different risk)",
                   f"- architecture: {structure_text(a, mark=False)}",
                   f"- risk located at: {elements_text(a, located_at(a))}"]
     else:
-        lines += ["", "No architectural-context-based pattern of this architecture is available; take the architecture "
-                  "the systems share."]
+        lines += ["", "No architectural-context-based motif of this architecture is available; take the architecture "
+                  "the profiles share."]
     return "\n".join(lines)
 
 
-def level_check(g: dict, parent: dict | None, vocab: Vocab | None = None, group_risk: bool = False):
-    if level_of(g.get("pattern_level")) == ARCH:
-        return lambda d: ([f"an architectural-context-based pattern requires no context (got {len(d['contexts'])})"]
-                          if d["contexts"] else []) + (
-            [f"the risk of this pattern must be {g['top_risk']}, the risk these incidents share (got {d['risk_id']})"]
-            if group_risk and d["risk_id"] != g["top_risk"] else [])
+def level_check(g: dict, parent: dict | None, vocab: Vocab | None = None):
+    if level_of(g.get("motif_level")) == ARCH:
+        return lambda d: ([f"an architectural-context-based motif requires no context (got {len(d['contexts'])})"]
+                          if d["contexts"] else [])
     cls, val = g["shared_context"].split("=", 1)
     allowed = (vocab.with_ancestors(val) if vocab else {val}) | {val}
     parent_risk = parent["answer"]["risk_id"] if parent else ""
@@ -529,15 +492,41 @@ def level_check(g: dict, parent: dict | None, vocab: Vocab | None = None, group_
     def check(d: dict) -> list[str]:
         errors = []
         if not any(c["class"] == cls and c["existing"] in allowed for c in d["contexts"]):
-            errors.append(f"an application-context-based pattern must require the context {cls}={val} or a broader value")
+            errors.append(f"an application-context-based motif must require the context {cls}={val} or a broader value")
         if parent_risk and d["risk_id"] == parent_risk:
-            errors.append(f"risk {parent_risk} is already the risk of the architectural-context-based pattern; "
+            errors.append(f"risk {parent_risk} is already the risk of the architectural-context-based motif; "
                           "choose the further risk this context makes characteristic")
         return errors
     return check
 
 
-def workflows_block(profiles: list[dict]) -> str:
+def match_check(cfg: Config, vocab: Vocab, g: dict, members: list[dict], train: list[dict], risks: dict):
+    from .check import detect
+    mc = cfg.get("motif_checks") or {}
+    max_share, min_group = float(mc.get("max_match_share", 1)), float(mc.get("min_group_matched", 0))
+    if max_share >= 1 and min_group <= 0:
+        return lambda d: []
+
+    def check(d: dict) -> list[str]:
+        hits = detect(vocab, train, [{"motif_key": g["motif_id"], "answer": d}], risks).get(g["motif_id"], set())
+        errors = []
+        if train and len(hits) > max_share * len(train):
+            errors.append(f"the motif matches {len(hits)} of {len(train)} incident profiles ({len(hits) / len(train):.0%}), "
+                          f"more than {max_share:.0%}: it is too generic. Use more specific element classes, or the "
+                          "elements and flows that set these incidents apart from other AI systems")
+        ids = [p["incident_id"] for p in members]
+        need = math.ceil(len(ids) * min_group)
+        missed = [i for i in ids if i not in hits]
+        if len(ids) - len(missed) < need:
+            errors.append(f"the motif matches only {len(ids) - len(missed)} of the {len(ids)} profiles of this group "
+                          f"(not matched: {', '.join(missed)}); it must match at least {need}. Describe the "
+                          "architecture these profiles share, and list them in support")
+        return errors
+    return check
+
+
+# abstract stage
+def profiles_block(profiles: list[dict]) -> str:
     out = []
     for p in profiles:
         a = p["answer"]
@@ -553,26 +542,24 @@ def workflows_block(profiles: list[dict]) -> str:
     return "\n".join(out)
 
 
-def plan_patterns(cfg: Config, vocab: Vocab, limit: int | None = None, done: dict | None = None, level: str | None = None):
+def plan_motifs(cfg: Config, vocab: Vocab, limit: int | None = None, done: dict | None = None):
     done = done if done is not None else {}
     for m in accepted_mod.load(cfg, vocab, {}):
         if not m["deprecated"]:
-            done.setdefault(m["pattern_key"], m)
-    profiles = {p["incident_id"]: p for p in read_workflows(cfg)}
+            done.setdefault(m["motif_key"], m)
+    profiles = {p["incident_id"]: p for p in read_jsonl(out_file(cfg, "profiles.jsonl"))}
     groups = read_csv(out_file(cfg, "groups.csv")) if (out_file(cfg, "groups.csv")).exists() else []
     risks = load_risks(cfg)
-    base = json.loads(cfg.path("schema_pattern").read_text(encoding="utf-8"))
+    base = json.loads(cfg.path("schema_motif").read_text(encoding="utf-8"))
     common = {"ontology_block": vocab.onto.render(), "element_classes_block": vocab.element_classes_block(),
-              "context_values_block": vocab.context_values_block(), "max_elements": cfg["extraction"]["max_elements"]}
-    n, group_risk = 0, risks_per_workflow(cfg) > 1
+              "context_values_block": vocab.context_values_block(), "max_elements": cfg["profile"]["max_elements"]}
+    n = 0
     for g in groups:
         if limit is not None and n >= limit:
             break
         if g.get("sent_to_llm", "yes") != "yes":
             continue
-        if level and level_of(g.get("pattern_level")) != level:
-            continue
-        members = shown_workflows(cfg, g, profiles)
+        members = [profiles[i] for i in g["incidents"].split() if i in profiles][: cfg["group"]["max_profiles_per_call"]]
         if not members:
             continue
         n += 1
@@ -581,80 +568,62 @@ def plan_patterns(cfg: Config, vocab: Vocab, limit: int | None = None, done: dic
             for r in p["answer"]["risks"]:
                 if r["risk_id"] not in cand and r["risk_id"] in risks:
                     cand.append(r["risk_id"])
-        parent = done.get(g.get("architectural_pattern_id") or g.get("general_pattern_id") or "")
+        parent = done.get(g.get("architectural_motif_id") or g.get("general_motif_id") or "")
         system, user = render(cfg.path("prompt_abstract"), {**common, "risks_block": risks_block(cand, risks),
-                                                            "workflows_block": workflows_block(members),
-                                                            "level_block": level_block(g, parent, group_risk)})
+                                                            "profiles_block": profiles_block(members),
+                                                            "level_block": level_block(g, parent)})
         schema = fill_schema(base, element_classes=vocab.element_classes, context_classes=vocab.context_classes,
                              existing_ids=vocab.existing_ids(), value_ids=vocab.value_ids(), risk_ids=cand,
                              support_ids=[p["incident_id"] for p in members],
-                             limits={"elements": cfg["extraction"]["max_elements"]})
+                             limits={"elements": cfg["profile"]["max_elements"]})
         yield g, members, parent, system, user, schema
 
 
-def run_patterns(cfg: Config, provider: Provider, vocab: Vocab, limit: int | None = None, log=print) -> dict:
+def run_motifs(cfg: Config, provider: Provider, vocab: Vocab, limit: int | None = None, log=print) -> dict:
     scfg = stage_cfg(cfg, "abstract")
     cache, psha, out = Cache(cfg.path("cache_dir")), prompt_sha(cfg), Path(cfg.path("output_dir"))
     rows, logs, stats, done = [], [], defaultdict(int), {}
-    invalid = out_file(cfg, "invalid_patterns.jsonl")
+    invalid = out_file(cfg, "invalid_motifs.jsonl")
     invalid.unlink(missing_ok=True)
-
-    def one(item):
-        g, members, parent, system, user, schema = item
-        lc = level_check(g, parent, vocab, risks_per_workflow(cfg) > 1)
-        return call(scfg, provider, cache, system, user, schema,
-                    lambda d: check_structure(d, vocab, "manifests_at") +
-                    ([] if d["manifests_at"] else ["manifests_at is empty"]) + lc(d),
-                    g["pattern_id"], log, invalid, normalise=lambda d: drop_superclasses(d, vocab))
-
-    workers = max(1, int(cfg.get("abstract_concurrency") or 1))
-    if workers == 1:
-        done_items = ((item, one(item)) for item in plan_patterns(cfg, vocab, limit, done))
-    else:
-        done_items = _parallel_levels(cfg, vocab, limit, done, one, workers)
-    for (g, members, parent, system, user, schema), (data, entry, lrow) in done_items:
+    held, risks = test_ids(cfg), load_risks(cfg)
+    train = [p for p in read_jsonl(out_file(cfg, "profiles.jsonl")) if p["incident_id"] not in held]
+    for g, members, parent, system, user, schema in plan_motifs(cfg, vocab, limit, done):
+        lc, mc = level_check(g, parent, vocab), match_check(cfg, vocab, g, members, train, risks)
+        extra = lambda d: lc(d) or mc(d)
+        data, entry, lrow = call(scfg, provider, cache, system, user, schema,
+                                 lambda d: check_structure(d, vocab, "manifests_at") +
+                                 ([] if d["manifests_at"] else ["manifests_at is empty"]) + extra(d),
+                                 g["motif_id"], log, invalid, normalise=lambda d: normalise_answer(d, vocab))
         logs.append(lrow)
         stats["cached" if lrow["answer_source"] == "cache" else "called"] += lrow["status"] == "ok"
         if data is None:
             stats["skipped"] += 1
             continue
-        row = {"pattern_key": g["pattern_id"], "pattern_hash": g["pattern_hash"], "level": level_of(g.get("pattern_level")),
+        row = {"motif_key": g["motif_id"], "motif_hash": g["motif_hash"], "level": level_of(g.get("motif_level")),
                "context": g.get("shared_context", ""),
-               "parent_key": g.get("architectural_pattern_id") or g.get("general_pattern_id", ""),
+               "parent_key": g.get("architectural_motif_id") or g.get("general_motif_id", ""),
                "group_risk_id": g["top_risk"], "group_element_classes": g["architecture_classes"],
                "group_incident_ids": g["incidents"].split(),
-               "shown_incident_ids": [p["incident_id"] for p in members],
                "answer": data, "model": scfg["model"], "model_version": entry.get("model_version", ""),
                "prompt_sha256": psha, "run_date": entry.get("run_date", ""), "settings": entry.get("settings", {})}
         rows.append(row)
-        done[g["pattern_id"]] = row
+        done[g["motif_id"]] = row
     out.mkdir(parents=True, exist_ok=True)
-    (out_file(cfg, "patterns.jsonl")).write_text("".join(dumps(r) + "\n" for r in rows), encoding="utf-8")
-    write_csv(out_file(cfg, "pattern_log.csv"), list(logs[0].keys()) if logs else ["id"], logs)
-    stats["patterns"] = len(rows)
+    (out_file(cfg, "motifs.jsonl")).write_text("".join(dumps(r) + "\n" for r in rows), encoding="utf-8")
+    write_csv(out_file(cfg, "motif_log.csv"), list(logs[0].keys()) if logs else ["id"], logs)
+    stats["motifs"] = len(rows)
     return dict(stats)
 
 
-def _parallel_levels(cfg: Config, vocab: Vocab, limit, done: dict, one, workers: int):
-    """Architectural level before application level"""
-    left = limit
-    for lvl in (ARCH, APP):
-        items = list(plan_patterns(cfg, vocab, left, done, level=lvl))
-        if left is not None:
-            left -= len(items)
-        with ThreadPoolExecutor(workers) as ex:
-            results = list(ex.map(one, items))
-        yield from zip(items, results)
-
-
+# dry run and estimate
 def remember_cached(scfg: Config, cache: Cache, stage: str, item: dict, system: str, user: str, schema: dict,
                     done: dict) -> bool:
     entry = cache.get(cache_key(scfg, system, user, api_schema(schema)))
     if entry is None:
         return False
-    if stage == "abstract" and level_of(item.get("pattern_level")) == ARCH:
+    if stage == "abstract" and level_of(item.get("motif_level")) == ARCH:
         try:
-            done[item["pattern_id"]] = {"answer": json.loads(entry["text"])}
+            done[item["motif_id"]] = {"answer": json.loads(entry["text"])}
         except (ValueError, KeyError):
             pass
     return True
@@ -666,12 +635,12 @@ def dry_run(cfg: Config, vocab: Vocab, stage: str, limit: int | None = None) -> 
     for old in folder.glob("*.md"):
         old.unlink()
     scfg, cache, done = stage_cfg(cfg, stage), Cache(cfg.path("cache_dir")), {}
-    plan = plan_extraction(cfg, vocab, limit) if stage == "extract" else plan_patterns(cfg, vocab, limit, done)
+    plan = plan_profiles(cfg, vocab, limit) if stage == "profile" else plan_motifs(cfg, vocab, limit, done)
     n = 0
     for t in plan:
         item, (system, user, schema) = t[0], t[-3:]
         remember_cached(scfg, cache, stage, item, system, user, schema, done)
-        name = item["incident_id"] if stage == "extract" else item["pattern_id"]
+        name = item["incident_id"] if stage == "profile" else item["motif_id"]
         (folder / f"{name}.md").write_text(
             f"# Prompt preview ({stage}): {name}\n\nmodel: {cfg['model']} | effort: {cfg['effort'][stage]} | "
             f"prompt_sha256: {prompt_sha(cfg)}\n\n## System\n\n{system}\n\n## User\n\n{user}\n\n"
@@ -685,7 +654,7 @@ def estimate(cfg: Config, vocab: Vocab, stage: str, limit: int | None = None) ->
     scfg = stage_cfg(cfg, stage)
     est, cache = cfg["estimate"], Cache(cfg.path("cache_dir"))
     done = {}
-    plan = plan_extraction(cfg, vocab, limit) if stage == "extract" else plan_patterns(cfg, vocab, limit, done)
+    plan = plan_profiles(cfg, vocab, limit) if stage == "profile" else plan_motifs(cfg, vocab, limit, done)
     calls = cached = in_tokens = 0
     for t in plan:
         item, (system, user, schema) = t[0], t[-3:]
