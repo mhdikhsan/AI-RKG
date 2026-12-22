@@ -1,5 +1,5 @@
 {
-  "commit": "ec7bfffc753211ee9cac6acae973c18d380ffe06",
+  "commit": "74dbf388fa85b8e67a2368c281164ccb00e27906",
   "built": "2026-12-22",
   "listings": [
     {
@@ -60,6 +60,42 @@
       "lines": 40,
       "text_sha256": "2390d71bb9e6ce234f588f248fb47d1dea457f1438353ad365f378f893f6ce94",
       "crlf_in_file": false,
+      "tracked": true
+    },
+    {
+      "id": "prompt-profile",
+      "source": "extractor/llm_motif/prompts/extract_profile.md",
+      "file_sha256": "19d51519e6288d50c2aad4a70337f7d789f53d2913f21ab64a331ee4dd639c7b",
+      "file_lines": 97,
+      "first_line": 1,
+      "last_line": 97,
+      "lines": 97,
+      "text_sha256": "19d51519e6288d50c2aad4a70337f7d789f53d2913f21ab64a331ee4dd639c7b",
+      "crlf_in_file": false,
+      "tracked": true
+    },
+    {
+      "id": "prompt-judge",
+      "source": "docs/experiments/integrate_runs.py",
+      "file_sha256": "77a8c87d7a7bc3497b924624ba5cc96cb8d7c00d207fda2c3140d9a4a2369293",
+      "file_lines": 305,
+      "first_line": 124,
+      "last_line": 144,
+      "lines": 21,
+      "text_sha256": "5496c2c0e48d98028de926d297c611744dcdeac7f0895cdccf67dd131e5e7523",
+      "crlf_in_file": true,
+      "tracked": true
+    },
+    {
+      "id": "prompt-agents",
+      "source": "docs/experiments/classify_agents.py",
+      "file_sha256": "d65f67bc7ee8fe8b5dfb358eda9e0cd3d5670b7031b7526a2cf7b80027ae4526",
+      "file_lines": 122,
+      "first_line": 37,
+      "last_line": 62,
+      "lines": 26,
+      "text_sha256": "b522ac260e4324e5dad30e5a5b4283397ab8794b86618d35dec3637763f9122f",
+      "crlf_in_file": true,
       "tracked": true
     }
   ],
