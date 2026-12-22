@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AIRISP and AIRISP-KG: appendix</title>
+<title>AIRISP and AIRISP-KG: supplemental material</title>
 <meta name="description" content="Appendix of the paper on AIRISP (AI Risk Pattern) and AIRISP-KG: detection shape, queries, prompts, an example of a pattern detection, and additional tables.">
 <style>
 :root {
@@ -156,13 +156,13 @@ footer p { margin: 0.35rem 0; overflow-wrap: anywhere; }
 <div class="layout">
 
 <header>
-<h1>AIRISP and AIRISP-KG: appendix</h1>
-<p>This page holds the appendix of the paper on AIRISP (AI Risk Pattern) and the knowledge graph AIRISP-KG. Part A follows the appendix of the paper section by section; part B holds further material referred to in the paper.</p>
+<h1>AIRISP and AIRISP-KG: supplemental material</h1>
+<p>This page holds the supplemental material of the paper on AIRISP (AI Risk Pattern Ontology) and the knowledge graph AIRISP-KG: the detection shape, an example of pattern detection, the queries of the use case with their output, and the content of the release.</p>
 <ul class="facts">
-<li><span class="label">Paper:</span> AIRISP: A Knowledge Graph Aligning AI Incidents with Risks through Risk Patterns</li>
-<li><span class="label">DOI:</span> <span class="placeholder" data-placeholder="DOI">DOI (PLACEHOLDER)</span></li>
+<li><span class="label">Paper:</span> AIRISP: A Knowledge Graph Aligning AI Incidents with Risks through Risk patterns</li>
+<li><span class="label">Archive:</span> <a href="https://doi.org/10.5281/zenodo.25371223">https://doi.org/10.5281/zenodo.25371223</a></li>
 <li><span class="label">Resource:</span> <a href="https://w3id.org/airisp/">https://w3id.org/airisp/</a> (prefix <code>airisp:</code>)</li>
-<li><span class="label">SPARQL endpoint:</span> <span class="placeholder" data-placeholder="SPARQL endpoint">URL OF THE SPARQL ENDPOINT (PLACEHOLDER)</span></li>
+<li><span class="label">SPARQL endpoint:</span> <a href="https://semsys-staging.ai.wu.ac.at/repository/sparql">https://semsys-staging.ai.wu.ac.at/repository/sparql</a></li>
 <li><span class="label">Repository:</span> <a href="https://github.com/mhdikhsan/AI-RKG">https://github.com/mhdikhsan/AI-RKG</a></li>
 <li><span class="label">License:</span> ontology and knowledge graph <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; code MIT; imported risk entries keep the license of their catalog</li>
 </ul>
@@ -171,335 +171,191 @@ footer p { margin: 0.35rem 0; overflow-wrap: anywhere; }
 <nav class="toc" aria-label="Contents">
 <h2>Contents</h2>
 <ol>
-<li class="part">Appendix</li>
-<li><a href="#shape">A1. Full SHACL shape for pattern detection</a></li>
-<li><a href="#uc2-query">A2. Query of UC2</a></li>
-<li><a href="#uc3-query">A3. Query of UC3</a></li>
-<li><a href="#prompts">A4. Prompts of the LLM stages</a></li>
-<li><a href="#detection-example">A5. Example of pattern detection</a></li>
-<li class="part">Further material</li>
-<li><a href="#uc1-query">B1. Query of UC1</a></li>
-<li><a href="#content">B2. Content of AIRISP-KG</a></li>
-<li><a href="#parameters">B3. Parameter analysis</a></li>
-<li><a href="#test-split">B4. Detections on the test split</a></li>
-<li><a href="#judge-audit">B5. Audit of the judge</a></li>
+<li class="part">AIRISP</li>
+<li><a href="#shape">A1. SHACL shape for pattern detection</a></li>
+<li><a href="#detection-example">A2. Example of pattern detection</a></li>
+<li class="part">Use case</li>
+<li><a href="#uc1-query">A3. CQ1: candidate risks</a></li>
+<li><a href="#uc2-query">A4. CQ2: evidence of a candidate risk</a></li>
+<li><a href="#uc-3">A5. CQ3: risks across application contexts</a></li>
+<li class="part">AIRISP-KG</li>
+<li><a href="#prompts">A6. Prompts of the language models</a></li>
+<li><a href="#content">A7. Content of AIRISP-KG</a></li>
 </ol>
 </nav>
 
 <main>
 
 <section id="shape">
-<h2><span class="secno">A1</span>Full SHACL shape for pattern detection</h2>
-<p>The node <code>airisp:PatternDetectionShape</code> of the shapes file. The numbered comments in the query mark its four parts: required contexts, required elements, required flows, and risk location.</p>
+<h2><span class="secno">A1</span>SHACL shape for pattern detection</h2>
+<p>The node <code>airisp:PatternDetectionShape</code> of the shapes file of AIRISP. It reads the risk patterns as data and reports every pattern that a workflow contains: its required application context, its elements by class or subclass, and its flows. A result has severity <code>sh:Info</code> and names the pattern, its risk and the elements where the risk manifests.</p>
 <!--listing:shape-->
-</section>
-
-<section id="uc2-query">
-<h2><span class="secno">A2</span>Query of UC2</h2>
-<p>The first query collects the knowledge about one risk entry across the catalogs: mapped entries, the risk patterns that indicate each entry, and their evidence workflows. The second query lists the evidence workflows closest to the chatbot workflow.</p>
-<!--listing:uc2-knowledge-->
-<!--listing:uc2-evidence-->
-</section>
-
-<section id="uc3-query">
-<h2><span class="secno">A3</span>Query of UC3</h2>
-<p>Risk patterns that the chatbot workflow meets except for one required application context.</p>
-<!--listing:uc3-->
-</section>
-
-<section id="prompts">
-<h2><span class="secno">A4</span>Prompts of the LLM stages</h2>
-<p>The prompts use the former name of the resource, AIRISM.</p>
-<p>The full prompt files of the run of 13 December 2026 are shown without changes. In each file the line <code>## System</code> starts the system prompt and the line <code>## User</code> starts the user template; placeholders are in curly brackets.</p>
-<!--listing:prompt-extraction-->
-<!--listing:prompt-judge-->
-<!--listing:prompt-abstraction-->
-<h3>Recorded prompt hashes of the run</h3>
-<p>Every record of the run stores one joint sha256 hash over two prompt files (file name and bytes of each).</p>
-<div class="table-wrap">
-<table>
-<thead>
-<tr><th>Stages</th><th>Files in the hash</th><th>Recorded <code>prompt_sha256</code></th><th class="num">Records</th></tr>
-</thead>
-<tbody>
-<tr><td>Incident extraction, abstraction</td><td><code>extract_workflow.md</code>, <code>abstract_pattern.md</code></td><td><code class="hash" id="hash-extraction">c3ea98f871eb43bba99340c4cf9774996eba3b1d2234ef6464e53eff7d7cbcb8</code></td><td class="num">2,498 and 162</td></tr>
-<tr><td>Judge</td><td><code>judge_workflow.md</code>, <code>judge_pattern.md</code></td><td><code class="hash" id="hash-judge">b025d6301f0172a09cb6acef1f686d25df786c0b9d90e771b91d31204d2d34d8</code></td><td class="num">2,498</td></tr>
-</tbody>
-</table>
-</div>
-<p class="note">The file <code>judge_pattern.md</code> is part of the judge hash and is not shown on this page.</p>
+<p>AIRISP-KG also compiles each risk pattern into its own shape (Listing 1.2 of the paper); the 12,064 shapes are in <code>risk-pattern-shapes.ttl</code> of the archive.</p>
 </section>
 
 <section id="detection-example">
-<h2><span class="secno">A5</span>Example of pattern detection</h2>
-<p>Risk pattern P-0126, &ldquo;Binary content flagging with a shared classifier&rdquo;, in the AI workflow of AIID incident 282, &ldquo;Facebook&rsquo;s Algorithm Mistook an Advertisement of Onions as Sexual Suggestive Content&rdquo;. The pattern indicates the risk entry &ldquo;Lack of capability or robustness&rdquo; (MIT 7.3).</p>
-<figure class="image">
-<img class="figure-image" src="detection_example.png" width="1920" height="1867" alt="The risk pattern with its architectural context of four elements above, the AI workflow of AIID incident 282 with seven elements below; the tables below list the elements, flows, and risk locations.">
-<figcaption>Detection of the risk pattern in the workflow of AIID incident 282. The pattern requires the task Labelling: Binary and its architectural context; the dashed workflow elements are not covered by any pattern element.</figcaption>
-</figure>
+<h2><span class="secno">A2</span>Example of pattern detection</h2>
+<p>Risk pattern CO-265, which indicates the risk entry &ldquo;Nonconsensual use&rdquo; (IBM AI Risk Atlas), in the AI workflow of AIID incident 1014, &ldquo;Students in Maltese Schools Reportedly Being Targeted by Deepfake Nudes&rdquo;. The workflow is the one extracted from the incident record; AIID 1014 is one of the 8 incidents behind the pattern.</p>
 
 <h3>Application context</h3>
-<p>The pattern requires the task <code>airisp:labelling_binary</code> (&ldquo;Labelling: Binary&rdquo;). The workflow has this task itself.</p>
-
-<div class="table-wrap">
-<table>
-<caption>Pattern elements</caption>
-<thead><tr><th>Element</th><th>Class</th><th>Label</th></tr></thead>
+<p>The pattern requires seven values; the workflow and its system have each of them.</p>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col">Context class</th><th scope="col">Required value</th><th scope="col">Stated on</th></tr></thead>
 <tbody>
-<tr><th>m1</th><td>InputData</td><td>submitted content</td></tr>
-<tr><th>m2</th><td>Model</td><td>content classification model</td></tr>
-<tr><th>m3</th><td>Infer</td><td>binary content screening</td></tr>
-<tr><th>m4</th><td>Output</td><td>flag or decision output</td></tr>
-</tbody>
-</table>
-</div>
+<tr><td>Task</td><td>Generation-Transformation-Static 2D Image</td><td>workflow</td></tr>
+<tr><td>Lifecycle stage</td><td>Operation</td><td>workflow</td></tr>
+<tr><td>Capability</td><td>Image Generation</td><td>system</td></tr>
+<tr><td>Domain</td><td>Education</td><td>system</td></tr>
+<tr><td>Deployment environment</td><td>Within Virtual Environment</td><td>system</td></tr>
+<tr><td>Stakeholder</td><td>Student</td><td>system</td></tr>
+<tr><td>Stakeholder</td><td>Child</td><td>system</td></tr>
+</tbody></table></div>
 
-<div class="table-wrap">
-<table>
-<caption>Workflow elements</caption>
-<thead><tr><th>Element</th><th>Class</th><th>Label</th></tr></thead>
+<h3>Pattern elements</h3>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col">Element</th><th scope="col">Class</th></tr></thead>
 <tbody>
-<tr><th>e1</th><td>Infer</td><td>content moderation image classification</td></tr>
-<tr><th>e2</th><td>InputData, Static2DImage</td><td>advertisement photo of onions</td></tr>
-<tr><th>e3</th><td>TrainedModel</td><td>NSFW content classifier</td></tr>
-<tr><th>e4</th><td>Output, PredictionResult</td><td>sexual content classification of the advertisement</td></tr>
-<tr><th>e5</th><td>Agent</td><td>content moderation reviewer</td></tr>
-<tr><th>e6</th><td>Process</td><td>manual review of the flagged advertisement</td></tr>
-<tr><th>e7</th><td>Output</td><td>reinstatement of the advertisement</td></tr>
-</tbody>
-</table>
-</div>
+<tr><td>p1</td><td>Agent</td></tr>
+<tr><td>p2</td><td>PersonalData</td></tr>
+<tr><td>p3</td><td>PersonalData</td></tr>
+<tr><td>p4</td><td>ContentGeneration</td></tr>
+<tr><td>p5</td><td>GenerativeModel</td></tr>
+</tbody></table></div>
 
-<div class="table-wrap">
-<table>
-<caption>Elements: workflow elements that cover each pattern element</caption>
-<thead><tr><th>Pattern element</th><th>Covered by</th><th>Consistent assignment</th></tr></thead>
+<h3>Workflow elements</h3>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col">Element</th><th scope="col">Classes</th><th scope="col">Label</th></tr></thead>
 <tbody>
-<tr><th>m1 (InputData)</th><td>e2</td><td>m1 → e2</td></tr>
-<tr><th>m2 (Model)</th><td>e3</td><td>m2 → e3</td></tr>
-<tr><th>m3 (Infer)</th><td>e1</td><td>m3 → e1</td></tr>
-<tr><th>m4 (Output)</th><td>e4, e7</td><td>m4 → e4</td></tr>
-</tbody>
-</table>
-</div>
-<p class="note">Not used by any pattern element: e5 and e6.</p>
+<tr><td>e1</td><td>InputData, PersonalData, Static2DImage</td><td>student photos</td></tr>
+<tr><td>e2</td><td>Model, GenerativeModel</td><td>image generation model (unspecified)</td></tr>
+<tr><td>e3</td><td>ContentGeneration</td><td>deepfake image generation</td></tr>
+<tr><td>e4</td><td>Output, PersonalData, Static2DImage</td><td>deepfake nude images</td></tr>
+<tr><td>e5</td><td>Agent</td><td>deepfake creators</td></tr>
+</tbody></table></div>
 
-<div class="table-wrap">
-<table>
-<caption>Flows</caption>
-<thead><tr><th>Pattern flow</th><th>Workflow flow</th></tr></thead>
+<h3>Assignment found by the shape</h3>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col">Pattern element</th><th scope="col">Workflow element</th></tr></thead>
 <tbody>
-<tr><td>m3 uses m1</td><td>e1 uses e2</td></tr>
-<tr><td>m3 uses m2</td><td>e1 uses e3</td></tr>
-<tr><td>m3 produces m4</td><td>e1 produces e4</td></tr>
-</tbody>
-</table>
-</div>
-<p class="note">The flow e6 produces e7 does not count for the third row, because e6 (Process) does not cover m3 (Infer).</p>
+<tr><td>p1 (Agent)</td><td>e5 deepfake creators</td></tr>
+<tr><td>p2 (PersonalData)</td><td>e4 deepfake nude images</td></tr>
+<tr><td>p3 (PersonalData)</td><td>e1 student photos</td></tr>
+<tr><td>p4 (ContentGeneration)</td><td>e3 deepfake image generation</td></tr>
+<tr><td>p5 (GenerativeModel)</td><td>e2 image generation model (unspecified)</td></tr>
+</tbody></table></div>
 
-<div class="table-wrap">
-<table>
-<caption>Risk locations</caption>
-<thead><tr><th>Pattern element (<code>airisp:manifestsAt</code>)</th><th>Location in the workflow</th></tr></thead>
+<h3>Flows</h3>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col">Pattern flow</th><th scope="col">Workflow flow</th></tr></thead>
 <tbody>
-<tr><th>m3</th><td>e1 &ldquo;content moderation image classification&rdquo;</td></tr>
-<tr><th>m4</th><td>e4 &ldquo;sexual content classification of the advertisement&rdquo;</td></tr>
-</tbody>
-</table>
-</div>
-<p class="note">e7 covers m4 but is not a location, because no element that covers m3 produces it.</p>
+<tr><td>p1 participatedIn p4</td><td>e5 participatedIn e3</td></tr>
+<tr><td>p4 uses p3</td><td>e3 uses e1</td></tr>
+<tr><td>p4 uses p5</td><td>e3 uses e2</td></tr>
+<tr><td>p4 produces p2</td><td>e3 produces e4</td></tr>
+</tbody></table></div>
+
+<h3>Risk location and statistics</h3>
+<p>The pattern states that the risk manifests at p2, so in the workflow at e4, &ldquo;deepfake nude images&rdquo;. The finding of incident 1014 names the same element.</p>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col">Risk pattern</th><th scope="col">Application context</th><th scope="col" class="num">s</th><th scope="col" class="num">k</th><th scope="col" class="num">lift</th></tr></thead>
+<tbody>
+<tr><td>CO-265</td><td>the seven values above</td><td class="num">8</td><td class="num">8</td><td class="num">4.34</td></tr>
+<tr><td>AR-028</td><td>none (the same architecture alone)</td><td class="num">187</td><td class="num">174</td><td class="num">4.04</td></tr>
+</tbody></table></div>
+<p><code>s</code> is the number of records whose system contains the pattern, <code>k</code> the number of these that report nonconsensual use, and the lift is (<code>k</code>/<code>s</code>) divided by 576/2,501, the share of all records that report the risk. The 8 records of CO-265 are AIID incidents 797, 812, 943, 945, 1014, 1266, 1342 and 1352.</p>
 </section>
 
 <section id="uc1-query">
-<h2><span class="secno">B1</span>Query of UC1</h2>
-<p>The query runs over the validation report of the detection shape and the knowledge graph.</p>
-<!--listing:uc1-->
+<h2><span class="secno">A3</span>CQ1: candidate risks</h2>
+<p>The queries read the validation report of the chatbot description together with AIRISP-KG and the pattern shapes. The description of the chatbot belongs to the use case partner and is not published, so the output below cannot be reproduced from the archive alone; any other system description and its report can be used instead.</p>
+<!--listing:cq1-matched-->
+<!--result:cq1-matched-->
+<!--listing:cq1-candidates-->
+<!--result:cq1-candidates-->
+<p>A risk is specific when at least one matched pattern has a lift of at least 3 and at least 3 records that report the risk. The 23 rows cover the 12 risks of Figure 3 of the paper.</p>
+</section>
+
+<section id="uc2-query">
+<h2><span class="secno">A4</span>CQ2: evidence of a candidate risk</h2>
+<p>For each specific candidate risk, the matched pattern with the highest lift and the records behind it: AIID incidents and AVID assessments, and the years of the records.</p>
+<!--listing:cq2-->
+<!--result:cq2-->
+</section>
+
+<section id="uc-3">
+<h2><span class="secno">A5</span>CQ3: risks across application contexts</h2>
+<p>The query adds one domain at a time to the application context of the chatbot and returns the specific risks of the patterns that then match. A combined pattern also needs an architecture that the workflow matches.</p>
+<!--listing:cq3-->
+<!--result:cq3-->
+</section>
+
+<section id="prompts">
+<h2><span class="secno">A6</span>Prompts of the language models</h2>
+<div class="placeholder" data-placeholder="Prompts">PROMPTS OF THE RUN OF 17 DECEMBER 2026 (PLACEHOLDER): the prompt of the three description runs (Claude Haiku 5.5), the prompt of the second model that chooses between the answers (Claude Sonnet 5.5), and the prompt that classifies agents as human or AI.</div>
 </section>
 
 <section id="content">
-<h2><span class="secno">B2</span>Content of AIRISP-KG</h2>
-<figure class="image">
-<img class="figure-image" src="kg_summary.png" width="1920" height="1102" alt="Four bar charts, panels a to d; the numbers are in the tables below.">
-<figcaption>Content of AIRISP-KG: (a) risk entries with a risk pattern per catalog, (b) risk patterns by context type, (c) risk patterns that require a value of each application-context vocabulary, (d) the five risk entries with the most evidence workflows. The tables below give the numbers.</figcaption>
-</figure>
+<h2><span class="secno">A7</span>Content of AIRISP-KG</h2>
+<p>AIRISP-KG has 471,027 triples: 2,497 cases (1,831 AIID incidents and 666 AVID assessments) with their systems, workflows and 6,443 risk findings, the risk patterns, and AIRISP. The patterns cite 2,490 records as evidence.</p>
 
-<div class="table-wrap">
-<table>
-<caption>Panel a. Risk entries with a risk pattern</caption>
-<thead><tr><th>Catalog</th><th class="num">Risk entries</th><th class="num">With a risk pattern</th><th class="num">Directly, without mappings</th></tr></thead>
+<h3>Risk entries with a risk pattern</h3>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col">Catalog</th><th scope="col" class="num">Risk entries</th><th scope="col" class="num">With a risk pattern</th><th scope="col" class="num">With a specific risk pattern</th></tr></thead>
 <tbody>
-<tr><th>IBM</th><td class="num">99</td><td class="num">20</td><td class="num">19</td></tr>
-<tr><th>MIT</th><td class="num">24</td><td class="num">12</td><td class="num">12</td></tr>
-<tr><th>OWASP</th><td class="num">10</td><td class="num">5</td><td class="num">5</td></tr>
-<tr><th>Total</th><td class="num">133</td><td class="num">37</td><td class="num">36</td></tr>
-</tbody>
-</table>
-</div>
+<tr><td>IBM AI Risk Atlas</td><td class="num">99</td><td class="num">92</td><td class="num">57</td></tr>
+<tr><td>MIT AI Risk Repository</td><td class="num">24</td><td class="num">23</td><td class="num">17</td></tr>
+<tr><td>OWASP Top 10 for LLM Applications 2025</td><td class="num">10</td><td class="num">8</td><td class="num">4</td></tr>
+<tr><th scope="row">Total</th><td class="num">133</td><td class="num">123</td><td class="num">78</td></tr>
+</tbody></table></div>
 
-<div class="table-wrap">
-<table>
-<caption>Panel b. Risk patterns by context type</caption>
-<thead><tr><th>Context type</th><th class="num">Risk patterns</th></tr></thead>
+<h3>Risk patterns by kind</h3>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col">Kind</th><th scope="col" class="num">Patterns</th><th scope="col" class="num">Pattern–risk pairs</th><th scope="col" class="num">Specific patterns</th><th scope="col" class="num">Specific pairs</th></tr></thead>
 <tbody>
-<tr><th>Architectural context only</th><td class="num">51</td></tr>
-<tr><th>Application context</th><td class="num">48</td></tr>
-<tr><th>Total</th><td class="num">99</td></tr>
-</tbody>
-</table>
-</div>
+<tr><td>Architectural (AR)</td><td class="num">540</td><td class="num">2,513</td><td class="num">215</td><td class="num">535</td></tr>
+<tr><td>Application context (AP)</td><td class="num">1,421</td><td class="num">4,421</td><td class="num">437</td><td class="num">922</td></tr>
+<tr><td>Combined (CO)</td><td class="num">1,837</td><td class="num">5,130</td><td class="num">442</td><td class="num">870</td></tr>
+<tr><th scope="row">Total</th><td class="num">3,798</td><td class="num">12,064</td><td class="num">1,094</td><td class="num">2,327</td></tr>
+</tbody></table></div>
+<p>A pattern–risk pair is specific when its lift is at least 3 and at least 3 records report the risk; a pattern is specific when at least one of its pairs is.</p>
 
-<div class="table-wrap">
-<table>
-<caption>Panel c. Required application context</caption>
-<thead><tr><th>Vocabulary</th><th class="num">Risk patterns that require a value</th></tr></thead>
+<h3>Required application context</h3>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col">Context class</th><th scope="col" class="num">Patterns that require a value</th></tr></thead>
 <tbody>
-<tr><th>Task</th><td class="num">27</td></tr>
-<tr><th>Domain</th><td class="num">12</td></tr>
-<tr><th>Deployment environment</th><td class="num">9</td></tr>
-<tr><th>Autonomy level</th><td class="num">4</td></tr>
-</tbody>
-</table>
-</div>
-<p class="note">A pattern that requires values of two vocabularies is counted in both: 52 values on 48 patterns.</p>
+<tr><td>Lifecycle stage</td><td class="num">2,834</td></tr>
+<tr><td>Stakeholder</td><td class="num">2,667</td></tr>
+<tr><td>Capability</td><td class="num">2,659</td></tr>
+<tr><td>Task</td><td class="num">2,552</td></tr>
+<tr><td>Domain</td><td class="num">2,445</td></tr>
+<tr><td>Deployment environment</td><td class="num">2,202</td></tr>
+<tr><td>Autonomy level</td><td class="num">777</td></tr>
+<tr><td>Regulatory context</td><td class="num">24</td></tr>
+</tbody></table></div>
+<p>3,258 patterns (AP and CO) require at least one application context value; a pattern that requires values of several classes is counted for each.</p>
 
-<div class="table-wrap">
-<table>
-<caption>Panel d. Evidence workflows per risk entry (top five)</caption>
-<thead><tr><th>Risk entry</th><th>Catalog</th><th class="num">Evidence workflows</th><th class="num">Risk patterns</th></tr></thead>
+<h3>Risk entries with the most evidence records</h3>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col">Risk entry</th><th scope="col">Catalog</th><th scope="col" class="num">Evidence records</th><th scope="col" class="num">Pattern–risk pairs</th><th scope="col" class="num">Specific pairs</th></tr></thead>
 <tbody>
-<tr><th>Lack of capability or robustness</th><td>MIT</td><td class="num">176</td><td class="num">5</td></tr>
-<tr><th>Nonconsensual use</th><td>IBM</td><td class="num">164</td><td class="num">3</td></tr>
-<tr><th>Poor model accuracy</th><td>IBM</td><td class="num">162</td><td class="num">7</td></tr>
-<tr><th>Jailbreaking</th><td>IBM</td><td class="num">84</td><td class="num">1</td></tr>
-<tr><th>LLM09:2025 Misinformation</th><td>OWASP</td><td class="num">84</td><td class="num">4</td></tr>
-</tbody>
-</table>
-</div>
-<p class="note">A workflow counts for each risk entry it is evidence of. The graph holds 1,082 evidence workflows in total.</p>
-</section>
-
-<section id="parameters">
-<h2><span class="secno">B3</span>Parameter analysis</h2>
-
-<div class="table-wrap">
-<table>
-<caption>Confidence by rank of the risk entry (kept workflows)</caption>
-<thead><tr><th>Rank of the risk entry</th><th class="num">Workflows with an entry at this rank</th><th class="num">High confidence</th><th class="num">Share</th></tr></thead>
-<tbody>
-<tr><th>1</th><td class="num">1,994</td><td class="num">1,846</td><td class="num">92.6%</td></tr>
-<tr><th>2</th><td class="num">1,388</td><td class="num">771</td><td class="num">55.5%</td></tr>
-<tr><th>3</th><td class="num">547</td><td class="num">66</td><td class="num">12.1%</td></tr>
-</tbody>
-</table>
-</div>
-
-<div class="table-wrap">
-<table>
-<caption>Groups and risk entries by k<sub>r</sub> (risk entries used per workflow)</caption>
-<thead><tr><th>k<sub>r</sub></th><th class="num">Groups at the threshold</th><th class="num">Risk entries</th></tr></thead>
-<tbody>
-<tr><th>1</th><td class="num">56</td><td class="num">27</td></tr>
-<tr><th>2</th><td class="num">84</td><td class="num">38</td></tr>
-<tr><th>3 (run)</th><td class="num">89</td><td class="num">39</td></tr>
-</tbody>
-</table>
-</div>
-<p class="note">294 of the 2,675 evidence links (11.0%) rest on the third entry.</p>
-
-<div class="table-wrap">
-<table>
-<caption>Thresholds n<sub>a</sub> and n<sub>c</sub></caption>
-<thead><tr><th>Setting</th><th class="num">Groups sent to abstraction</th><th class="num">Accepted patterns</th><th class="num">Architectural context only</th><th class="num">Application context</th></tr></thead>
-<tbody>
-<tr><th>n<sub>a</sub> = 8, n<sub>c</sub> = 10 (run)</th><td class="num">162</td><td class="num">99</td><td class="num">51</td><td class="num">48</td></tr>
-<tr><th>n<sub>a</sub> = 10</th><td class="num">153</td><td class="num">93</td><td class="num">45</td><td class="num">48</td></tr>
-<tr><th>n<sub>c</sub> = 12</th><td class="num">157</td><td class="num">96</td><td class="num">51</td><td class="num">45</td></tr>
-</tbody>
-</table>
-</div>
-<p class="note">With n<sub>a</sub> = 10 the share of workflows in a group goes from 91.6% to 89.7%. The two variants recompute only the rule steps on the stored groups and stored model answers.</p>
-</section>
-
-<section id="test-split">
-<h2><span class="secno">B4</span>Detections on the test split</h2>
-<p>The test split holds the AIID incidents with a MIT label whose hash of seed and incident id falls into the lowest 20% (seed <code>airkg-2026</code>). Of the 325 such incidents, 254 have a kept workflow; these workflows take no part in grouping, abstraction, or the pattern rules. For each test workflow the detected patterns are compared with the MIT label of the incident. A detection counts at the strict level when the risk entry of the pattern is the labelled MIT subdomain or maps to it by an exact or close match, and at the domain level when it falls into the same MIT domain, also through broad and related matches.</p>
-<p>The frequency baselines rank risk entries by how often they are the label of the 906 labelled AIID workflows outside the test split; the random baseline draws risk entries at random in 1,000 repetitions.</p>
-
-<div class="table-wrap">
-<table>
-<caption>Patterns and baselines on the 254 test workflows</caption>
-<thead><tr><th>Method</th><th>Budget per workflow</th><th class="num">Strict level</th><th class="num">Domain level</th></tr></thead>
-<tbody>
-<tr><th>Patterns</th><td>|S(w)| (median 5, mean 5.5)</td><td class="num">147 / 254 = 57.9%</td><td class="num">179 / 254 = 70.5%</td></tr>
-<tr><th>Frequency baseline, matched budget</th><td>|S(w)|</td><td class="num">164 / 254 = 64.6%</td><td class="num">180 / 254 = 70.9%</td></tr>
-<tr><th>Frequency baseline, fixed budget</th><td>5</td><td class="num">180 / 254 = 70.9%</td><td class="num">210 / 254 = 82.7%</td></tr>
-<tr><th>Random baseline, matched budget</th><td>|S(w)|</td><td class="num">mean 20.1% (15.4% to 24.8%)</td><td class="num">mean 55.4% (50.8% to 59.8%)</td></tr>
-</tbody>
-</table>
-</div>
-<p class="note">S(w) is the set of distinct risk entries of the scored patterns detected in workflow w. For the random baseline the range is the 2.5 to 97.5 percentile over 1,000 repetitions.</p>
-
-<div class="table-wrap">
-<table>
-<caption>Patterns by MIT domain of the label</caption>
-<thead><tr><th>MIT domain</th><th class="num">Test workflows</th><th class="num">Strict level</th><th class="num">Domain level</th><th class="num">Scored patterns with a target in the domain (domain level / strict)</th></tr></thead>
-<tbody>
-<tr><th>1 Discrimination and toxicity</th><td class="num">45</td><td class="num">30 / 45 = 66.7%</td><td class="num">33 / 45 = 73.3%</td><td class="num">20 / 9</td></tr>
-<tr><th>2 Privacy and security</th><td class="num">27</td><td class="num">18 / 27 = 66.7%</td><td class="num">20 / 27 = 74.1%</td><td class="num">12 / 6</td></tr>
-<tr><th>3 Misinformation</th><td class="num">47</td><td class="num">9 / 47 = 19.1%</td><td class="num">21 / 47 = 44.7%</td><td class="num">6 / 5</td></tr>
-<tr><th>4 Malicious actors and misuse</th><td class="num">72</td><td class="num">45 / 72 = 62.5%</td><td class="num">57 / 72 = 79.2%</td><td class="num">19 / 10</td></tr>
-<tr><th>5 Human-computer interaction</th><td class="num">14</td><td class="num">10 / 14 = 71.4%</td><td class="num">10 / 14 = 71.4%</td><td class="num">9 / 7</td></tr>
-<tr><th>6 Socioeconomic and environmental</th><td class="num">3</td><td class="num">0 / 3 = 0%</td><td class="num">0 / 3 = 0%</td><td class="num">0 / 0</td></tr>
-<tr><th>7 AI system safety, failures and limitations</th><td class="num">46</td><td class="num">35 / 46 = 76.1%</td><td class="num">38 / 46 = 82.6%</td><td class="num">14 / 6</td></tr>
-<tr><th>Total</th><td class="num">254</td><td class="num">147 / 254 = 57.9%</td><td class="num">179 / 254 = 70.5%</td><td class="num"></td></tr>
-</tbody>
-</table>
-</div>
-</section>
-
-<section id="judge-audit">
-<h2><span class="secno">B5</span>Audit of the judge</h2>
-<p>Twenty judged workflows were drawn with seed <code>airkg-2026</code>, ten kept and ten left out by the judge. The first five served as a pilot; the tables below cover the other fifteen (six kept, nine left out). Reviewer R1 rated every part of these workflows on the judge&rsquo;s scale, using the judge&rsquo;s written rules and without seeing the judge&rsquo;s ratings.</p>
-
-<div class="table-wrap">
-<table>
-<caption>Agreement between reviewer R1 and the judge (15 workflows, 287 rated parts)</caption>
-<thead><tr><th>Part type</th><th class="num">Parts</th><th class="num">Agreement</th><th class="num">Cohen&rsquo;s kappa</th></tr></thead>
-<tbody>
-<tr><th>All</th><td class="num">287</td><td class="num">66.9%</td><td class="num">0.122</td></tr>
-<tr><th>Elements</th><td class="num">80</td><td class="num">63.8%</td><td class="num">0.086</td></tr>
-<tr><th>Flows</th><td class="num">65</td><td class="num">70.8%</td><td class="num">0.023</td></tr>
-<tr><th>Contexts</th><td class="num">49</td><td class="num">83.7%</td><td class="num">0.512</td></tr>
-<tr><th>Risks reported</th><td class="num">39</td><td class="num">69.2%</td><td class="num">0.257</td></tr>
-<tr><th>Risks follow</th><td class="num">39</td><td class="num">38.5%</td><td class="num">0.048</td></tr>
-<tr><th>Failure point</th><td class="num">15</td><td class="num">80.0%</td><td class="num">0.000</td></tr>
-</tbody>
-</table>
-</div>
-
-<div class="table-wrap">
-<table>
-<caption>Confusion matrix, all parts (rows: R1, columns: judge)</caption>
-<thead><tr><th>R1 \ judge</th><th class="num">Supported</th><th class="num">Unclear</th><th class="num">Not supported</th><th class="num">Total</th></tr></thead>
-<tbody>
-<tr><th>Supported</th><td class="num">176</td><td class="num">38</td><td class="num">19</td><td class="num">233</td></tr>
-<tr><th>Unclear</th><td class="num">27</td><td class="num">14</td><td class="num">3</td><td class="num">44</td></tr>
-<tr><th>Not supported</th><td class="num">6</td><td class="num">2</td><td class="num">2</td><td class="num">10</td></tr>
-<tr><th>Total</th><td class="num">209</td><td class="num">54</td><td class="num">24</td><td class="num">287</td></tr>
-</tbody>
-</table>
-</div>
+<tr><td>Nonconsensual use</td><td>IBM</td><td class="num">576</td><td class="num">964</td><td class="num">411</td></tr>
+<tr><td>Fraud, scams, and targeted manipulation</td><td>MIT</td><td class="num">501</td><td class="num">943</td><td class="num">279</td></tr>
+<tr><td>AI system security vulnerabilities and attacks</td><td>MIT</td><td class="num">376</td><td class="num">367</td><td class="num">49</td></tr>
+<tr><td>Lack of capability or robustness</td><td>MIT</td><td class="num">330</td><td class="num">722</td><td class="num">110</td></tr>
+<tr><td>False or misleading information</td><td>MIT</td><td class="num">294</td><td class="num">598</td><td class="num">106</td></tr>
+</tbody></table></div>
 </section>
 
 </main>
 
 <footer>
-<p>Run of the pipeline: 13 December 2026.</p>
-<p>The listings are copied by script from their source files at commit <code>{{commit}}</code> of the repository. Page built on {{built}}.</p>
+<p>Release of AIRISP-KG: 18 December 2026.</p>
+<p>The listings and the query output are copied by script from their source files at commit <code>{{commit}}</code> of the repository. Page built on {{built}}.</p>
 <p>This page sets no cookies, uses no tracking, and loads no external fonts or scripts.</p>
 </footer>
 
 </div>
+
 <script>
 document.querySelectorAll("button.copy").forEach(function (button) {
   button.addEventListener("click", function () {

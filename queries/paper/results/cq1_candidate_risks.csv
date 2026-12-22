@@ -1,0 +1,24 @@
+riskName,id,k,s,lift,manifestsAt
+Prompt injection attack,CO-463/atlas-prompt-injection,3,4,11.5077,p2 Data
+LLM01:2025 Prompt Injection,CO-463/llm01-prompt-injection,3,4,10.1943,p2 Data
+Overreliance and unsafe use,AP-052/mit-ai-risk-subdomain-5.1,20,93,8.0276,
+Prompt injection attack,AR-229/atlas-prompt-injection,3,6,7.6718,p2 Data
+Overreliance and unsafe use,AP-040/mit-ai-risk-subdomain-5.1,23,116,7.4013,
+LLM01:2025 Prompt Injection,AR-229/llm01-prompt-injection,3,6,6.7962,p2 Data
+Hallucination,AR-172/atlas-hallucination,5,11,6.3509,p1 Data
+Harmful output,AP-040/atlas-harmful-output,34,116,5.727,
+Harmful output,AP-073/atlas-harmful-output,19,65,5.7114,
+Hallucination,AR-145/atlas-hallucination,6,15,5.5888,p1 Data
+Encoded interactions attack,AR-089/atlas-encoded-interactions-attack,10,41,5.4464,p1 Data
+False or misleading information,AR-172/mit-ai-risk-subdomain-3.1,7,11,5.4134,p1 Data
+Harmful output,AP-042/atlas-harmful-output,31,112,5.4081,
+Exposing personal information,AP-040/atlas-exposing-personal-information,8,116,5.3901,
+Over- or under-reliance on AI agents,AP-040/atlas-over-or-under-reliance-on-ai-agents-agentic,6,116,4.6201,
+False or misleading information,AR-145/mit-ai-risk-subdomain-3.1,8,15,4.537,p1 Data
+Exposing personal information,AP-052/atlas-exposing-personal-information,5,93,4.2019,
+LLM02:2025 Sensitive Information Disclosure,AP-019/llm022025-sensitive-information-disclosure,9,229,4.0955,
+LLM09:2025 Misinformation,CO-028/llm092025-misinformation,6,88,3.7894,p1 Data
+LLM02:2025 Sensitive Information Disclosure,AP-040/llm022025-sensitive-information-disclosure,4,116,3.5934,
+LLM09:2025 Misinformation,AP-052/llm092025-misinformation,6,93,3.5857,
+Exposing personal information,AP-023/atlas-exposing-personal-information,9,207,3.3981,
+AI system security vulnerabilities and attacks,AR-229/mit-ai-risk-subdomain-2.2,3,6,3.3258,

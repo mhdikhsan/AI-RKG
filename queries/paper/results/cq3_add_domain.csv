@@ -1,0 +1,15 @@
+domain,id,riskName,k,s,lift
+arts_and_entertainment,AP-200/atlas-impact-on-affected-communities,Impact on affected communities,4,18,6.7778
+financial_services,AP-031/mit-ai-risk-subdomain-4.3,"Fraud, scams, and targeted manipulation",125,146,4.274
+information_and_communication,AP-304/atlas-output-bias,Output bias,3,9,9.0616
+information_and_communication,AP-035/atlas-exploit-trust-mismatch-agentic,Exploit trust mismatch,8,134,8.2952
+information_and_communication,AP-304/mit-ai-risk-subdomain-1.1,Unfair discrimination and misrepresentation,4,9,8.0548
+information_and_communication,AP-415/mit-ai-risk-subdomain-3.1,False or misleading information,4,5,6.8054
+information_and_communication,AP-036/atlas-exploit-trust-mismatch-agentic,Exploit trust mismatch,6,128,6.513
+information_and_communication,AP-039/atlas-exploit-trust-mismatch-agentic,Exploit trust mismatch,5,121,5.7415
+information_and_communication,AP-039/llm022025-sensitive-information-disclosure,LLM02:2025 Sensitive Information Disclosure,5,121,4.3061
+information_and_communication,AP-011/atlas-sharing-info-tools-agentic,Sharing IP/PI/confidential information with tools,5,387,4.0391
+information_and_communication,AP-007/atlas-exploit-trust-mismatch-agentic,Exploit trust mismatch,13,461,3.9182
+information_and_communication,AP-006/atlas-exploit-trust-mismatch-agentic,Exploit trust mismatch,15,565,3.6888
+information_and_communication,AP-007/atlas-accountability-agentic,Accountability of AI agent actions,14,461,3.6168
+public_administration,AP-075/atlas-unauthorized-use-agentic,Unauthorized use,7,64,4.342

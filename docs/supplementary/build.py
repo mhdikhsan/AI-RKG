@@ -1,43 +1,38 @@
+import csv
 import datetime
 import hashlib
 import html
 import json
 import re
-import shutil
 import subprocess
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 
-USECASES = "doc_local/paper_analysis/queries/usecases"
-PROMPTS = "extractor/llm_motif/prompts"
+QUERIES = "queries/paper"
 
 LISTINGS = [
     {"id": "shape", "title": "airisp:PatternDetectionShape", "lang": "turtle", "open": True,
      "source": "ontology/new_design/shapes.ttl",
      "first": "airisp:PatternDetectionShape a sh:NodeShape ;", "last": "    ] ."},
-    {"id": "uc3", "title": "UC3: risk patterns missing one required application context", "lang": "sparql",
-     "open": True, "source": f"{USECASES}/uc3_patterns_missing_context.rq"},
-    {"id": "prompt-extraction", "title": "Incident extraction prompt", "lang": "markdown", "open": False,
-     "source": f"{PROMPTS}/extract_workflow.md"},
-    {"id": "prompt-judge", "title": "Judge prompt", "lang": "markdown", "open": False,
-     "source": f"{PROMPTS}/judge_workflow.md"},
-    {"id": "prompt-abstraction", "title": "Abstraction prompt", "lang": "markdown", "open": False,
-     "source": f"{PROMPTS}/abstract_pattern.md"},
-    {"id": "uc1", "title": "UC1: detected risk patterns and their risk locations", "lang": "sparql", "open": True,
-     "source": f"{USECASES}/uc1_detected_patterns.rq"},
-    {"id": "uc2-knowledge", "title": "UC2: knowledge about a risk entry across the catalogues", "lang": "sparql",
-     "open": True, "source": f"{USECASES}/uc2_risk_knowledge.rq"},
-    {"id": "uc2-evidence", "title": "UC2: closest evidence workflows", "lang": "sparql", "open": True,
-     "source": f"{USECASES}/uc2_closest_evidence.rq"},
+    {"id": "cq1-matched", "title": "CQ1: matched risk patterns and indicated risks", "lang": "sparql", "open": True,
+     "source": f"{QUERIES}/cq1_matched_patterns.rq"},
+    {"id": "cq1-candidates", "title": "CQ1: specific candidate risks and where they manifest", "lang": "sparql", "open": True,
+     "source": f"{QUERIES}/cq1_candidate_risks.rq"},
+    {"id": "cq2", "title": "CQ2: evidence behind each specific candidate risk", "lang": "sparql", "open": True,
+     "source": f"{QUERIES}/cq2_evidence.rq"},
+    {"id": "cq3", "title": "CQ3: specific risks when one domain is added", "lang": "sparql", "open": True,
+     "source": f"{QUERIES}/cq3_add_domain.rq"},
 ]
 
-FIGURES = [
-    {"id": "kg-summary", "source": "doc_local/paper_analysis/output/kg_summary_layout_B.png",
-     "target": "kg_summary.png"},
-    {"id": "detection-example", "source": "doc_local/Appendix/detection_example.png",
-     "target": "detection_example.png"},
+RESULTS = [
+    {"id": "cq1-matched", "caption": "Output of the first CQ1 query", "source": f"{QUERIES}/results/cq1_matched_patterns.csv"},
+    {"id": "cq1-candidates", "caption": "Output of the second CQ1 query: one row per specific pattern and risk",
+     "source": f"{QUERIES}/results/cq1_candidate_risks.csv"},
+    {"id": "cq2", "caption": "Output of the CQ2 query (Table 3 of the paper)", "source": f"{QUERIES}/results/cq2_evidence.csv"},
+    {"id": "cq3", "caption": "Output of the CQ3 query over all 21 domains (Table 4 of the paper keeps the risks that the chatbot does not have yet, with the highest lift per risk)",
+     "source": f"{QUERIES}/results/cq3_add_domain.csv"},
 ]
 
 SPARQL_KEYWORDS = (
@@ -148,28 +143,47 @@ def render_listing(spec, info, text):
     )
 
 
+def is_number(value):
+    return re.fullmatch(r"-?\d+(\.\d+)?", value) is not None
+
+
+def cell(tag, value, numeric, extra=""):
+    return f'<{tag}{extra}{' class="num"' if numeric else ""}>{html.escape(value)}</{tag}>'
+
+
+def render_result(spec):
+    rows = list(csv.reader((ROOT / spec["source"]).read_text(encoding="utf-8").splitlines()))
+    columns = [all(is_number(r[i]) for r in rows[1:]) for i in range(len(rows[0]))]
+    head = "".join(cell("th", h, columns[i], ' scope="col"') for i, h in enumerate(rows[0]))
+    body = "".join("<tr>" + "".join(cell("td", v, columns[i]) for i, v in enumerate(r)) + "</tr>\n" for r in rows[1:])
+    n = len(rows) - 1
+    return (f'<div class="table-wrap"><table id="result-{spec["id"]}">\n'
+            f'<caption>{html.escape(spec["caption"])}; {n} {"row" if n == 1 else "rows"}, '
+            f'<code>{html.escape(spec["source"])}</code></caption>\n'
+            f'<thead><tr>{head}</tr></thead>\n<tbody>\n{body}</tbody></table></div>')
+
+
 def main():
-    in_git = [spec["source"] for spec in LISTINGS if tracked(spec["source"])]
+    in_git = [spec["source"] for spec in LISTINGS + RESULTS if tracked(spec["source"])]
     commit = git("log", "-1", "--format=%H", "--", *in_git).stdout.strip()
     built = datetime.date.today().isoformat()
     page = (HERE / "template.html").read_text(encoding="utf-8")
     page = page.replace("{{commit}}", commit).replace("{{commit_short}}", commit[:7]).replace("{{built}}", built)
     assert "{{" not in page
-    manifest = {"commit": commit, "built": built, "listings": [], "figures": []}
+    manifest = {"commit": commit, "built": built, "listings": [], "results": []}
     for spec in LISTINGS:
         info, text = read_listing(spec)
         manifest["listings"].append(info)
         marker = f'<!--listing:{spec["id"]}-->'
         assert page.count(marker) == 1, marker
         page = page.replace(marker, render_listing(spec, info, text))
-    for fig in FIGURES:
-        source = ROOT / fig["source"]
-        shutil.copyfile(source, HERE / fig["target"])
-        manifest["figures"].append({
-            "id": fig["id"], "source": fig["source"], "target": fig["target"],
-            "sha256": sha256(source.read_bytes()), "tracked": tracked(fig["source"]),
-        })
-    assert "<!--listing:" not in page
+    for spec in RESULTS:
+        marker = f'<!--result:{spec["id"]}-->'
+        assert page.count(marker) == 1, marker
+        page = page.replace(marker, render_result(spec))
+        manifest["results"].append({"id": spec["id"], "source": spec["source"], "sha256": sha256((ROOT / spec["source"]).read_bytes()),
+                                    "tracked": tracked(spec["source"])})
+    assert "<!--listing:" not in page and "<!--result:" not in page
     (HERE / "index.html").write_text(page, encoding="utf-8", newline="\n")
     (HERE / "listings.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
     for item in manifest["listings"]:
