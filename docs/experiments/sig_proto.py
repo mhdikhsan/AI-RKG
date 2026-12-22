@@ -1,5 +1,5 @@
 """Prototype: flow signature of a profile (BEAM anchor + markers per element, one triple per flow).
-See docs/grouping_redesign.md, section 5.2.
+
 
 Run from the repo root:
   PYTHONPATH=profile_kg:profile_kg/llm_mitigation .venv/bin/python docs/experiments/sig_proto.py \

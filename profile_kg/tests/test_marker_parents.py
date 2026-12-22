@@ -1,4 +1,4 @@
-"""Opt-in marker parents in the signer (AIRISP personal-data chain, docs/grouping_redesign.md 9a)."""
+"""Opt-in marker parents in the signer (AIRISP personal-data chain)."""
 from types import SimpleNamespace
 
 import sys

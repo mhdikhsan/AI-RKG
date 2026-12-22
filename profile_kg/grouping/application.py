@@ -1,4 +1,4 @@
-"""Application-context grouping on top of graph patterns (proposal, docs/grouping_redesign.md).
+"""Application-context grouping on top of graph patterns.
 
 Step 1, abstraction (per profile): every application context value becomes the value plus its
 broader values in the contexts.ttl hierarchy, stopping below the grouping nodes (ai_act_area,

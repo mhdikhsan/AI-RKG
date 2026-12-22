@@ -6,7 +6,7 @@ description. Groups are split by risk; minimum 3 incidents.
 
 Profiles: by default the incident profiles stored with the 50 motifs of the 2026-12-06 run
 (staging/motifs/motif_versions.jsonl, field "systems"); or a profiles.jsonl given as first argument,
-with an output folder as second argument. No API calls. See docs/grouping_redesign.md.
+with an output folder as second argument. No API calls.
 
 Add --explicit to keep only risks named by a system's defining profiles (whose whole system is the
 pattern); the group's incidents are then those profiles, and containing members count as support.

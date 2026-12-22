@@ -2,7 +2,7 @@
 and compare it with flow-signature (triple set) grouping.
 
 Profiles: the incident profiles stored with the 50 motifs of the 2026-12-06 run
-(staging/motifs/motif_versions.jsonl, field "systems"). No API calls. See docs/grouping_redesign.md.
+(staging/motifs/motif_versions.jsonl, field "systems"). No API calls.
 
 Run from the repo root:
   .venv/bin/python -I docs/experiments/group_graph_example.py

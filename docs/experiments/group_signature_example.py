@@ -2,7 +2,7 @@
 
 Profiles: the incident profiles stored with the 50 motifs of the 2026-12-06 run
 (staging/motifs/motif_versions.jsonl, field "systems"), plus the two aiid-1014 pilot profiles.
-No API calls. See docs/grouping_redesign.md.
+No API calls.
 
 Run from the repo root:
   PYTHONPATH=profile_kg:profile_kg/llm_mitigation .venv/bin/python -I docs/experiments/group_signature_example.py

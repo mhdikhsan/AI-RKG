@@ -1,4 +1,4 @@
-"""Integrate three profile runs into one dataset (design: docs/profile_integration.md).
+"""Integrate three profile runs into one dataset (profile_kg/docs/kg_construction.md, step 1c).
 
 Per incident: tier A (>= 2 answers with the same lifted workflow), B (>= 2 with the same skeleton: no markers,
 no agents) or C (no agreement). A and B: the representative is the candidate most similar to all answers.

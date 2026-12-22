@@ -1,5 +1,5 @@
 """Rough keyword count: which architectural concepts the risk descriptions mention, per catalogue.
-Regex matching on short texts, so approximate. See docs/grouping_redesign.md, section 6.
+Regex matching on short texts, so approximate.
 
 Run from the repo root:
   .venv/bin/python docs/experiments/riskterms.py staging/risks/risks.csv

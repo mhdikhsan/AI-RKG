@@ -1,4 +1,4 @@
-"""Architectural grouping by recurring connected sub-graphs (proposal, docs/grouping_redesign.md).
+"""Architectural grouping by recurring connected sub-graphs.
 
 Each profile becomes a small labelled graph: one node per element, labelled with its BEAM anchor
 and markers (``Data[PersonalData]``, see signature.Signer), one edge per flow (uses, produces,
