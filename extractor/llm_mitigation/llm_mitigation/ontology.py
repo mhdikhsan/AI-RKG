@@ -1,4 +1,5 @@
 from __future__ import annotations
+import os
 from pathlib import Path
 import yaml
 from rdflib import OWL, RDF, RDFS, BNode, Graph, URIRef
@@ -9,7 +10,8 @@ PIPELINE_CONFIG = REPO_ROOT / "config" / "pipeline.yaml"
 
 
 def pipeline_config(path: Path | None = None) -> dict:
-    with open(path or PIPELINE_CONFIG, encoding="utf-8") as fh:
+    path = path or os.environ.get("AIRKG_PIPELINE_CONFIG") or PIPELINE_CONFIG
+    with open(REPO_ROOT / path, encoding="utf-8") as fh:
         return yaml.safe_load(fh)
 
 

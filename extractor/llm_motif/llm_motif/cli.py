@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import click
@@ -8,20 +9,20 @@ from llm_mitigation.env import load_env
 
 from . import check as check_mod
 from . import evaluate as evaluate_mod
-from . import judge as judge_mod
-from . import pattern_rules as rules_mod
 from . import review as review_mod
 from . import stages
-from .core import APP, ARCH, Vocab, judge_cfg, load_cfg, stage_cfg
+from .core import APP, ARCH, Vocab, load_cfg, stage_cfg
 from .fake import get_provider
 
-STAGES = click.Choice(["extract", "abstract"])
+os.environ.setdefault("AIRKG_PIPELINE_CONFIG", "extractor/llm_motif/airkg_snapshot/pipeline.yaml")
+
+STAGES = click.Choice(["profile", "abstract"])
 
 
 @click.group()
 @click.option("--config", "config_path", type=click.Path(exists=True, dir_okay=False), default=None,
               help="config.yaml (default: the one next to this package)")
-@click.option("--model", default=None, help="use this model for every stage instead of model.extract, model.abstract and model.judge")
+@click.option("--model", default=None, help="use this model for both stages instead of model.profile and model.abstract in config.yaml")
 @click.option("--source", type=click.Choice(["aiid", "avid"]), default=None,
               help="only this source (default: scope.sources in config.yaml)")
 @click.option("--record-class", "record_classes", multiple=True,
@@ -29,17 +30,12 @@ STAGES = click.Choice(["extract", "abstract"])
 @click.option("--per-source", "per_source", multiple=True, metavar="SOURCE=N",
               help="take N incidents of a source or subset (aiid, avid, aiid-gmf, aiid-nogmf), repeatable, "
                    "e.g. --per-source aiid-gmf=80 --per-source aiid-nogmf=80 --per-source avid=40")
-@click.option("--out", "out_dir", type=click.Path(file_okay=False), default=None,
-              help="trial run: write to DIR/output and DIR/staging instead of the configured folders")
 @click.option("--replay", is_flag=True, help="answer from the cache only; stop at the first cache miss (no API key, no cost)")
 @click.pass_context
-def main(ctx, config_path, model, source, record_classes, per_source, out_dir, replay):
+def main(ctx, config_path, model, source, record_classes, per_source, replay):
     load_env()
     ctx.obj = load_cfg(config_path, {"model": model})
     ctx.obj["replay"] = replay
-    if out_dir:
-        root = Path(out_dir).resolve()
-        ctx.obj["paths"].update({"output_dir": str(root / "output"), "accepted_dir": str(root / "staging")})
     if source:
         ctx.obj["scope"]["sources"] = [source]
     if record_classes:
@@ -57,7 +53,7 @@ def main(ctx, config_path, model, source, record_classes, per_source, out_dir, r
 
 
 @main.command()
-@click.option("--stage", type=STAGES, default="extract")
+@click.option("--stage", type=STAGES, default="profile")
 @click.option("--limit", type=int, default=None, help="only the first N incidents (profile) or groups (abstract)")
 @click.pass_obj
 def estimate(cfg, stage, limit):
@@ -76,16 +72,16 @@ def run(cfg, stage, dry_run, limit):
         click.echo(f"dry run: {n} prompts written to {Path(cfg.path('output_dir')) / 'prompts_preview' / stage}")
         return
     provider = get_provider(stage_cfg(cfg, stage))  
-    fn = stages.run_extraction if stage == "extract" else stages.run_patterns
+    fn = stages.run_profiles if stage == "profile" else stages.run_motifs
     click.echo(f"run {stage}: {json.dumps(fn(cfg, provider, vocab, limit, log=click.echo), sort_keys=True)}")
 
 
 @main.command()
 @click.pass_obj
 def group(cfg):
-    rows = stages.group_workflows(cfg)
+    rows = stages.group_profiles(cfg)
     for level in (ARCH, APP):
-        lv = [r for r in rows if r["pattern_level"] == level]
+        lv = [r for r in rows if r["motif_level"] == level]
         kept = [r for r in lv if r["sent_to_llm"] == "yes"]
         hidden = [r for r in lv if r["sent_to_llm"].startswith("no (rejected")]
         acc = [r for r in lv if r["sent_to_llm"] == "no (already accepted)"]
@@ -100,75 +96,17 @@ def check(cfg):
     click.echo(f"check: {json.dumps(check_mod.run_check(cfg))}")
 
 
-@main.command(help="Accept candidate patterns by rule: bounds, lift, minimum evidence, merge, narrower patterns.")
-@click.pass_obj
-def rules(cfg):
-    click.echo(f"rules: {json.dumps(rules_mod.run_rules(cfg), sort_keys=True)}")
-
-
-@main.command("judge-workflows", help="J1: a judge model checks every extracted AI system against its incident record.")
-@click.option("--limit", type=int, default=None, help="only the first N systems")
-@click.pass_obj
-def judge_workflows(cfg, limit):
-    provider = get_provider(stage_cfg(cfg, "judge_workflows"))
-    click.echo(f"judge-workflows: {json.dumps(judge_mod.run_judge_workflows(cfg, provider, limit, log=click.echo), sort_keys=True)}")
-
-
-@main.command("judge-patterns", help="J2: a judge model checks every candidate pattern against the acceptance criteria.")
-@click.option("--limit", type=int, default=None, help="only the first N candidates")
-@click.pass_obj
-def judge_patterns(cfg, limit):
-    provider = get_provider(stage_cfg(cfg, "judge"))
-    res = judge_mod.run_judge_patterns(cfg, provider, Vocab(), limit, log=click.echo)
-    click.echo(f"judge-patterns: {json.dumps(res, sort_keys=True)}")
-
-
-WHAT = click.option("--what", type=click.Choice(["workflows", "patterns"]), required=True)
-
-
-@main.command("judge-export", help="Write the judge prompts as batches for an agent (judge.provider: answers).")
-@WHAT
-@click.option("--batch-size", type=int, default=30)
-@click.pass_obj
-def judge_export(cfg, what, batch_size):
-    click.echo(json.dumps(judge_mod.export_prompts(cfg, what, batch_size, Vocab())))
-
-
-@main.command("judge-collect", help="Check one answer file of an agent and keep its valid answers.")
-@WHAT
-@click.option("--file", "path", type=click.Path(exists=True, dir_okay=False), required=True)
-@click.pass_obj
-def judge_collect(cfg, what, path):
-    click.echo(json.dumps(judge_mod.collect_answers(cfg, what, Path(path), Vocab()), indent=1))
-
-
-@main.command("audit-sample", help="Blind sheets for people: a seeded sample of judged systems or patterns.")
-@WHAT
-@click.option("--reviewer", "reviewers", multiple=True, required=True, help="one sheet per reviewer; repeat")
-@click.pass_obj
-def audit_sample(cfg, what, reviewers):
-    click.echo(json.dumps(judge_mod.audit_sample(cfg, what, list(reviewers)), indent=2))
-
-
-@main.command("audit-compare", help="Agreement between the people and with the judge on the audit sample.")
-@WHAT
-@click.option("--sheet", "sheets", type=click.Path(exists=True, dir_okay=False), multiple=True, required=True)
-@click.pass_obj
-def audit_compare(cfg, what, sheets):
-    click.echo(json.dumps(judge_mod.audit_compare(cfg, what, [Path(s) for s in sheets]), indent=2))
-
-
-@main.command(help="Ground-truth evaluation: pattern detections on held-out test incidents against their MIT labels.")
-@click.option("--accepted", "accepted_only", is_flag=True, help="evaluate the accepted patterns (default: all candidates)")
+@main.command(help="Ground-truth evaluation: motif detections on held-out test incidents against their MIT labels.")
+@click.option("--accepted", "accepted_only", is_flag=True, help="evaluate the accepted motifs (default: all candidates)")
 @click.pass_obj
 def evaluate(cfg, accepted_only):
     click.echo(json.dumps(evaluate_mod.run_evaluate(cfg, accepted_only=accepted_only), indent=2))
 
 
-@main.command("export-workflows", help="All profiled incidents as AI systems + workflows (not reviewed, not in the KG).")
+@main.command("export-systems", help="All profiled incidents as AI systems + workflows (not reviewed, not in the KG).")
 @click.pass_obj
-def export_workflows(cfg):
-    click.echo(f"workflows: {check_mod.export_workflows(cfg)}")
+def export_systems(cfg):
+    click.echo(f"systems: {check_mod.export_systems(cfg)}")
 
 
 @main.command("review-export")
@@ -177,7 +115,7 @@ def export_workflows(cfg):
 @click.option("--reviewer", default=None,
               help="write this reviewer's own sheet, output/review/review_sheet_<name>.csv, with the reviewer column filled")
 @click.option("--include-accepted", is_flag=True,
-              help="also list every pattern in the KG (active or deprecated): accept = keep or reinstate, reject = deprecate")
+              help="also list every motif in the KG (active or deprecated): accept = keep or reinstate, reject = deprecate")
 @click.pass_obj
 def review_export(cfg, xlsx, force, reviewer, include_accepted):
     click.echo(f"review sheet: {review_mod.export(cfg, xlsx=xlsx, force=force, reviewer=reviewer, include_accepted=include_accepted)}")
@@ -210,21 +148,18 @@ def apply(cfg, review_paths, adjudication):
 @click.pass_context
 def all_(ctx, limit, yes):
     cfg, vocab = ctx.obj, Vocab()
-    for stage in ("extract", "abstract"):
+    for stage in ("profile", "abstract"):
         if stage == "abstract":
-            if judge_cfg(cfg)["workflows"]:
-                ctx.invoke(judge_workflows, limit=None)
             ctx.invoke(group)
-        e = stages.estimate(cfg, vocab, stage, limit if stage == "extract" else None)
+        e = stages.estimate(cfg, vocab, stage, limit if stage == "profile" else None)
         click.echo(json.dumps(e, indent=2))
         if e["calls"] and not yes and cfg["provider"] != "fake" and not cfg.get("replay"):
             click.confirm(f"Stage {stage}: make {e['calls']} API calls with {e['model']} "
                           f"(about ${e['cost_usd_configured_model']})?", abort=True)
         provider = get_provider(stage_cfg(cfg, stage))  
-        fn = stages.run_extraction if stage == "extract" else stages.run_patterns
-        click.echo(f"run {stage}: {json.dumps(fn(cfg, provider, vocab, limit if stage == 'extract' else None, log=click.echo))}")
+        fn = stages.run_profiles if stage == "profile" else stages.run_motifs
+        click.echo(f"run {stage}: {json.dumps(fn(cfg, provider, vocab, limit if stage == 'profile' else None, log=click.echo))}")
     ctx.invoke(check)
-    ctx.invoke(rules)
     ctx.invoke(review_export, xlsx=False, force=False, reviewer=None)
 
 

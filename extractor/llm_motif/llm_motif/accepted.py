@@ -2,7 +2,6 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
-import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from fractions import Fraction
@@ -10,16 +9,16 @@ from pathlib import Path
 from llm_mitigation.config import Config, read_csv, write_csv
 from .core import element_types, elements_text, located_at, structure_text
 
-DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
-
-VOTES, VERSIONS = "review_votes.csv", "pattern_versions.jsonl"
+# review log and status
+VOTES, VERSIONS = "review_votes.csv", "motif_versions.jsonl"
 VOTE_COLS = ["kind", "item", "version", "reviewer", "role", "decision", "voted_at", "evidence",
              "risk_located_at_ids", "replaced_by", "reasons", "url", "note", "broader"]
-PATTERN, SOURCE, AFFECTS, LEADS, CONTEXT = "pattern", "source", "affects", "leads", "context"
+MOTIF, SOURCE, AFFECTS, LEADS, CONTEXT = "motif", "source", "affects", "leads", "context"
 ACCEPTED, REJECTED, CONTESTED, PENDING = "accepted", "rejected", "contested", "pending"
 
 
+# storage
 def votes_path(cfg: Config) -> Path:
     return Path(cfg.path("accepted_dir")) / VOTES
 
@@ -50,7 +49,7 @@ def append_votes(cfg: Config, new: list[dict]) -> int:
     return added
 
 
-def pattern_version(answer: dict) -> str:
+def motif_version(answer: dict) -> str:
     core = {"risk": answer["risk_id"],
             "elements": sorted((e["id"], "+".join([e["class"]] + sorted(element_types(e)[1:])))
                                for e in answer["elements"]),
@@ -68,7 +67,7 @@ def read_versions(cfg: Config) -> dict[str, list[dict]]:
         for line in p.read_text(encoding="utf-8").splitlines():
             if line.strip():
                 r = json.loads(line)
-                out[r["pattern_id"]].append(r)
+                out[r["motif_id"]].append(r)
     for vs in out.values():
         vs.sort(key=lambda r: r["first_seen"])
     return out
@@ -78,9 +77,9 @@ def store_versions(cfg: Config, records: list[dict]) -> int:
     cur = read_versions(cfg)
     added = 0
     for r in records:
-        old = next((x for x in cur[r["pattern_id"]] if x["version"] == r["version"]), None)
+        old = next((x for x in cur[r["motif_id"]] if x["version"] == r["version"]), None)
         if old is None:
-            cur[r["pattern_id"]].append(r)
+            cur[r["motif_id"]].append(r)
             added += 1
         else:
             old["evidence"] = sorted(set(old["evidence"]) | set(r["evidence"]))
@@ -89,10 +88,11 @@ def store_versions(cfg: Config, records: list[dict]) -> int:
     p.parent.mkdir(parents=True, exist_ok=True)
     rows = [r for vs in cur.values() for r in vs]
     p.write_text("".join(json.dumps(r, sort_keys=True, ensure_ascii=False) + "\n"
-                         for r in sorted(rows, key=lambda x: (x["pattern_id"], x["first_seen"]))), encoding="utf-8")
+                         for r in sorted(rows, key=lambda x: (x["motif_id"], x["first_seen"]))), encoding="utf-8")
     return added
 
 
+# status function
 def policy(cfg: Config) -> tuple[int, Fraction]:
     rc = cfg.get("review") or {}
     q = max(1, int(rc.get("min_reviewers", 1)))
@@ -105,7 +105,7 @@ def policy(cfg: Config) -> tuple[int, Fraction]:
 @dataclass
 class Status:
     status: str = PENDING
-    counted: dict = field(default_factory=dict)
+    counted: dict = field(default_factory=dict)  # vote that counts per reviewer
     void: dict = field(default_factory=dict)
     adjudicator: dict | None = None
 
@@ -116,7 +116,7 @@ def status_of(votes: list[dict], version: str, evidence, q: int, theta: Fraction
     on_v = sorted((v for v in votes if v["version"] == version), key=lambda x: x["voted_at"])
     latest = {}
     for v in on_v:
-        if v["role"] in ("reviewer", "judge"):
+        if v["role"] == "reviewer":
             latest[v["reviewer"]] = v
     s = Status(counted={r: v for r, v in latest.items() if valid(v)},
                void={r: v for r, v in latest.items() if not valid(v)})
@@ -140,12 +140,12 @@ def status_of(votes: list[dict], version: str, evidence, q: int, theta: Fraction
 @dataclass
 class Timeline:
     status: Status
-    version: str
+    version: str  # current version
     active: bool = False
     ever_active: bool = False
-    active_version: str = ""
-    since: str = ""
-    ended: str = ""
+    active_version: str = ""  # version last in the KG
+    since: str = ""  # became active
+    ended: str = ""  # stopped being active
 
 
 def replay(votes: list[dict], versions: list[tuple[str, str, list]], q: int, theta: Fraction) -> Timeline:
@@ -160,7 +160,7 @@ def replay(votes: list[dict], versions: list[tuple[str, str, list]], q: int, the
         st = status_of(seen, cur, ev, q, theta)
         if st.status == ACCEPTED or (st.status == CONTESTED and active and active_v == cur):  # hysteresis
             now_v = cur
-        elif active and active_v != cur:
+        elif active and active_v != cur:  # newer version not accepted
             old_ev = next(e for v, _, e in versions if v == active_v)
             old = status_of(seen, active_v, old_ev, q, theta)
             now_v = active_v if old.status in (ACCEPTED, CONTESTED) else ""
@@ -180,6 +180,7 @@ def replay(votes: list[dict], versions: list[tuple[str, str, list]], q: int, the
                     since=since, ended=ended)
 
 
+# views used by the pipeline
 def by_item(votes: list[dict]) -> dict[tuple[str, str], list[dict]]:
     out: dict[tuple[str, str], list[dict]] = defaultdict(list)
     for v in votes:
@@ -187,12 +188,12 @@ def by_item(votes: list[dict]) -> dict[tuple[str, str], list[dict]]:
     return out
 
 
-def pattern_timelines(cfg: Config, votes: list[dict] | None = None, versions: dict | None = None) -> dict[str, Timeline]:
+def motif_timelines(cfg: Config, votes: list[dict] | None = None, versions: dict | None = None) -> dict[str, Timeline]:
     q, theta = policy(cfg)
     votes = read_votes(cfg) if votes is None else votes
     versions = read_versions(cfg) if versions is None else versions
     items = by_item(votes)
-    return {mid: replay(items.get((PATTERN, mid), []), [(r["version"], r["first_seen"], r["evidence"]) for r in vs], q, theta)
+    return {mid: replay(items.get((MOTIF, mid), []), [(r["version"], r["first_seen"], r["evidence"]) for r in vs], q, theta)
             for mid, vs in versions.items()}
 
 
@@ -243,10 +244,11 @@ def fleiss_kappa(groups: list[dict]) -> tuple[float | None, int, int]:
     return (None if p_e == 1 else round((p_bar - p_e) / (1 - p_e), 3)), len(rows), n
 
 
-ACCEPTED_TTL = "accepted_patterns.ttl"
-WORKFLOW_NOTE = "Extracted by an LLM from an incident report; not a verified architecture."
-LEDGER = "extracted_incidents.csv"
-LEDGER_COLS = ["incident_id", "first_extracted"]
+# reviewed knowledge as RDF
+ACCEPTED_TTL = "accepted_motifs.ttl"  # derived from the review log
+SYSTEM_NOTE = "Extracted by an LLM from an incident report; not a verified architecture."
+LEDGER = "profiled_incidents.csv"
+LEDGER_COLS = ["incident_id", "first_profiled"]
 
 
 def now() -> str:
@@ -257,9 +259,10 @@ def accepted_path(cfg: Config) -> Path:
     return Path(cfg.path("accepted_dir")) / ACCEPTED_TTL
 
 
+# incident ledger
 def read_ledger(cfg: Config) -> dict[str, str]:
     p = Path(cfg.path("accepted_dir")) / LEDGER
-    return {r["incident_id"]: r["first_extracted"] for r in read_csv(p)} if p.exists() else {}
+    return {r["incident_id"]: r["first_profiled"] for r in read_csv(p)} if p.exists() else {}
 
 
 def update_ledger(cfg: Config, incident_ids) -> int:
@@ -269,24 +272,25 @@ def update_ledger(cfg: Config, incident_ids) -> int:
         led[i] = when
     if new or not (Path(cfg.path("accepted_dir")) / LEDGER).exists():
         write_csv(Path(cfg.path("accepted_dir")) / LEDGER, LEDGER_COLS,
-                  [{"incident_id": i, "first_extracted": d} for i, d in sorted(led.items())])
+                  [{"incident_id": i, "first_profiled": d} for i, d in sorted(led.items())])
     return len(new)
 
 
+# what goes into the KG
 def reviewed_state(cfg: Config, vocab) -> dict:
     q, theta = policy(cfg)
     log, versions = read_votes(cfg), read_versions(cfg)
-    tl = pattern_timelines(cfg, log, versions)
+    tl = motif_timelines(cfg, log, versions)
     items = by_item(log)
     risks = {r["nexus_id"]: r for r in read_csv(cfg.path("risks"))}
     active = {m for m, x in tl.items() if x.active}
-    patterns, pattern_values = [], {}
+    motifs, motif_values = [], {}
     for mid, x in sorted(tl.items()):
         if not x.ever_active:
             continue
         rec = next(r for r in versions[mid] if r["version"] == x.active_version)
         a = rec["answer"]
-        mv = items.get((PATTERN, mid), [])
+        mv = items.get((MOTIF, mid), [])
         acc_view = status_of([v for v in mv if v["decision"] == "accept"], x.active_version, rec["evidence"], q, theta)
         m = {"id": mid, "tl": x, "rec": rec, "located": majority_location(acc_view, located_at(a)),
              "replaced_by": "", "deprecation_note": ""}
@@ -302,13 +306,13 @@ def reviewed_state(cfg: Config, vocab) -> dict:
             if st.adjudicator and st.adjudicator["note"]:
                 why.append(st.adjudicator["note"])
             m["deprecation_note"] = "; ".join(why) or st.status
-        patterns.append(m)
+        motifs.append(m)
         for c in a["contexts"]:
             if c["existing"] == "new":
-                pattern_values.setdefault(vocab.context_iri(c), (c["class"], c["value"], c.get("broader", ""),
+                motif_values.setdefault(vocab.context_iri(c), (c["class"], c["value"], c.get("broader", ""),
                                                                c.get("rationale", "")))
     sources, rejected_sources, links, values = defaultdict(set), defaultdict(set), [], {}
-    for m in patterns:
+    for m in motifs:
         sources[m["id"]] |= set(m["rec"]["support_urls"].values())
     for (kind, item), vs in sorted(items.items()):
         if kind == SOURCE:
@@ -329,16 +333,16 @@ def reviewed_state(cfg: Config, vocab) -> dict:
             iri = vocab.context_iri({"class": cls, "existing": "new", "value": name})
             st = status_of(vs, "", sorted({i for v in vs for i in v["evidence"].split()}), q, theta)
             if st.status == REJECTED:
-                pattern_values.pop(iri, None)
+                motif_values.pop(iri, None)
             elif st.status == ACCEPTED:
                 parents = [v["broader"] for v in st.counted.values() if v["decision"] == "accept" and v["broader"]]
                 if st.adjudicator and st.adjudicator.get("broader"):
                     parents = [st.adjudicator["broader"]]
-                parent = max(set(parents), key=parents.count) if parents else pattern_values.get(iri, ("", "", "", ""))[2]
+                parent = max(set(parents), key=parents.count) if parents else motif_values.get(iri, ("", "", "", ""))[2]
                 values[iri] = (cls, name, parent, "; ".join(v["note"] for v in st.counted.values() if v["note"]))
-    for iri, val in pattern_values.items():
+    for iri, val in motif_values.items():
         values.setdefault(iri, val)
-    return {"patterns": patterns, "sources": sources, "rejected_sources": rejected_sources, "links": links,
+    return {"motifs": motifs, "sources": sources, "rejected_sources": rejected_sources, "links": links,
             "values": values, "active": active}
 
 
@@ -347,39 +351,39 @@ def to_graph(s: dict, vocab) -> "Graph":
     from rdflib.namespace import DCTERMS, OWL, PROV, RDF, RDFS, SKOS, XSD
     AK, base, ns = Namespace(vocab.ns), vocab.base, vocab.ns
     g = Graph()
-    for p, n in (("airisp", vocab.ns), ("dct", str(DCTERMS)), ("prov", str(PROV)), ("skos", str(SKOS))):
+    for p, n in (("ak", vocab.ns), ("dct", str(DCTERMS)), ("prov", str(PROV)), ("skos", str(SKOS))):
         g.bind(p, Namespace(n))
     U, L = URIRef, lambda v, **k: Literal(v, **k)
-    for m in s["patterns"]:
+    for m in s["motifs"]:
         mid, x, rec = m["id"], m["tl"], m["rec"]
         a = rec["answer"]
-        pattern, arch = U(f"{base}pattern/{mid}"), U(f"{base}pattern/{mid}/architecture")
-        el = lambda eid: U(f"{base}pattern/{mid}/{eid}")
-        for t in (AK.RiskPattern, OWL.NamedIndividual):
-            g.add((pattern, RDF.type, t))
-        g.add((pattern, AK.identifier, L(mid, datatype=XSD.string)))
-        g.add((pattern, AK.name, L(a["name"], datatype=XSD.string)))
-        g.add((pattern, RDFS.label, L(a["name"], lang="en")))
-        g.add((pattern, AK.description, L(a["description"], datatype=XSD.string)))
-        g.add((pattern, AK.indicatesRisk, U(rec["risk_iri"])))
-        g.add((pattern, AK.requiresContext, arch))
-        g.add((pattern, DCTERMS.dateAccepted, L(x.since, datatype=XSD.dateTime)))
+        motif, arch = U(f"{base}motif/{mid}"), U(f"{base}motif/{mid}/architecture")
+        el = lambda eid: U(f"{base}motif/{mid}/{eid}")
+        for t in (AK.RiskMotif, OWL.NamedIndividual):
+            g.add((motif, RDF.type, t))
+        g.add((motif, AK.identifier, L(mid, datatype=XSD.string)))
+        g.add((motif, AK.name, L(a["name"], datatype=XSD.string)))
+        g.add((motif, RDFS.label, L(a["name"], lang="en")))
+        g.add((motif, AK.description, L(a["description"], datatype=XSD.string)))
+        g.add((motif, AK.indicatesRisk, U(rec["risk_iri"])))
+        g.add((motif, AK.requiresContext, arch))
+        g.add((motif, DCTERMS.dateAccepted, L(x.since, datatype=XSD.dateTime)))
         why = ([f"Generalisation: {a['generalisation_rationale']}"] if a.get("generalisation_rationale") else []) \
             + [f"{e['label']} ({e['class']}): {e['rationale']}" for e in a["elements"] if e.get("rationale")] \
             + [f"Requires {c['class']} {c['value']}: {c['rationale']}" for c in a["contexts"] if c.get("rationale")] \
             + ([f"Risk location: {a['manifests_rationale']}"] if a.get("manifests_rationale") else [])
-        if why:
-            g.add((pattern, RDFS.comment, L(" ".join(why), lang="en")))
+        if why:  # LLM reasons, not facts
+            g.add((motif, RDFS.comment, L(" ".join(why), lang="en")))
         if not x.active:  # never deleted, only deprecated
-            g.add((pattern, OWL.deprecated, L(True)))
-            g.add((pattern, PROV.invalidatedAtTime, L(x.ended, datatype=XSD.dateTime)))
+            g.add((motif, OWL.deprecated, L(True)))
+            g.add((motif, PROV.invalidatedAtTime, L(x.ended, datatype=XSD.dateTime)))
             if m["replaced_by"]:
-                g.add((pattern, DCTERMS.isReplacedBy, U(f"{base}pattern/{m['replaced_by']}")))
-                g.add((U(f"{base}pattern/{m['replaced_by']}"), DCTERMS.replaces, pattern))
-        for n in m["reviewers"]:
-            g.add((pattern, AK.reviewedBy, L(n, datatype=XSD.string)))
+                g.add((motif, DCTERMS.isReplacedBy, U(f"{base}motif/{m['replaced_by']}")))
+                g.add((U(f"{base}motif/{m['replaced_by']}"), DCTERMS.replaces, motif))
+        for n in m["reviewers"]:  # who accepted it
+            g.add((motif, AK.reviewedBy, L(n, datatype=XSD.string)))
         if m["adjudicator"]:
-            g.add((pattern, AK.adjudicatedBy, L(m["adjudicator"], datatype=XSD.string)))
+            g.add((motif, AK.adjudicatedBy, L(m["adjudicator"], datatype=XSD.string)))
         for t in (AK.ArchitecturalContext, OWL.NamedIndividual):
             g.add((arch, RDF.type, t))
         g.add((arch, AK.name, L(f"{a['name']}: architecture", datatype=XSD.string)))
@@ -395,15 +399,16 @@ def to_graph(s: dict, vocab) -> "Graph":
         for f in a["flows"]:
             g.add((el(f["from"]), U(ns + f["relation"]), el(f["to"])))
         for eid in m["located"]:
-            g.add((pattern, AK.manifestsAt, el(eid)))
+            g.add((motif, AK.manifestsAt, el(eid)))
         for c in a["contexts"]:
-            g.add((pattern, AK.requiresContext, U(vocab.context_iri(c))))
+            g.add((motif, AK.requiresContext, U(vocab.context_iri(c))))
         for url in sorted(s["sources"][mid]):
-            g.add((pattern, AK.source, L(url, datatype=XSD.anyURI)))
+            g.add((motif, AK.source, L(url, datatype=XSD.anyURI)))
         if x.active:
-            for iid, sysrec in sorted((rec.get("workflows") or {}).items()):
-                g.add((pattern, PROV.wasDerivedFrom, U(f"{base}workflow/{iid}")))
-                _workflow_triples(g, vocab, iid, sysrec, s["values"], (s.get("dates") or {}).get(iid, ""))
+            for iid, sysrec in sorted((rec.get("systems") or {}).items()):
+                sys_iri = U(f"{base}system/{iid}")
+                g.add((motif, PROV.wasDerivedFrom, sys_iri))
+                _system_triples(g, vocab, sys_iri, iid, sysrec, s["values"])
     for iri, (cls, name, parent, why) in sorted(s["values"].items()):
         v = U(iri)
         g.add((v, RDF.type, OWL.NamedIndividual))
@@ -418,33 +423,28 @@ def to_graph(s: dict, vocab) -> "Graph":
     return g
 
 
-def _workflow_triples(g, vocab, iid: str, rec: dict, values: dict, date: str = "") -> None:
+def _system_triples(g, vocab, sys_iri, iid: str, sysrec: dict, values: dict) -> None:
     from rdflib import Literal, Namespace, URIRef
-    from rdflib.namespace import DCTERMS, OWL, RDF, RDFS, XSD
-    AK, ns, base = Namespace(vocab.ns), vocab.ns, vocab.base
-    wf, sys_iri = URIRef(f"{base}workflow/{iid}"), URIRef(f"{base}system/{iid}")
-    arch = URIRef(f"{wf}/architecture")
-    a = rec["answer"]
-    title = rec.get("title") or f"incident {iid}"
-    for t in (AK.AIWorkflow, OWL.NamedIndividual):
-        g.add((wf, RDF.type, t))
-    g.add((wf, AK.name, Literal(title, datatype=XSD.string)))
-    g.add((wf, AK.description, Literal(f"AI workflow described in incident {iid}. {WORKFLOW_NOTE}", datatype=XSD.string)))
-    g.add((wf, RDFS.comment, Literal(WORKFLOW_NOTE, lang="en")))
-    if rec.get("url"):
-        g.add((wf, AK.source, Literal(rec["url"], datatype=XSD.anyURI)))
-    if DATE.fullmatch(date):
-        g.add((wf, DCTERMS.date, Literal(date, datatype=XSD.date)))
-    g.add((wf, AK.isWorkflowOf, sys_iri))
-    g.add((wf, AK.hasArchitecturalContext, arch))
+    from rdflib.namespace import OWL, RDF, RDFS, XSD
+    AK, ns = Namespace(vocab.ns), vocab.ns
+    wf, arch = URIRef(f"{sys_iri}/workflow"), URIRef(f"{sys_iri}/architecture")
+    a = sysrec["answer"]
     for t in (AK.AISystem, OWL.NamedIndividual):
         g.add((sys_iri, RDF.type, t))
-    g.add((sys_iri, AK.name, Literal(f"AI system of the workflow: {title}", datatype=XSD.string)))
+    g.add((sys_iri, AK.name, Literal(sysrec.get("title") or f"AI system of {iid}", datatype=XSD.string)))
+    g.add((sys_iri, AK.description, Literal(f"AI system described in incident {iid}. {SYSTEM_NOTE}", datatype=XSD.string)))
+    g.add((sys_iri, RDFS.comment, Literal(SYSTEM_NOTE, lang="en")))
+    if sysrec.get("url"):
+        g.add((sys_iri, AK.source, Literal(sysrec["url"], datatype=XSD.anyURI)))
     g.add((sys_iri, AK.hasWorkflow, wf))
+    for t in (AK.AIWorkflow, OWL.NamedIndividual):
+        g.add((wf, RDF.type, t))
+    g.add((wf, AK.isWorkflowOf, sys_iri))
+    g.add((wf, AK.hasArchitecturalContext, arch))
     for t in (AK.ArchitecturalContext, OWL.NamedIndividual):
         g.add((arch, RDF.type, t))
     for e in a["elements"]:
-        ei = URIRef(f"{wf}/{e['id']}")
+        ei = URIRef(f"{sys_iri}/{e['id']}")
         g.add((arch, AK.hasElement, ei))
         g.add((ei, RDF.type, OWL.NamedIndividual))
         for c in element_types(e):
@@ -452,7 +452,7 @@ def _workflow_triples(g, vocab, iid: str, rec: dict, values: dict, date: str = "
         if e.get("label"):
             g.add((ei, RDFS.label, Literal(e["label"], lang="en")))
     for f in a["flows"]:
-        g.add((URIRef(f"{wf}/{f['from']}"), URIRef(ns + f["relation"]), URIRef(f"{wf}/{f['to']}")))
+        g.add((URIRef(f"{sys_iri}/{f['from']}"), URIRef(ns + f["relation"]), URIRef(f"{sys_iri}/{f['to']}")))
     for c in a["contexts"]:
         iri = vocab.context_iri(c)
         if c["existing"] == "new" and iri not in values:
@@ -460,34 +460,34 @@ def _workflow_triples(g, vocab, iid: str, rec: dict, values: dict, date: str = "
         prop, level = vocab.context_property(c["class"])
         g.add((sys_iri if level == "system" else wf, AK[prop], URIRef(iri)))
 
+
 def derive(cfg: Config, vocab) -> dict:
     s = reviewed_state(cfg, vocab)
-    incidents = cfg.path("incidents")
-    s["dates"] = {r["incident_id"]: r["date"] for r in read_csv(incidents)} if incidents.is_file() else {}
     g = to_graph(s, vocab)
     path = accepted_path(cfg)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(g.serialize(format="turtle"), encoding="utf-8")
-    systems = {iid for m in s["patterns"] if m["tl"].active for iid in (m["rec"].get("workflows") or {})}
-    return {"patterns_in_kg": len(s["patterns"]), "active_patterns": len(s["active"]),
-            "deprecated_patterns": sum(1 for m in s["patterns"] if not m["tl"].active),
+    systems = {iid for m in s["motifs"] if m["tl"].active for iid in (m["rec"].get("systems") or {})}
+    return {"motifs_in_kg": len(s["motifs"]), "active_motifs": len(s["active"]),
+            "deprecated_motifs": sum(1 for m in s["motifs"] if not m["tl"].active),
             "sources": sum(len(v) for v in s["sources"].values()), "risk_links": len(s["links"]),
-            "new_context_values": len(s["values"]), "evidence_workflows": len(systems), "rdf_triples": len(g)}
+            "new_context_values": len(s["values"]), "evidence_systems": len(systems), "rdf_triples": len(g)}
 
 
+# reading accepted motifs
 def load(cfg: Config, vocab, incident_by_url: dict[str, str]) -> list[dict]:
     s = reviewed_state(cfg, vocab)
     risk_id = {r["iri"]: r["nexus_id"] for r in read_csv(cfg.path("risks"))}
     out = []
-    for m in s["patterns"]:
+    for m in s["motifs"]:
         a, x, rec = m["rec"]["answer"], m["tl"], m["rec"]
         urls = s["sources"][m["id"]]
-        out.append({"pattern_key": m["id"], "accepted": True, "sources": urls, "excluded": s["rejected_sources"][m["id"]],
+        out.append({"motif_key": m["id"], "accepted": True, "sources": urls, "excluded": s["rejected_sources"][m["id"]],
                     "accepted_at": x.since, "deprecated": not x.active, "version": x.active_version,
                     "replaced_by": m["replaced_by"], "answer": {
             "name": a["name"], "description": a["description"],
             "risk_id": risk_id.get(rec["risk_iri"], rec["risk_iri"]), "risk_iri": rec["risk_iri"],
-            "elements": [{k: e[k] for k in ("id", "class", "extra_classes", "label") if k in e} for e in a["elements"]],
+            "elements": [{k: e[k] for k in ("id", "class", "label") if k in e} for e in a["elements"]],
             "flows": a["flows"],
             "contexts": [{**c, "iri": vocab.context_iri(c)} for c in a["contexts"]],
             "manifests_at": sorted(m["located"]),

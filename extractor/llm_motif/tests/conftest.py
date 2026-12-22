@@ -1,4 +1,5 @@
 import csv
+import os
 import shutil
 from pathlib import Path
 
@@ -6,6 +7,8 @@ import pytest
 import yaml
 
 from llm_motif.core import PKG_ROOT, load_cfg
+
+os.environ.setdefault("AIRKG_PIPELINE_CONFIG", "extractor/llm_motif/airkg_snapshot/pipeline.yaml")
 
 INCIDENT_COLS = ["incident_id", "source", "record_class", "title", "description", "url", "date", "deployer", "developer",
                  "harmed_parties", "mit_risk_ids", "mit_entity", "mit_timing", "mit_intent", "gmf_goal", "gmf_technology",
@@ -28,7 +31,7 @@ def cfg(tmp_path):
         shutil.copytree(PKG_ROOT / sub, tmp_path / sub)
     data = tmp_path / "data"
     data.mkdir()
-    B = "https://w3id.org/airisp/"
+    B = "http://example.org/airkg/"
     _w(data / "risks.csv", ["nexus_id", "catalogue", "name", "catalogue_identifier", "description", "iri"], [
         {"nexus_id": "r-toxic", "catalogue": "mit", "name": "Exposure to toxic content", "catalogue_identifier": "1.2",
          "description": "AI exposing users to harmful, abusive or inappropriate content.", "iri": B + "risk/r-toxic"},
@@ -49,19 +52,12 @@ def cfg(tmp_path):
     conf["provider"] = "fake"
     conf["concurrency"] = 1
     conf["shortlist"]["k_risks"] = 2
-    conf["group"]["architectural_group_threshold"] = 1
+    conf["group"]["min_support"] = 1
     conf["affects"] = {"min_support": 99}
     conf["leads_to"] = {"min_support": 99}
-    conf["model"] = {"extract": "claude-haiku-5-5", "abstract": "claude-sonnet-5-5", "judge": "judge-model"}
-    conf["judge"].pop("provider", None)
-    conf["judge"].pop("workflows_provider", None)
-    conf["scope"]["aiid_require_gmf"] = True
-    conf["group"]["application_group_threshold"] = 8
-    conf["retries_on_invalid"] = 1
-    conf["abstract_concurrency"] = 1
-    conf["judge"]["workflows"] = False
+    conf["new_context"] = {"min_support": 2}
     conf["evaluation"] = {"test_fraction": 0}
-    conf["pattern_rule"] = {"upper_bound": 1, "lower_bound": 0}
+    conf["motif_checks"] = {"max_match_share": 1, "min_group_matched": 0}
     (tmp_path / "staging").mkdir()
     conf["paths"].update({"incidents": "data/incidents.csv", "risks": "data/risks.csv", "output_dir": "output",
                           "cache_dir": "cache", "accepted_dir": "staging"})

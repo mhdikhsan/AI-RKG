@@ -267,3 +267,43 @@ def test_review_export_protects_decisions(cfg):
     with pytest.raises(SystemExit):
         review.export(cfg)
     assert review.export(cfg, force=True) == sheet
+
+
+def test_claude_code_provider_uses_cli_without_api_key(tmp_path, monkeypatch):
+    """The claude-code provider calls `claude -p` with our prompt, schema, no tools, and no API key."""
+    import json as _json
+    import os
+    import sys
+    from llm_mitigation.providers import ClaudeCodeProvider, ProviderError
+    log = tmp_path / "call.json"
+    stub = tmp_path / "claude"
+    stub.write_text(f"""#!{sys.executable}
+import json, os, sys
+json.dump({{"argv": sys.argv[1:], "stdin": sys.stdin.read(), "key": os.environ.get("ANTHROPIC_API_KEY"),
+           "cwd": os.getcwd()}}, open({str(log)!r}, "w"))
+if os.environ.get("STUB_FAIL"):
+    print(json.dumps({{"type": "result", "subtype": "error_max_turns", "is_error": True, "result": "boom"}})); sys.exit(1)
+print(json.dumps({{"type": "result", "subtype": "success", "is_error": False, "result": "",
+                  "structured_output": {{"links": [], "issues": []}},
+                  "usage": {{"input_tokens": 10, "cache_read_input_tokens": 5, "output_tokens": 7}},
+                  "modelUsage": {{"claude-haiku-5-5": {{}}}}, "total_cost_usd": 0.001, "session_id": "s1"}}))
+""")
+    stub.chmod(0o755)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test")
+    cfg = {"provider": "claude-code", "model": "claude-haiku-5-5", "effort": "medium",
+           "claude-code": {"binary": str(stub)}}
+    res = ClaudeCodeProvider(cfg).complete("SYSTEM", "USER TEXT", {"type": "object"})
+    call = _json.loads(log.read_text())
+    a = call["argv"]
+    assert a[a.index("--system-prompt") + 1] == "SYSTEM" and call["stdin"] == "USER TEXT"
+    assert _json.loads(a[a.index("--json-schema") + 1]) == {"type": "object"}
+    assert a[a.index("--tools") + 1] == "" and "--no-session-persistence" in a
+    assert a[a.index("--model") + 1] == "claude-haiku-5-5" and a[a.index("--effort") + 1] == "medium"
+    assert call["key"] is None                                  # the API key is not passed to the CLI
+    assert os.path.realpath(call["cwd"]) != os.path.realpath(os.getcwd())    # runs in an empty folder
+    assert _json.loads(res.text) == {"links": [], "issues": []}
+    assert res.model_version == "claude-haiku-5-5" and res.usage["input_tokens"] == 15 and res.usage["output_tokens"] == 7
+    monkeypatch.setenv("STUB_FAIL", "1")
+    import pytest as _pytest
+    with _pytest.raises(ProviderError):
+        ClaudeCodeProvider(cfg).complete("SYSTEM", "USER TEXT", {"type": "object"})

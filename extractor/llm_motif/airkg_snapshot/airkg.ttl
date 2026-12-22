@@ -1,0 +1,545 @@
+@prefix : <http://example.org/airkg#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix xml: <http://www.w3.org/XML/1998/namespace> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@base <http://example.org/airkg#> .
+
+<http://example.org/airkg> rdf:type owl:Ontology ;
+                            rdfs:label "AI Risk Motif (AIRiMO) Ontology"@en ;
+                            owl:versionInfo "1.0"@en .
+
+#################################################################
+#    Annotation properties
+#################################################################
+
+###  http://example.org/airkg#forMotif
+:forMotif rdf:type owl:AnnotationProperty .
+
+
+#################################################################
+#    Object Properties
+#################################################################
+
+###  http://example.org/airkg#affects
+:affects rdf:type owl:ObjectProperty ;
+         rdfs:domain :Risk ;
+         rdfs:range :Stakeholder .
+
+
+###  http://example.org/airkg#dependsOn
+:dependsOn rdf:type owl:ObjectProperty ;
+           rdfs:subPropertyOf owl:topObjectProperty ;
+           rdfs:domain :AIWorkflow ;
+           rdfs:range :AIWorkflow .
+
+
+###  http://example.org/airkg#hasArchitecturalContext
+:hasArchitecturalContext rdf:type owl:ObjectProperty ;
+                         rdfs:subPropertyOf :hasContext ;
+                         rdfs:domain :AIWorkflow ;
+                         rdfs:range :ArchitecturalContext .
+
+
+###  http://example.org/airkg#hasAutonomyLevel
+:hasAutonomyLevel rdf:type owl:ObjectProperty ;
+                  rdfs:subPropertyOf :hasContext ;
+                  rdfs:domain :AIWorkflow ;
+                  rdfs:range :AutonomyLevel .
+
+
+###  http://example.org/airkg#hasContext
+:hasContext rdf:type owl:ObjectProperty ;
+            rdfs:subPropertyOf owl:topObjectProperty ;
+            rdfs:domain [ rdf:type owl:Class ;
+                          owl:unionOf ( :AISystem
+                                        :AIWorkflow
+                                      )
+                        ] ;
+            rdfs:range :Context .
+
+
+###  http://example.org/airkg#hasDeploymentEnvironment
+:hasDeploymentEnvironment rdf:type owl:ObjectProperty ;
+                          rdfs:subPropertyOf :hasContext ;
+                          rdfs:domain :AISystem ;
+                          rdfs:range :DeploymentEnvironment .
+
+
+###  http://example.org/airkg#hasDomain
+:hasDomain rdf:type owl:ObjectProperty ;
+           rdfs:subPropertyOf :hasContext ;
+           rdfs:domain :AISystem ;
+           rdfs:range :Domain .
+
+
+###  http://example.org/airkg#hasElement
+:hasElement rdf:type owl:ObjectProperty ;
+            rdfs:subPropertyOf owl:topObjectProperty ;
+            rdfs:domain :ArchitecturalContext ;
+            rdfs:range :Element .
+
+
+###  http://example.org/airkg#hasLifecycleStage
+:hasLifecycleStage rdf:type owl:ObjectProperty ;
+                   rdfs:subPropertyOf :hasContext ;
+                   rdfs:domain :AIWorkflow ;
+                   rdfs:range :LifecycleStage .
+
+
+###  http://example.org/airkg#hasRegulatoryContext
+:hasRegulatoryContext rdf:type owl:ObjectProperty ;
+                      rdfs:subPropertyOf :hasContext ;
+                      rdfs:domain :AISystem ;
+                      rdfs:range :RegulatoryContext .
+
+
+###  http://example.org/airkg#hasTask
+:hasTask rdf:type owl:ObjectProperty ;
+         rdfs:subPropertyOf :hasContext ;
+         rdfs:domain :AIWorkflow ;
+         rdfs:range :Task .
+
+
+###  http://example.org/airkg#hasWorkflow
+:hasWorkflow rdf:type owl:ObjectProperty ;
+             rdfs:subPropertyOf owl:topObjectProperty ;
+             owl:inverseOf :isWorkflowOf ;
+             rdfs:domain :AISystem ;
+             rdfs:range :AIWorkflow .
+
+
+###  http://example.org/airkg#indicatesRisk
+:indicatesRisk rdf:type owl:ObjectProperty ;
+               rdfs:subPropertyOf owl:topObjectProperty ;
+               rdfs:domain :RiskMotif ;
+               rdfs:range :Risk .
+
+
+###  http://example.org/airkg#isWorkflowOf
+:isWorkflowOf rdf:type owl:ObjectProperty ;
+              rdfs:subPropertyOf owl:topObjectProperty ;
+              rdfs:domain :AIWorkflow ;
+              rdfs:range :AISystem .
+
+
+###  http://example.org/airkg#leadsTo
+:leadsTo rdf:type owl:ObjectProperty ;
+         rdfs:subPropertyOf owl:topObjectProperty ;
+         rdfs:domain :Risk ;
+         rdfs:range :Risk .
+
+
+###  http://example.org/airkg#manifestsAt
+:manifestsAt rdf:type owl:ObjectProperty ;
+             rdfs:domain :RiskMotif ;
+             rdfs:range :Element .
+
+
+###  http://example.org/airkg#mitigatedBy
+:mitigatedBy rdf:type owl:ObjectProperty ;
+             rdfs:subPropertyOf owl:topObjectProperty ;
+             owl:inverseOf :mitigates ;
+             rdfs:domain :Risk ;
+             rdfs:range :Mitigation .
+
+
+###  http://example.org/airkg#mitigates
+:mitigates rdf:type owl:ObjectProperty ;
+           rdfs:subPropertyOf owl:topObjectProperty ;
+           rdfs:domain :Mitigation ;
+           rdfs:range :Risk .
+
+
+###  http://example.org/airkg#participatedIn
+:participatedIn rdf:type owl:ObjectProperty ;
+                rdfs:subPropertyOf owl:topObjectProperty ;
+                rdfs:domain :Agent ;
+                rdfs:range :Process .
+
+
+###  http://example.org/airkg#producedBy
+:producedBy rdf:type owl:ObjectProperty ;
+            rdfs:subPropertyOf owl:topObjectProperty ;
+            owl:inverseOf :produces ;
+            rdfs:domain [ rdf:type owl:Class ;
+                          owl:unionOf ( :Data
+                                        :Model
+                                      )
+                        ] ;
+            rdfs:range :Process .
+
+
+###  http://example.org/airkg#produces
+:produces rdf:type owl:ObjectProperty ;
+          rdfs:subPropertyOf owl:topObjectProperty ;
+          rdfs:domain :Process ;
+          rdfs:range [ rdf:type owl:Class ;
+                       owl:unionOf ( :Data
+                                     :Model
+                                   )
+                     ] .
+
+
+###  http://example.org/airkg#requiresContext
+:requiresContext rdf:type owl:ObjectProperty ;
+                 rdfs:subPropertyOf owl:topObjectProperty ;
+                 rdfs:domain :RiskMotif ;
+                 rdfs:range :Context .
+
+
+###  http://example.org/airkg#usedBy
+:usedBy rdf:type owl:ObjectProperty ;
+        rdfs:subPropertyOf owl:topObjectProperty ;
+        owl:inverseOf :uses ;
+        rdfs:domain [ rdf:type owl:Class ;
+                      owl:unionOf ( :Data
+                                    :Model
+                                  )
+                    ] ;
+        rdfs:range :Process .
+
+
+###  http://example.org/airkg#uses
+:uses rdf:type owl:ObjectProperty ;
+      rdfs:subPropertyOf owl:topObjectProperty ;
+      rdfs:domain :Process ;
+      rdfs:range [ rdf:type owl:Class ;
+                   owl:unionOf ( :Data
+                                 :Model
+                               )
+                 ] .
+
+
+#################################################################
+#    Data properties
+#################################################################
+
+###  http://example.org/airkg#description
+:description rdf:type owl:DatatypeProperty ;
+             rdfs:subPropertyOf owl:topDataProperty ;
+             rdfs:range xsd:string .
+
+
+###  http://example.org/airkg#identifier
+:identifier rdf:type owl:DatatypeProperty ;
+            rdfs:subPropertyOf owl:topDataProperty ;
+            rdfs:range xsd:string .
+
+
+###  http://example.org/airkg#level
+:level rdf:type owl:DatatypeProperty ;
+       rdfs:subPropertyOf owl:topDataProperty ;
+       rdfs:range xsd:integer .
+
+
+###  http://example.org/airkg#name
+:name rdf:type owl:DatatypeProperty ;
+      rdfs:subPropertyOf owl:topDataProperty ;
+      rdfs:range xsd:string .
+
+
+###  http://example.org/airkg#source
+:source rdf:type owl:DatatypeProperty ;
+        rdfs:subPropertyOf owl:topDataProperty ;
+        rdfs:range xsd:anyURI .
+
+
+###  http://example.org/airkg#version
+:version rdf:type owl:DatatypeProperty ;
+         rdfs:subPropertyOf owl:topDataProperty ;
+         rdfs:range xsd:string .
+
+
+#################################################################
+#    Classes
+#################################################################
+
+###  http://example.org/airkg#AISystem
+:AISystem rdf:type owl:Class ;
+          rdfs:subClassOf [ rdf:type owl:Restriction ;
+                            owl:onProperty :hasWorkflow ;
+                            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+                            owl:onClass :AIWorkflow
+                          ] ,
+                          [ rdf:type owl:Restriction ;
+                            owl:onProperty :description ;
+                            owl:cardinality "1"^^xsd:nonNegativeInteger
+                          ] ,
+                          [ rdf:type owl:Restriction ;
+                            owl:onProperty :name ;
+                            owl:cardinality "1"^^xsd:nonNegativeInteger
+                          ] ,
+                          [ rdf:type owl:Restriction ;
+                            owl:onProperty :version ;
+                            owl:maxCardinality "1"^^xsd:nonNegativeInteger
+                          ] .
+
+
+###  http://example.org/airkg#AIWorkflow
+:AIWorkflow rdf:type owl:Class ;
+            rdfs:subClassOf [ rdf:type owl:Restriction ;
+                              owl:onProperty :hasArchitecturalContext ;
+                              owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+                              owl:onClass :ArchitecturalContext
+                            ] ,
+                            [ rdf:type owl:Restriction ;
+                              owl:onProperty :isWorkflowOf ;
+                              owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+                              owl:onClass :AISystem
+                            ] .
+
+
+###  http://example.org/airkg#Agent
+:Agent rdf:type owl:Class ;
+       rdfs:subClassOf :Element .
+
+
+###  http://example.org/airkg#AnonymisedData
+:AnonymisedData rdf:type owl:Class ;
+                rdfs:subClassOf :NonPersonalData .
+
+
+###  http://example.org/airkg#ApplicationContext
+:ApplicationContext rdf:type owl:Class ;
+                    rdfs:subClassOf :Context .
+
+
+###  http://example.org/airkg#ArchitecturalContext
+:ArchitecturalContext rdf:type owl:Class ;
+                      rdfs:subClassOf :Context ,
+                                      [ rdf:type owl:Restriction ;
+                                        owl:onProperty :hasElement ;
+                                        owl:minQualifiedCardinality "2"^^xsd:nonNegativeInteger ;
+                                        owl:onClass :Element
+                                      ] .
+
+
+###  http://example.org/airkg#AutonomyLevel
+:AutonomyLevel rdf:type owl:Class ;
+               rdfs:subClassOf :ApplicationContext ,
+                               [ rdf:type owl:Restriction ;
+                                 owl:onProperty :level ;
+                                 owl:cardinality "1"^^xsd:nonNegativeInteger
+                               ] .
+
+
+###  http://example.org/airkg#Context
+:Context rdf:type owl:Class ;
+         rdfs:subClassOf [ rdf:type owl:Restriction ;
+                           owl:onProperty :description ;
+                           owl:cardinality "1"^^xsd:nonNegativeInteger
+                         ] ,
+                         [ rdf:type owl:Restriction ;
+                           owl:onProperty :name ;
+                           owl:cardinality "1"^^xsd:nonNegativeInteger
+                         ] .
+
+
+###  http://example.org/airkg#Data
+:Data rdf:type owl:Class ;
+      rdfs:subClassOf :Element .
+
+
+###  http://example.org/airkg#DeploymentEnvironment
+:DeploymentEnvironment rdf:type owl:Class ;
+                       rdfs:subClassOf :ApplicationContext .
+
+
+###  http://example.org/airkg#Domain
+:Domain rdf:type owl:Class ;
+        rdfs:subClassOf :ApplicationContext .
+
+
+###  http://example.org/airkg#Element
+:Element rdf:type owl:Class .
+
+
+###  http://example.org/airkg#Engineer
+:Engineer rdf:type owl:Class ;
+          rdfs:subClassOf :Generate .
+
+
+###  http://example.org/airkg#Generate
+:Generate rdf:type owl:Class ;
+          rdfs:subClassOf :Process .
+
+
+###  http://example.org/airkg#Infer
+:Infer rdf:type owl:Class ;
+       rdfs:subClassOf :Process .
+
+
+###  http://example.org/airkg#LLM
+:LLM rdf:type owl:Class ;
+     rdfs:subClassOf :NeuralNetwork .
+
+
+###  http://example.org/airkg#LifecycleStage
+:LifecycleStage rdf:type owl:Class ;
+                rdfs:subClassOf :ApplicationContext .
+
+
+###  http://example.org/airkg#Mitigation
+:Mitigation rdf:type owl:Class ;
+            rdfs:subClassOf [ rdf:type owl:Restriction ;
+                              owl:onProperty :mitigates ;
+                              owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+                              owl:onClass :Risk
+                            ] ,
+                            [ rdf:type owl:Restriction ;
+                              owl:onProperty :source ;
+                              owl:minCardinality "1"^^xsd:nonNegativeInteger
+                            ] ,
+                            [ rdf:type owl:Restriction ;
+                              owl:onProperty :name ;
+                              owl:cardinality "1"^^xsd:nonNegativeInteger
+                            ] ,
+                            [ rdf:type owl:Restriction ;
+                              owl:onProperty :description ;
+                              owl:maxCardinality "1"^^xsd:nonNegativeInteger
+                            ] ,
+                            [ rdf:type owl:Restriction ;
+                              owl:onProperty :identifier ;
+                              owl:maxCardinality "1"^^xsd:nonNegativeInteger
+                            ] .
+
+
+###  http://example.org/airkg#Model
+:Model rdf:type owl:Class ;
+       rdfs:subClassOf :Element .
+
+
+###  http://example.org/airkg#NeuralNetwork
+:NeuralNetwork rdf:type owl:Class ;
+               rdfs:subClassOf :Model .
+
+
+###  http://example.org/airkg#NonPersonalData
+:NonPersonalData rdf:type owl:Class ;
+                 rdfs:subClassOf :Data .
+
+
+###  http://example.org/airkg#OrganisationalMitigation
+:OrganisationalMitigation rdf:type owl:Class ;
+                          rdfs:subClassOf :Mitigation .
+
+
+###  http://example.org/airkg#PersonalData
+:PersonalData rdf:type owl:Class ;
+              rdfs:subClassOf :Data .
+
+
+###  http://example.org/airkg#Process
+:Process rdf:type owl:Class ;
+         rdfs:subClassOf :Element .
+
+
+###  http://example.org/airkg#PseudonymisedData
+:PseudonymisedData rdf:type owl:Class ;
+                   rdfs:subClassOf :PersonalData .
+
+
+###  http://example.org/airkg#RegulatoryContext
+:RegulatoryContext rdf:type owl:Class ;
+                   rdfs:subClassOf :ApplicationContext .
+
+
+###  http://example.org/airkg#Risk
+:Risk rdf:type owl:Class ;
+      rdfs:subClassOf [ rdf:type owl:Restriction ;
+                        owl:onProperty :source ;
+                        owl:minCardinality "1"^^xsd:nonNegativeInteger
+                      ] ,
+                      [ rdf:type owl:Restriction ;
+                        owl:onProperty :name ;
+                        owl:cardinality "1"^^xsd:nonNegativeInteger
+                      ] ,
+                      [ rdf:type owl:Restriction ;
+                        owl:onProperty :description ;
+                        owl:maxCardinality "1"^^xsd:nonNegativeInteger
+                      ] ,
+                      [ rdf:type owl:Restriction ;
+                        owl:onProperty :identifier ;
+                        owl:maxCardinality "1"^^xsd:nonNegativeInteger
+                      ] .
+
+
+###  http://example.org/airkg#RiskMotif
+:RiskMotif rdf:type owl:Class ;
+           rdfs:subClassOf [ rdf:type owl:Restriction ;
+                             owl:onProperty :manifestsAt ;
+                             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+                             owl:onClass :Element
+                           ] ,
+                           [ rdf:type owl:Restriction ;
+                             owl:onProperty :requiresContext ;
+                             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+                             owl:onClass :Context
+                           ] ,
+                           [ rdf:type owl:Restriction ;
+                             owl:onProperty :indicatesRisk ;
+                             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+                             owl:onClass :Risk
+                           ] ,
+                           [ rdf:type owl:Restriction ;
+                             owl:onProperty :description ;
+                             owl:cardinality "1"^^xsd:nonNegativeInteger
+                           ] ,
+                           [ rdf:type owl:Restriction ;
+                             owl:onProperty :identifier ;
+                             owl:cardinality "1"^^xsd:nonNegativeInteger
+                           ] ,
+                           [ rdf:type owl:Restriction ;
+                             owl:onProperty :name ;
+                             owl:cardinality "1"^^xsd:nonNegativeInteger
+                           ] .
+
+
+###  http://example.org/airkg#SemanticModel
+:SemanticModel rdf:type owl:Class ;
+               rdfs:subClassOf :Model .
+
+
+###  http://example.org/airkg#SensitivePersonalData
+:SensitivePersonalData rdf:type owl:Class ;
+                       rdfs:subClassOf :PersonalData .
+
+
+###  http://example.org/airkg#SpecialCategoryPersonalData
+:SpecialCategoryPersonalData rdf:type owl:Class ;
+                             rdfs:subClassOf :SensitivePersonalData .
+
+
+###  http://example.org/airkg#Stakeholder
+:Stakeholder rdf:type owl:Class .
+
+
+###  http://example.org/airkg#StatisticalModel
+:StatisticalModel rdf:type owl:Class ;
+                  rdfs:subClassOf :Model .
+
+
+###  http://example.org/airkg#Task
+:Task rdf:type owl:Class ;
+      rdfs:subClassOf :ApplicationContext .
+
+
+###  http://example.org/airkg#TechnicalMitigation
+:TechnicalMitigation rdf:type owl:Class ;
+                     rdfs:subClassOf :Mitigation .
+
+
+###  http://example.org/airkg#Train
+:Train rdf:type owl:Class ;
+       rdfs:subClassOf :Generate .
+
+
+###  http://example.org/airkg#Transform
+:Transform rdf:type owl:Class ;
+           rdfs:subClassOf :Process .
+
+
+###  Generated by the OWL API (version 4.5.29.2024-05-13T12:11:03Z) https://github.com/owlcs/owlapi

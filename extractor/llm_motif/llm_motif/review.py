@@ -4,36 +4,27 @@ from pathlib import Path
 from llm_mitigation.config import Config, read_csv, write_csv
 from . import accepted as accepted_mod
 from .core import ARCH, out_file, Vocab, elements_text, label_flags, level_of, located_at, slug, structure_text
-from .stages import read_jsonl, read_workflows
+from .stages import read_jsonl
 
-NEW, EXTEND = "new pattern", "add incident to accepted pattern"
-AFFECTS = "risk affects stakeholder"
+NEW, EXTEND = "new motif", "add incident to accepted motif"
+AFFECTS = "risk affects stakeholder"  # accept adds risk affects stakeholder
 LEADS = "risk leads to risk"
-CHANGE = "review accepted pattern"
+CHANGE = "review accepted motif"  # accept keeps, reject deprecates
 NEWCTX = "new context value"
-NEWVER = "new version of accepted pattern"
-KIND = {NEW: accepted_mod.PATTERN, CHANGE: accepted_mod.PATTERN, NEWVER: accepted_mod.PATTERN, EXTEND: accepted_mod.SOURCE, AFFECTS: accepted_mod.AFFECTS,
+NEWVER = "new version of accepted motif"  # accept replaces the old
+KIND = {NEW: accepted_mod.MOTIF, CHANGE: accepted_mod.MOTIF, NEWVER: accepted_mod.MOTIF, EXTEND: accepted_mod.SOURCE, AFFECTS: accepted_mod.AFFECTS,
         LEADS: accepted_mod.LEADS, NEWCTX: accepted_mod.CONTEXT}
-SHEET_COLS = ["review_item", "pattern_id", "version", "context_value", "pattern_level", "architectural_pattern_id", "application_context", "name",
+SHEET_COLS = ["review_item", "motif_id", "version", "context_value", "motif_level", "architectural_motif_id", "application_context", "name",
               "description", "risk_id", "risk_name", "linked_to", "architecture", "architecture_with_labels", "required_contexts", "risk_appears_at",
               "risk_located_at_ids", "affected_stakeholders", "based_on_incidents", "number_of_incidents", "few_incidents",
-              "quotes_found_in_text", "matches_own_incidents", "matches_other_incidents", "broader_pattern_same_risk",
-              "same_template_linked_risk", "previously_rejected", "proposed_change", "replaced_by", "llm_confidence", "llm_reasons",
-              "llm_notes", "loaded_label_words", "pattern_validation", "match_share", "judge_decision", "judge_verdicts",
-              "reviewer", "role", "decision", "review_note", "model", "model_version", "prompt_sha256", "run_date"]
+              "quotes_found_in_text", "matches_own_incidents", "matches_other_incidents", "broader_motif_same_risk",
+              "previously_rejected", "proposed_change", "replaced_by", "llm_confidence", "llm_reasons",
+              "llm_notes", "loaded_label_words", "reviewer", "decision", "review_note", "model", "model_version", "prompt_sha256", "run_date"]
 VALID = {"accept", "reject", ""}
-ROLES = ("reviewer", "judge")
-
-
-def judgement_columns(cfg: Config) -> dict[tuple, dict]:
-    """Judge result per pattern version, for the sheet"""
-    path = out_file(cfg, "pattern_judgements.csv")
-    return {(r["pattern_id"], r["version"]): {"judge_decision": r["decision"], "judge_verdicts": r["verdicts"]}
-            for r in (read_csv(path) if path.exists() else [])}
-ADJ_COLS = ["review_item", "pattern_id", "version", "context_value", "based_on_incidents", "name", "risk_id", "risk_name", "linked_to",
+ADJ_COLS = ["review_item", "motif_id", "version", "context_value", "based_on_incidents", "name", "risk_id", "risk_name", "linked_to",
             "architecture", "proposed_change", "accept", "reject", "votes", "review_notes", "risk_located_at_ids",
             "replaced_by", "adjudicator", "final_decision", "adjudication_note"]
-STATUS_COLS = ["review_item", "pattern_id", "version", "based_on_incidents", "name", "number_of_decisions", "accept",
+STATUS_COLS = ["review_item", "motif_id", "version", "based_on_incidents", "name", "number_of_decisions", "accept",
                "reject", "outcome", "reviewers"]
 NEW_STAKEHOLDERS = "new_stakeholder_proposals.csv"
 
@@ -66,18 +57,17 @@ def _stakeholders_text(profiles: list[dict]) -> str:
 def item_key(r: dict) -> tuple[str, str, str]:
     item = r["review_item"]
     if item == EXTEND:
-        return accepted_mod.SOURCE, f"{r['pattern_id']} {r['based_on_incidents'].strip()}", ""
+        return accepted_mod.SOURCE, f"{r['motif_id']} {r['based_on_incidents'].strip()}", ""
     if item in (AFFECTS, LEADS):
         return KIND[item], f"{(r.get('risk_id') or '').strip()} {(r.get('linked_to') or '').strip()}", ""
     if item == NEWCTX:
         return KIND[item], (r.get("context_value") or "").strip(), ""
-    return KIND.get(item, item), r["pattern_id"], (r.get("version") or "").strip()
+    return KIND.get(item, item), r["motif_id"], (r.get("version") or "").strip()
 
 
+# export
 def export(cfg: Config, xlsx: bool = False, force: bool = False, reviewer: str | None = None,
-           vocab: Vocab | None = None, include_accepted: bool = False, role: str = "reviewer",
-           decisions: dict | None = None) -> Path:
-    """decisions: (pattern_id, version) -> (decision, note), filled in for a judge sheet"""
+           vocab: Vocab | None = None, include_accepted: bool = False) -> Path:
     out = sheet_path(cfg, xlsx, reviewer)
     if out.exists() and not force:
         if any((r.get("decision") or "").strip() for r in read_sheet(out)):
@@ -86,34 +76,33 @@ def export(cfg: Config, xlsx: bool = False, force: bool = False, reviewer: str |
     q, theta = accepted_mod.policy(cfg)
     risks = {r["nexus_id"]: r for r in read_csv(cfg.path("risks"))}
     out_dir = Path(cfg.path("output_dir"))
-    profiles = {p["incident_id"]: p for p in read_workflows(cfg)}
-    judged = judgement_columns(cfg)
-    checks ={r["pattern_id"]: r for r in read_csv(out_file(cfg, "check.csv"))} if (out_file(cfg, "check.csv")).exists() else {}
+    profiles = {p["incident_id"]: p for p in read_jsonl(out_file(cfg, "profiles.jsonl"))}
+    checks = {r["motif_id"]: r for r in read_csv(out_file(cfg, "check.csv"))} if (out_file(cfg, "check.csv")).exists() else {}
     log = accepted_mod.read_votes(cfg)
     items = accepted_mod.by_item(log)
-    timelines = accepted_mod.pattern_timelines(cfg, log)
+    timelines = accepted_mod.motif_timelines(cfg, log)
     rows = []
-    for m in read_jsonl(out_file(cfg, "patterns.jsonl")):
-        a, key = m["answer"], m["pattern_key"]
-        ver = accepted_mod.pattern_version(a)
+    for m in read_jsonl(out_file(cfg, "motifs.jsonl")):
+        a, key = m["answer"], m["motif_key"]
+        ver = accepted_mod.motif_version(a)
         group = m.get("group_incident_ids") or a["support"]
         x = timelines.get(key)
         if x and x.active and x.active_version == ver:
             continue
-        st = accepted_mod.status_of(items.get((accepted_mod.PATTERN, key), []), ver, group, q, theta)
+        st = accepted_mod.status_of(items.get((accepted_mod.MOTIF, key), []), ver, group, q, theta)
         if st.status in (accepted_mod.ACCEPTED, accepted_mod.REJECTED):
             continue
         sup = [s for s in a["support"] if s in profiles]
         c = checks.get(key, {})
         rows.append({
-            "review_item": NEWVER if x and x.active else CHANGE if x and x.ever_active else NEW, "pattern_id": key, "version": ver,
-            "pattern_level": level_of(m.get("level")), "architectural_pattern_id": m.get("parent_key", ""),
+            "review_item": NEWVER if x and x.active else CHANGE if x and x.ever_active else NEW, "motif_id": key, "version": ver,
+            "motif_level": level_of(m.get("level")), "architectural_motif_id": m.get("parent_key", ""),
             "application_context": m.get("context", ""), "name": a["name"], "description": a["description"],
             "risk_id": a["risk_id"], "risk_name": risks.get(a["risk_id"], {}).get("name", ""),
             "architecture": structure_text(a, labels=False), "architecture_with_labels": structure_text(a),
             "required_contexts": _contexts_text(a),
             "risk_appears_at": elements_text(a, located_at(a)),
-            "risk_located_at_ids": " ".join(located_at(a)),
+            "risk_located_at_ids": " ".join(located_at(a)),  # the reviewer may correct it
             "affected_stakeholders": _stakeholders_text([profiles[s] for s in sup]),
             "based_on_incidents": " ".join(sup), "number_of_incidents": len(sup),
             "few_incidents": "yes" if len(sup) < cfg["group"]["min_support_flag"] else "",
@@ -121,26 +110,22 @@ def export(cfg: Config, xlsx: bool = False, force: bool = False, reviewer: str |
                                     f"{sum(profiles[s]['evidence_total'] for s in sup)}",
             "matches_own_incidents": c.get("matches_own_incidents", ""),
             "matches_other_incidents": c.get("matches_other_incidents", ""),
-            "broader_pattern_same_risk": c.get("broader_pattern_same_risk", ""),
-            "same_template_linked_risk": c.get("same_template_linked_risk", ""),
+            "broader_motif_same_risk": c.get("broader_motif_same_risk", ""),
             "previously_rejected": accepted_mod.rejection_text(st),
             "proposed_change": "contested: " + _votes_text(st) if st.status == accepted_mod.CONTESTED else "",
-            "llm_confidence": a["confidence"], "llm_reasons": _pattern_reasons(a), "llm_notes": " | ".join(a["issues"]),
+            "llm_confidence": a["confidence"], "llm_reasons": _motif_reasons(a), "llm_notes": " | ".join(a["issues"]),
             "loaded_label_words": "; ".join(label_flags(a)),
-            "pattern_validation": c.get("pattern_validation", ""), "match_share": c.get("match_share", ""),
-            **judged.get((key, ver), {}),
             "model": m["model"],
             "model_version": m["model_version"], "prompt_sha256": m["prompt_sha256"], "run_date": m["run_date"],
-            "reviewer": reviewer or "", "decision": (decisions or {}).get((key, ver), ("", ""))[0],
-            "review_note": (decisions or {}).get((key, ver), ("", ""))[1]})
-    rows.sort(key=lambda r: (r["architectural_pattern_id"] or r["pattern_id"], r["pattern_level"] != ARCH,
-                             r["application_context"], r["pattern_id"]))
+            "reviewer": reviewer or "", "decision": "", "review_note": ""})
+    rows.sort(key=lambda r: (r["architectural_motif_id"] or r["motif_id"], r["motif_level"] != ARCH,
+                             r["application_context"], r["motif_id"]))
     rows += _change_rows(cfg, risks, timelines, items, reviewer, include_accepted)
     rows += _extension_rows(cfg, vocab, profiles, risks, log, reviewer)
     rows += _affects_rows(cfg, vocab, profiles, risks, log, reviewer)
     rows += _leads_rows(cfg, profiles, risks, log, reviewer)
-    rows += _new_context_rows(cfg, vocab, profiles, read_jsonl(out_file(cfg, "patterns.jsonl")), log, reviewer)
-    rows = [{c: r.get(c, "") for c in SHEET_COLS} | {"role": role} for r in rows]
+    rows += _new_context_rows(cfg, vocab, profiles, read_jsonl(out_file(cfg, "motifs.jsonl")), log, reviewer)
+    rows = [{c: r.get(c, "") for c in SHEET_COLS} for r in rows]
     if xlsx:
         from openpyxl import Workbook
         from openpyxl.worksheet.datavalidation import DataValidation
@@ -160,7 +145,7 @@ def export(cfg: Config, xlsx: bool = False, force: bool = False, reviewer: str |
     return out
 
 
-def _pattern_reasons(a: dict) -> str:
+def _motif_reasons(a: dict) -> str:
     why = [f"generalisation: {a['generalisation_rationale']}"] if a.get("generalisation_rationale") else []
     why += [f"{e['id']} {e['class']}: {e['rationale']}" for e in a["elements"] if e.get("rationale")]
     why += [f"{c['class']}={c['existing'] if c['existing'] != 'new' else 'NEW ' + c['value']}: {c['rationale']}"
@@ -169,33 +154,33 @@ def _pattern_reasons(a: dict) -> str:
     return " | ".join(why)
 
 
-def _new_context_rows(cfg: Config, vocab: Vocab, profiles: dict, patterns: list[dict], log: list[dict],
+def _new_context_rows(cfg: Config, vocab: Vocab, profiles: dict, motifs: list[dict], log: list[dict],
                       reviewer: str | None) -> list[dict]:
     min_support = int((cfg.get("new_context") or {}).get("min_support", 2))
     found: dict[str, dict] = {}
-    def note(c, iid=None, pattern=None):
+    def note(c, iid=None, motif=None):
         key = f"{c['class']}={c['value'].strip()}"
         slot = found.setdefault(vocab.context_iri(c), {"key": key, "cls": c["class"], "parents": [], "why": [],
-                                                       "incidents": set(), "patterns": set()})
+                                                       "incidents": set(), "motifs": set()})
         if c.get("broader"):
             slot["parents"].append(c["broader"])
         if c.get("rationale"):
             slot["why"].append(c["rationale"])
         if iid:
             slot["incidents"].add(iid)
-        if pattern:
-            slot["patterns"].add(pattern)
+        if motif:
+            slot["motifs"].add(motif)
     for iid, p in profiles.items():
         for c in p["answer"]["contexts"]:
             if c["existing"] == "new":
                 note(c, iid=iid)
-    for m in patterns:
+    for m in motifs:
         for c in m["answer"]["contexts"]:
             if c["existing"] == "new":
-                note(c, pattern=m["pattern_key"])
+                note(c, motif=m["motif_key"])
     rows = []
     for iri, s in sorted(found.items(), key=lambda x: x[1]["key"]):
-        if len(s["incidents"]) < min_support and not s["patterns"]:
+        if len(s["incidents"]) < min_support and not s["motifs"]:
             continue
         ids = sorted(s["incidents"])
         st = accepted_mod.simple_status(cfg, accepted_mod.CONTEXT, s["key"], ids, log)
@@ -205,7 +190,7 @@ def _new_context_rows(cfg: Config, vocab: Vocab, profiles: dict, patterns: list[
         rows.append({
             "review_item": NEWCTX, "context_value": s["key"], "name": s["key"].split("=", 1)[1], "linked_to": parent,
             "description": f"New {s['cls']} value proposed by the LLM, as a kind of {parent or '(no parent given)'}"
-                           + (f"; required by candidate patterns {' '.join(sorted(s['patterns']))}" if s["patterns"] else "")
+                           + (f"; required by candidate motifs {' '.join(sorted(s['motifs']))}" if s["motifs"] else "")
                            + ". Accept to add it to the vocabulary under the value in linked_to (correct it if needed).",
             "based_on_incidents": " ".join(ids), "number_of_incidents": len(ids),
             "previously_rejected": accepted_mod.rejection_text(st), "llm_reasons": " | ".join(dict.fromkeys(s["why"]))[:1000],
@@ -221,20 +206,20 @@ def _change_rows(cfg: Config, risks: dict, timelines: dict, items: dict, reviewe
                  include_accepted: bool) -> list[dict]:
     out_dir = Path(cfg.path("output_dir"))
     flags: dict[str, list[dict]] = defaultdict(list)
-    path = out_file(cfg, "accepted_pattern_flags.csv")
+    path = out_file(cfg, "accepted_motif_flags.csv")
     for f in read_csv(path) if path.exists() else []:
-        flags[f["pattern_id"]].append(f)
+        flags[f["motif_id"]].append(f)
     versions = accepted_mod.read_versions(cfg)
     rows = []
     for mid, x in sorted(timelines.items()):
         if not x.ever_active:
             continue
-        if not x.active:
+        if not x.active:  # deprecated, only on request
             if not include_accepted or x.version != x.active_version:
                 continue
             reasons, todo = ["deprecated"], []
         else:
-            mv = [v for v in items.get((accepted_mod.PATTERN, mid), []) if v["version"] == x.active_version]
+            mv = [v for v in items.get((accepted_mod.MOTIF, mid), []) if v["version"] == x.active_version]
             seen = {r.strip() for v in mv for r in v["reasons"].split(";")}
             todo = [f for f in flags.get(mid, []) if f["reason"] not in seen]
             reasons = [f["reason"] for f in todo]
@@ -250,11 +235,11 @@ def _change_rows(cfg: Config, risks: dict, timelines: dict, items: dict, reviewe
         detail = [f"{f['reason']}: {f['detail']}" for f in todo]
         if x.status.status == accepted_mod.CONTESTED:
             detail.append("contested: " + _votes_text(x.status))
-        state = "This pattern is in the KG. " if x.active else "This pattern is deprecated in the KG. "
+        state = "This motif is in the KG. " if x.active else "This motif is deprecated in the KG. "
         rows.append({
-            "review_item": CHANGE, "pattern_id": mid, "version": x.active_version, "name": a["name"],
+            "review_item": CHANGE, "motif_id": mid, "version": x.active_version, "name": a["name"],
             "description": state + (" | ".join(detail) + ". " if detail else "") +
-                           "accept = keep (or reinstate) it; reject = deprecate it (replaced by the pattern in replaced_by, if filled).",
+                           "accept = keep (or reinstate) it; reject = deprecate it (replaced by the motif in replaced_by, if filled).",
             "risk_id": a["risk_id"], "risk_name": risks.get(a["risk_id"], {}).get("name", ""),
             "architecture": structure_text(a, labels=False), "architecture_with_labels": structure_text(a),
             "required_contexts": _contexts_text(a),
@@ -271,20 +256,20 @@ def _extension_rows(cfg: Config, vocab: Vocab, profiles: dict, risks: dict, log:
     ext = read_csv(path) if path.exists() else []
     if not ext:
         return []
-    acc = {m["pattern_key"]: m for m in accepted_mod.load(cfg, vocab, {}) if not m["deprecated"]}
+    acc = {m["motif_key"]: m for m in accepted_mod.load(cfg, vocab, {}) if not m["deprecated"]}
     rows = []
-    for e in sorted(ext, key=lambda x: (x["pattern_id"], x["incident_id"])):
-        m, p = acc.get(e["pattern_id"]), profiles.get(e["incident_id"])
-        if not m or not p:
+    for e in sorted(ext, key=lambda x: (x["motif_id"], x["incident_id"])):
+        m, p = acc.get(e["motif_id"]), profiles.get(e["incident_id"])
+        if not m or not p:  # stale file
             continue
-        item = f"{e['pattern_id']} {e['incident_id']}"
+        item = f"{e['motif_id']} {e['incident_id']}"
         if accepted_mod.simple_status(cfg, accepted_mod.SOURCE, item, [e["incident_id"]], log).status in (accepted_mod.ACCEPTED, accepted_mod.REJECTED):
             continue
         a = m["answer"]
         rows.append({
-            "review_item": EXTEND, "pattern_id": e["pattern_id"], "name": a["name"],
+            "review_item": EXTEND, "motif_id": e["motif_id"], "name": a["name"],
             "description": f"New incident {e['incident_id']}: {e['incident_title']} ({e['incident_url']}). "
-                           f"Accept to add it as a source of this accepted pattern.",
+                           f"Accept to add it as a source of this accepted motif.",
             "risk_id": a["risk_id"], "risk_name": risks.get(a["risk_id"], {}).get("name", ""),
             "architecture": structure_text(a, labels=False), "architecture_with_labels": structure_text(a),
             "required_contexts": _contexts_text(a),
@@ -329,7 +314,7 @@ def _affects_rows(cfg: Config, vocab: Vocab, profiles: dict, risks: dict, log: l
             "review_item": AFFECTS, "risk_id": risk, "risk_name": risks[risk].get("name", ""), "linked_to": sh,
             "name": f"{risks[risk].get('name', risk)} affects {labels[sh] or sh}",
             "description": f"{len(ids)} incidents whose top risk is {risk} name {labels[sh] or sh} as affected. "
-                           f"Accept to add: risk airisp:affects stakeholder.",
+                           f"Accept to add: risk ak:affects stakeholder.",
             "based_on_incidents": " ".join(ids), "number_of_incidents": len(ids),
             "few_incidents": "yes" if len(ids) < cfg["group"]["min_support_flag"] else "",
             "previously_rejected": accepted_mod.rejection_text(st), "llm_notes": " | ".join(quotes),
@@ -357,7 +342,7 @@ def _leads_rows(cfg: Config, profiles: dict, risks: dict, log: list[dict], revie
             "review_item": LEADS, "risk_id": cause, "risk_name": name(cause), "linked_to": effect,
             "name": f"{name(cause)} leads to {name(effect)}",
             "description": f"{len(ids)} incident reports state that {cause} led to {effect}. "
-                           f"Accept to add: risk airisp:leadsTo risk.",
+                           f"Accept to add: risk ak:leadsTo risk.",
             "based_on_incidents": " ".join(ids), "number_of_incidents": len(ids),
             "few_incidents": "yes" if len(ids) < cfg["group"]["min_support_flag"] else "",
             "previously_rejected": accepted_mod.rejection_text(st),
@@ -366,6 +351,7 @@ def _leads_rows(cfg: Config, profiles: dict, risks: dict, log: list[dict], revie
     return rows
 
 
+# sheets to votes
 def collect(paths: list[Path]) -> tuple[dict[tuple, dict], list[str]]:
     items, errors = {}, []
     for path in paths:
@@ -380,17 +366,12 @@ def collect(paths: list[Path]) -> tuple[dict[tuple, dict], list[str]]:
                 errors.append(f"{where}: unknown review_item {r['review_item']!r}")
                 continue
             it = items.setdefault(item_key(r), {"row": r, "votes": {}, "notes": {}, "locations": {}, "replaced_by": {},
-                                                "reasons": {}, "broader": {}, "roles": {}})
+                                                "reasons": {}, "broader": {}})
             if not d:
                 continue
             if not who:
                 errors.append(f"{where}: {d} without a reviewer")
                 continue
-            role = (r.get("role") or "reviewer").strip()
-            if role not in ROLES:
-                errors.append(f"{where}: role {role!r} is not one of {', '.join(ROLES)}")
-                continue
-            it["roles"][who] = role
             if who in it["votes"] and it["votes"][who] != d:
                 errors.append(f"{where}: {who} decided this row differently in another sheet of this apply")
                 continue
@@ -399,7 +380,7 @@ def collect(paths: list[Path]) -> tuple[dict[tuple, dict], list[str]]:
             it["locations"][who] = " ".join((r.get("risk_located_at_ids") or "").replace(",", " ").split())
             it["replaced_by"][who] = (r.get("replaced_by") or "").strip()
             it["reasons"][who] = (r.get("proposed_change") or "").strip()
-            if r["review_item"] == NEWCTX:
+            if r["review_item"] == NEWCTX:  # parent accepted by the reviewer
                 it["broader"][who] = (r.get("linked_to") or "").strip()
     return items, errors
 
@@ -412,7 +393,7 @@ def _vote(key: tuple, row: dict, who: str, role: str, d: str, stamp: str, note: 
             "reasons": reasons, "url": url, "note": note, "broader": broader if d == "accept" else ""}
 
 
-def _workflow_snapshot(p: dict) -> dict:
+def _system_snapshot(p: dict) -> dict:
     a = p["answer"]
     strip = lambda items: [{k: v for k, v in x.items() if k != "evidence"} for x in items or []]
     return {"title": p.get("title", ""), "url": p.get("url", ""), "answer": {
@@ -440,18 +421,15 @@ def read_adjudication(path: Path) -> tuple[list[dict], list[str]]:
 
 def build_votes(cfg: Config, vocab: Vocab, paths: list[Path], adjudication: Path | None) -> tuple[list[dict], list[dict], dict, list[str]]:
     out_dir = Path(cfg.path("output_dir"))
-    patterns = {}
-    for m in read_jsonl(out_file(cfg, "patterns.jsonl")):
-        patterns[(m["pattern_key"], accepted_mod.pattern_version(m["answer"]))] = m
+    motifs = {}
+    for m in read_jsonl(out_file(cfg, "motifs.jsonl")):
+        motifs[(m["motif_key"], accepted_mod.motif_version(m["answer"]))] = m
     stored = accepted_mod.read_versions(cfg)
     known = {(mid, r["version"]): r for mid, vs in stored.items() for r in vs}
-    profiles = {p["incident_id"]: p for p in read_workflows(cfg)}
-    check_file = out_file(cfg, "check.csv")
-    undetected = {r["pattern_id"]: set(r["own_incidents_not_matched"].split())
-                  for r in (read_csv(check_file) if check_file.exists() else [])}
+    profiles = {p["incident_id"]: p for p in read_jsonl(out_file(cfg, "profiles.jsonl"))}
     risks = {r["nexus_id"]: r for r in read_csv(cfg.path("risks"))}
     stakeholders = {i for i, _ in vocab.stakeholders}
-    pattern_ids = {k[0] for k in patterns} | set(stored)
+    motif_ids = {k[0] for k in motifs} | set(stored)
     stamp = accepted_mod.now()
     items, errors = collect(paths)
     adj_rows, adj_errors = read_adjudication(Path(adjudication) if adjudication else adjudication_path(cfg))
@@ -461,43 +439,42 @@ def build_votes(cfg: Config, vocab: Vocab, paths: list[Path], adjudication: Path
     def answer_of(mid, ver):
         if (mid, ver) in known:
             return known[(mid, ver)]["answer"]
-        return patterns[(mid, ver)]["answer"] if (mid, ver) in patterns else None
+        return motifs[(mid, ver)]["answer"] if (mid, ver) in motifs else None
 
-    def check(key, row, decisions, adjudicator=False, it_broader=None):
+    def check(key, row, decisions, adjudicator=False, it_broader=None):  # who, decision, location, replacement
         it_broader = it_broader or {}
         kind, item, ver = key
-        if kind == accepted_mod.PATTERN:
+        if kind == accepted_mod.MOTIF:
             a = answer_of(item, ver)
             if a is None:
-                return [f"pattern {item} version {ver or '?'}: not in output/patterns/patterns.jsonl nor reviewed before"]
+                return [f"motif {item} version {ver or '?'}: not in output/motifs/motifs.jsonl nor reviewed before"]
             if (item, ver) not in known and (item, ver) not in versions:
-                m = patterns[(item, ver)]
+                m = motifs[(item, ver)]
                 if a["risk_id"] not in risks:
-                    return [f"pattern {item}: risk {a['risk_id']!r} not in staging/risks/risks.csv"]
+                    return [f"motif {item}: risk {a['risk_id']!r} not in staging/risks/risks.csv"]
                 group = m.get("group_incident_ids") or a["support"]
-                detected = [i for i in a["support"] if i in profiles and i not in undetected.get(item, ())]
                 versions[(item, ver)] = {
-                    "pattern_id": item, "version": ver, "first_seen": stamp, "answer": a, "evidence": sorted(group),
-                    "support_urls": {s: profiles[s]["url"] for s in detected if profiles[s].get("url")},
+                    "motif_id": item, "version": ver, "first_seen": stamp, "answer": a, "evidence": sorted(group),
+                    "support_urls": {s: profiles[s]["url"] for s in a["support"] if s in profiles and profiles[s].get("url")},
                     "risk_iri": risks[a["risk_id"]]["iri"], "level": level_of(m.get("level")),
                     "parent_key": m.get("parent_key", ""), "context": m.get("context", ""), "model": m.get("model", ""),
                     "model_version": m.get("model_version", ""), "prompt_sha256": m.get("prompt_sha256", ""),
                     "run_date": m.get("run_date", ""),
-                    "workflows": {s: _workflow_snapshot(profiles[s]) for s in detected}}
+                    "systems": {s: _system_snapshot(profiles[s]) for s in a["support"] if s in profiles}}
             ids = {e["id"] for e in a["elements"]}
             errs = []
             for who, d, loc, repl in decisions:
                 bad = [x for x in loc.split() if x not in ids]
                 if d == "accept" and (bad or (not loc.split() and not adjudicator)):
-                    errs.append(f"pattern {item}: {who}'s risk_located_at_ids {loc!r} must be element ids of the pattern "
+                    errs.append(f"motif {item}: {who}'s risk_located_at_ids {loc!r} must be element ids of the motif "
                                 f"({' '.join(sorted(ids))})")
-                if d == "reject" and repl and (repl == item or repl not in pattern_ids):
-                    errs.append(f"pattern {item}: {who}'s replaced_by {repl!r} is not another pattern")
+                if d == "reject" and repl and (repl == item or repl not in motif_ids):
+                    errs.append(f"motif {item}: {who}'s replaced_by {repl!r} is not another motif")
             return errs
         if kind == accepted_mod.SOURCE:
             mid, inc = item.split(" ", 1)
-            if mid not in pattern_ids:
-                return [f"add incident {inc} to {mid}: unknown pattern"]
+            if mid not in motif_ids:
+                return [f"add incident {inc} to {mid}: unknown motif"]
             if inc not in profiles or not profiles[inc].get("url"):
                 return [f"add incident {inc} to {mid}: incident has no profile with a URL"]
             return []
@@ -523,7 +500,7 @@ def build_votes(cfg: Config, vocab: Vocab, paths: list[Path], adjudication: Path
     url_of = lambda key: profiles.get(key[1].split(" ", 1)[1], {}).get("url", "") if key[0] == accepted_mod.SOURCE else ""
 
     def seen(key, v):
-        rec = versions.get((key[1], key[2])) or known.get((key[1], key[2])) if key[0] == accepted_mod.PATTERN else None
+        rec = versions.get((key[1], key[2])) or known.get((key[1], key[2])) if key[0] == accepted_mod.MOTIF else None
         if rec:
             v["evidence"] = " ".join(sorted(rec["evidence"]))
         return v
@@ -537,7 +514,7 @@ def build_votes(cfg: Config, vocab: Vocab, paths: list[Path], adjudication: Path
         if errs:
             continue
         for w, d in sorted(it["votes"].items()):
-            out.append(seen(key, _vote(key, it["row"], w, it["roles"].get(w, "reviewer"), d, stamp, it["notes"][w], it["locations"][w],
+            out.append(seen(key, _vote(key, it["row"], w, "reviewer", d, stamp, it["notes"][w], it["locations"][w],
                                        it["replaced_by"][w], it["reasons"][w], url_of(key), it["broader"].get(w, ""))))
     for r in adj_rows:
         key = item_key(r)
@@ -552,6 +529,7 @@ def build_votes(cfg: Config, vocab: Vocab, paths: list[Path], adjudication: Path
     return out, list(versions.values()), items, errors
 
 
+# status and apply
 def adjudication_path(cfg: Config) -> Path:
     return out_file(cfg, "adjudication.csv")
 
@@ -559,11 +537,11 @@ def adjudication_path(cfg: Config) -> Path:
 def _outcomes(cfg: Config, log: list[dict], versions: dict, items: dict) -> dict[tuple, accepted_mod.Status]:
     q, theta = accepted_mod.policy(cfg)
     by = accepted_mod.by_item(log)
-    timelines = accepted_mod.pattern_timelines(cfg, log, versions)
+    timelines = accepted_mod.motif_timelines(cfg, log, versions)
     out = {}
     for key, it in items.items():
         kind, item, ver = key
-        if kind == accepted_mod.PATTERN:
+        if kind == accepted_mod.MOTIF:
             evidence = it["row"]["based_on_incidents"].split()
             x = timelines.get(item)
             ev = next((r["evidence"] for r in versions.get(item, []) if r["version"] == ver), evidence)
@@ -579,7 +557,7 @@ def _outcomes(cfg: Config, log: list[dict], versions: dict, items: dict) -> dict
 def write_adjudication(cfg: Config, items: dict, outcomes: dict, keep_filled: bool = False) -> int:
     path = adjudication_path(cfg)
     keep = ("adjudicator", "final_decision", "adjudication_note", "risk_located_at_ids", "replaced_by")
-    old = {item_key(r): r for r in read_sheet(path)} if path.exists() else {}
+    old = {item_key(r): r for r in read_sheet(path)} if path.exists() else {}  # filled decisions survive a rewrite
     rows = []
     for key, it in sorted(items.items()):
         st = outcomes.get(key)
@@ -588,7 +566,7 @@ def write_adjudication(cfg: Config, items: dict, outcomes: dict, keep_filled: bo
             continue
         r, v = it["row"], st.counted
         acc = [w for w, x in v.items() if x["decision"] == "accept"]
-        rows.append({"review_item": r["review_item"], "pattern_id": r.get("pattern_id", ""), "version": key[2],
+        rows.append({"review_item": r["review_item"], "motif_id": r.get("motif_id", ""), "version": key[2],
                      "context_value": r.get("context_value", ""),
                      "based_on_incidents": r["based_on_incidents"], "name": r.get("name", ""),
                      "risk_id": r.get("risk_id", ""), "risk_name": r.get("risk_name", ""),
@@ -609,8 +587,8 @@ def write_adjudication(cfg: Config, items: dict, outcomes: dict, keep_filled: bo
 def _merged_versions(cfg: Config, new: list[dict]) -> dict:
     cur = accepted_mod.read_versions(cfg)
     for r in new:
-        if not any(x["version"] == r["version"] for x in cur[r["pattern_id"]]):
-            cur[r["pattern_id"]].append(r)
+        if not any(x["version"] == r["version"] for x in cur[r["motif_id"]]):
+            cur[r["motif_id"]].append(r)
     return cur
 
 
@@ -623,7 +601,7 @@ def status(cfg: Config, paths: list[Path], vocab: Vocab | None = None) -> dict:
     for key, it in sorted(items.items()):
         st = outcomes.get(key, accepted_mod.Status())
         v = st.counted
-        rows.append({"review_item": it["row"]["review_item"], "pattern_id": key[1], "version": key[2],
+        rows.append({"review_item": it["row"]["review_item"], "motif_id": key[1], "version": key[2],
                      "based_on_incidents": it["row"]["based_on_incidents"], "name": it["row"].get("name", ""),
                      "number_of_decisions": len(v), "accept": sum(1 for x in v.values() if x["decision"] == "accept"),
                      "reject": sum(1 for x in v.values() if x["decision"] == "reject"), "outcome": st.status,
@@ -646,7 +624,7 @@ def status(cfg: Config, paths: list[Path], vocab: Vocab | None = None) -> dict:
 def apply(cfg: Config, review: Path | list[Path], vocab: Vocab | None = None, adjudication: Path | None = None) -> dict:
     paths = [Path(p) for p in (review if isinstance(review, (list, tuple)) else [review])]
     vocab = vocab or Vocab()
-    before = accepted_mod.pattern_timelines(cfg)
+    before = accepted_mod.motif_timelines(cfg)
     new, versions, items, errors = build_votes(cfg, vocab, paths, adjudication)
     if errors:
         raise SystemExit("apply: review sheets have errors, nothing written:\n  " + "\n  ".join(errors))
@@ -654,7 +632,7 @@ def apply(cfg: Config, review: Path | list[Path], vocab: Vocab | None = None, ad
     added = accepted_mod.append_votes(cfg, new)
     derived = accepted_mod.derive(cfg, vocab)
     log = accepted_mod.read_votes(cfg)
-    after = accepted_mod.pattern_timelines(cfg, log)
+    after = accepted_mod.motif_timelines(cfg, log)
     outcomes = _outcomes(cfg, log, accepted_mod.read_versions(cfg), items)
     waiting = write_adjudication(cfg, items, outcomes)
     count = lambda s: sum(1 for st in outcomes.values() if st.status == s)
