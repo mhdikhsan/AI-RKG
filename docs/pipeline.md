@@ -71,7 +71,7 @@ incidents ── llm-profile profile (3 runs) ── integrate ── retype to 
    llm-profile --config config_prompt_v2_r3.yaml run --stage profile
    ```
 
-   The prompt is `prompts/extract_profile.md` with `prompts/abstract_motif.md` (prompt hash `33d83d9445b3…`), the schema `schema/profile.schema.json`. The descriptions use the AIRKG vocabulary of the runs of 17 December 2026, kept in `profile_kg/llm_profile/airkg_snapshot/` (ontology files and `pipeline.yaml` of commit `881333e`). The `llm-profile` command and its tests select it through `AIRKG_PIPELINE_CONFIG`; everything else reads `config/pipeline.yaml`. `--dry-run` writes the prompts without API calls. The answer caches of the paper runs are not in the repository.
+   The prompt is `prompts/extract_profile.md` (prompt hash `489e8de4a6c2…`; `33d83d9445b3…` in the records of the paper runs, see `profile_kg/llm_profile/README.md`), the schema `schema/profile.schema.json`. The descriptions use the AIRKG vocabulary of the runs of 17 December 2026, kept in `profile_kg/llm_profile/airkg_snapshot/` (ontology files and `pipeline.yaml` of commit `881333e`). The `llm-profile` command and its tests select it through `AIRKG_PIPELINE_CONFIG`; everything else reads `config/pipeline.yaml`. `--dry-run` writes the prompts without API calls. The answer caches of the paper runs are not in the repository.
 
 2. **Integration, alignment to AIRISP, RDF, shapes and the KG** (`profile_kg/`): steps, commands and settings in [profile_kg/docs/kg_construction.md](../profile_kg/docs/kg_construction.md). Release files: `profile_kg/release/`.
 

@@ -61,7 +61,7 @@ llm-profile --config config_prompt_v2_r2.yaml run --stage profile    # run 2
 llm-profile --config config_prompt_v2_r3.yaml run --stage profile    # run 3
 ```
 
-- Model `claude-haiku-5-5`, effort medium, prompt `prompts/extract_profile.md` (SHA-256 33d83d9445b3...), JSON
+- Model `claude-haiku-5-5`, effort medium, prompt `prompts/extract_profile.md` (recorded hash 33d83d9445b3..., see `llm_profile/README.md`), JSON
   schema `schema/profile.schema.json`. The three configs differ only in their output and cache folders.
 - Limits (`profile:`): 8 elements, 12 flows, 6 contexts, 4 stakeholders, 5 risks, evidence quotes up to 200 characters.
 - Each answer is validated against the schema and normalised; an invalid answer is requested once more

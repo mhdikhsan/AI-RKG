@@ -56,14 +56,9 @@ def cfg(tmp_path):
         conf["shortlist"].pop(key, None)
     conf["scope"].pop("per_source", None)
     conf["profile"]["max_risks"] = 3
-    conf["group"]["min_support"] = 1
-    conf["affects"] = {"min_support": 99}
-    conf["leads_to"] = {"min_support": 99}
-    conf["new_context"] = {"min_support": 2}
     conf["evaluation"] = {"test_fraction": 0}
-    conf["motif_checks"] = {"max_match_share": 1, "min_group_matched": 0}
     (tmp_path / "staging").mkdir()
     conf["paths"].update({"incidents": "data/incidents.csv", "risks": "data/risks.csv", "output_dir": "output",
-                          "cache_dir": "cache", "accepted_dir": "staging"})
+                          "cache_dir": "cache"})
     (tmp_path / "config.yaml").write_text(yaml.safe_dump(conf), encoding="utf-8")
     return load_cfg(tmp_path / "config.yaml")
